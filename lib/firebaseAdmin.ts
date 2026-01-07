@@ -21,12 +21,27 @@ export function getServiceAccount(): admin.ServiceAccount | null {
 
 export function getAdmin(): admin.app.App {
   if (app) return app;
+  
+  // Check if already initialized (hot reload in dev)
+  const apps = admin.apps;
+  if (apps && apps.length > 0) {
+    app = apps[0];
+    return app as admin.app.App;
+  }
+  
   const svc = getServiceAccount();
   if (!svc) {
     throw new Error('FIREBASE_SERVICE_ACCOUNT not configured');
   }
-  app = admin.initializeApp({ credential: admin.credential.cert(svc) });
-  return app;
+  
+  try {
+    app = admin.initializeApp({ credential: admin.credential.cert(svc) });
+    console.log('✅ Firebase Admin initialized in getAdmin()');
+    return app;
+  } catch (err) {
+    console.error('❌ Failed to initialize Firebase Admin:', err);
+    throw err;
+  }
 }
 
 export default getAdmin;

@@ -1,13 +1,17 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { Search, ChevronLeft, ChevronRight, User, Mail, Clock } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, User, Mail } from 'lucide-react';
 
 // Định nghĩa kiểu dữ liệu User (giữ nguyên)
 type User = {
-    id: number;
+    id: string;
     name: string;
     email: string;
     lastLogin: string; // Giả sử là chuỗi ngày/giờ
+    balance?: number; // Số dư hiện tại
+    totalRecharged?: number; // Tổng đã nạp
+    group?: string; // Nhóm khách hàng
+    points?: number; // Điểm tích lũy
 };
 
 // Số lượng người dùng trên mỗi trang
@@ -16,6 +20,7 @@ const ITEMS_PER_PAGE = 10;
 export default function UserPage() {
     // 1. STATE QUẢN LÝ DỮ LIỆU
     const [allUsers, setAllUsers] = useState<User[]>([]); // Toàn bộ dữ liệu user
+    const [topUpTarget, setTopUpTarget] = useState<(User & { isDeduct?: boolean }) | null>(null);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState(""); // State cho ô tìm kiếm
     const [currentPage, setCurrentPage] = useState(1); // State cho trang hiện tại
@@ -26,9 +31,10 @@ export default function UserPage() {
         const fetchUsers = async () => {
             setLoading(true);
             try {
-                const res = await fetch("/api/users");
+                const res = await fetch("/api/admin/users/list");
                 if (!res.ok) throw new Error("Failed to fetch users");
                 const data = await res.json();
+                // data.users expected as merged users with id (uid), name, email, lastLogin, balance, totalRecharged, group, points
                 setAllUsers(data.users || []);
             } catch (error) {
                 console.error("Error fetching users:", error);
@@ -139,6 +145,61 @@ export default function UserPage() {
         );
     };
 
+    // HÀM NẠP/TRỪ TIỀN (client-side, gọi API admin backend)
+    const handleTopUp = async (userId: string, amount: number, isDeduct: boolean = false) => {
+        if (amount === 0) return;
+
+        try {
+            const finalAmount = isDeduct ? -Math.abs(amount) : Math.abs(amount);
+
+            // Gọi API nạp/trừ tiền (tùy backend, endpoint có thể khác)
+            const res = await fetch('/api/admin/users/topup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, amount: finalAmount }),
+            });
+
+            if (!res.ok) throw new Error('Transaction failed');
+            const data = await res.json();
+
+            // Cập nhật giao diện (optimistic) -- backend nên trả về user cập nhật
+            setAllUsers(prev => prev.map(u => {
+                if (u.id === userId) {
+                    const newBalance = (u.balance || 0) + finalAmount;
+                    const newTotal = isDeduct ? (u.totalRecharged || 0) : (u.totalRecharged || 0) + finalAmount;
+                    return { ...u, balance: newBalance, totalRecharged: newTotal };
+                }
+                return u;
+            }));
+
+            setTopUpTarget(null);
+        } catch (error) {
+            console.error('Transaction error:', error);
+            alert(isDeduct ? 'Trừ tiền thất bại. Vui lòng thử lại.' : 'Nạp tiền thất bại. Vui lòng thử lại.');
+        }
+    };
+
+    // Thay đổi nhóm khách hàng
+    const [changingGroupId, setChangingGroupId] = useState<string | null>(null);
+    const handleChangeGroup = async (userId: string, group: string) => {
+        setChangingGroupId(userId);
+        try {
+            const res = await fetch('/api/admin/users/setgroup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, group }),
+            });
+            if (!res.ok) throw new Error('Failed to update group');
+            // optimistic update
+            setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, group } : u));
+        } catch (err) {
+            console.error('Change group error', err);
+            alert('Cập nhật nhóm thất bại');
+        } finally {
+            setChangingGroupId(null);
+        }
+    };
+
 
     // 5. RENDERING
     return (
@@ -200,9 +261,22 @@ export default function UserPage() {
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
                                         <div className="flex items-center gap-1"><Mail size={14} /> Email</div>
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tr-2xl">
-                                        <div className="flex items-center gap-1"><Clock size={14} /> Lần đăng nhập cuối</div>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                        Số dư hiện tại
                                     </th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                        Đã nạp
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                        Nhóm
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                        Điểm
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tr-2xl">
+                                        Thao tác
+                                    </th>
+                                    <th className="hidden" />
                                 </tr>
                             </thead>
 
@@ -219,8 +293,46 @@ export default function UserPage() {
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                                             {user.email}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            {user.lastLogin}
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            {typeof user.balance === 'number' ? user.balance.toLocaleString() + ' đ' : '-'}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            {typeof user.totalRecharged === 'number' ? user.totalRecharged.toLocaleString() + ' đ' : '-'}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            <select
+                                                value={user.group || ''}
+                                                onChange={(e) => handleChangeGroup(user.id, e.target.value)}
+                                                className="px-2 py-1 border rounded-lg bg-white"
+                                            >
+                                                <option value="">- Chọn nhóm -</option>
+                                                <option value="Member">Member</option>
+                                                <option value="Member Plus">Member Plus</option>
+                                                <option value="VIP Member">VIP Member</option>
+                                            </select>
+                                            {changingGroupId === user.id && (
+                                                <span className="ml-2 text-xs text-gray-500">Đang cập nhật...</span>
+                                            )}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            {typeof user.points === 'number' ? user.points : '-'}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    onClick={() => setTopUpTarget(user)}
+                                                    className="px-3 py-1 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition"
+                                                >
+                                                    Nạp tiền
+                                                </button>
+                                                <button
+                                                    onClick={() => setTopUpTarget({ ...user, isDeduct: true })}
+                                                    className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 transition"
+                                                >
+                                                    Trừ tiền
+                                                </button>
+                                                <div className="text-xs text-gray-400">{user.lastLogin}</div>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -229,9 +341,89 @@ export default function UserPage() {
                     </div>
                 )}
 
+                {/* TOP-UP MODAL */}
+                {topUpTarget && (
+                    <TopUpModal
+                        user={topUpTarget}
+                        onClose={() => setTopUpTarget(null)}
+                        onConfirm={(amount) => handleTopUp(topUpTarget.id, amount, topUpTarget.isDeduct)}
+                        isDeduct={topUpTarget.isDeduct}
+                    />
+                )}
+
                 {/* PHÂN TRANG */}
                 {!loading && filteredUsers.length > ITEMS_PER_PAGE && <Pagination />}
 
+            </div>
+        </div>
+    );
+}
+
+// Component Modal cho nạp/trừ tiền (client-side)
+function TopUpModal({
+    user,
+    onClose,
+    onConfirm,
+    isDeduct = false,
+}: {
+    user: User;
+    onClose: () => void;
+    onConfirm: (amount: number) => void;
+    isDeduct?: boolean;
+}) {
+    const [amount, setAmount] = useState<number>(0);
+    const [processing, setProcessing] = useState(false);
+
+    const submit = async () => {
+        if (amount <= 0) return alert('Vui lòng nhập số tiền hợp lệ');
+        if (isDeduct && amount > (user.balance || 0)) {
+            return alert('Số tiền trừ không được vượt quá số dư hiện tại');
+        }
+        setProcessing(true);
+        try {
+            await onConfirm(amount);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/40" onClick={onClose}></div>
+            <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6 z-10">
+                <h3 className="text-lg font-semibold mb-2">
+                    {isDeduct ? 'Trừ tiền cho: ' : 'Nạp tiền cho: '}{user.name}
+                </h3>
+                <p className="text-sm text-gray-500 mb-4">Số dư hiện tại: {typeof user.balance === 'number' ? user.balance.toLocaleString() + ' đ' : '-'}</p>
+
+                <label className="block text-sm font-medium text-gray-700">Số tiền (VNĐ)</label>
+                <input
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(Number(e.target.value))}
+                    className="mt-2 w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    min={0}
+                />
+
+                {isDeduct && (
+                    <p className="mt-2 text-xs text-red-600">
+                        Số dư sau khi trừ: {typeof user.balance === 'number' ? ((user.balance || 0) - amount).toLocaleString() + ' đ' : '-'}
+                    </p>
+                )}
+
+                <div className="mt-4 flex justify-end gap-2">
+                    <button onClick={onClose} className="px-4 py-2 rounded-lg border">Hủy</button>
+                    <button
+                        onClick={submit}
+                        disabled={processing}
+                        className={`px-4 py-2 rounded-lg text-white disabled:opacity-50 ${isDeduct ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
+                            }`}
+                    >
+                        {processing ? 'Đang xử lý...' : (isDeduct ? 'Xác nhận trừ' : 'Xác nhận nạp')}
+                    </button>
+                </div>
             </div>
         </div>
     );

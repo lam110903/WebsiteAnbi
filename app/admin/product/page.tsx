@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import Image from 'next/image';
+import ListProduct from '../components/product/listproduct';
 import {
     Plus,
     Tag,
@@ -40,6 +41,7 @@ type Manufacturer = {
 type Category = {
     _id: string;
     name: string;
+    image?: string;
     // productCount?: number;
 };
 
@@ -254,19 +256,82 @@ interface CategoryModalProps {
 const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
     const [categories, setCategories] = useState<Category[]>([]);
     const [name, setName] = useState("");
+    const [image, setImage] = useState("");
     const [loading, setLoading] = useState(false);
+    const [uploading, setUploading] = useState(false);
     const [editId, setEditId] = useState<string | null>(null);
     const [editName, setEditName] = useState("");
+    const [editImage, setEditImage] = useState("");
+    const [editUploading, setEditUploading] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 4;
 
     React.useEffect(() => {
         if (open) {
             fetch("/api/admin/category")
                 .then(res => res.json())
                 .then(data => setCategories(data.categories || []));
+            setCurrentPage(1);
         }
     }, [open]);
 
     if (!open) return null;
+
+    // Pagination calculations
+    const totalPages = Math.ceil(categories.length / itemsPerPage);
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentCategories = categories.slice(indexOfFirstItem, indexOfLastItem);
+
+    const handlePageChange = (pageNumber: number) => {
+        setCurrentPage(pageNumber);
+        setEditId(null); // Close any open edit
+    };
+
+    const handleImageUpload = async (file: File, isEdit: boolean = false) => {
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+
+        reader.onloadend = async () => {
+            const base64String = reader.result as string;
+
+            if (isEdit) {
+                setEditUploading(true);
+            } else {
+                setUploading(true);
+            }
+
+            try {
+                const res = await fetch('/api/upload-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64String, folder: 'categories' })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    if (isEdit) {
+                        setEditImage(data.url);
+                    } else {
+                        setImage(data.url);
+                    }
+                } else {
+                    alert('Lỗi upload ảnh!');
+                }
+            } catch (error) {
+                alert('Lỗi upload ảnh!');
+            } finally {
+                if (isEdit) {
+                    setEditUploading(false);
+                } else {
+                    setUploading(false);
+                }
+            }
+        };
+    };
 
     const handleAdd = async () => {
         if (!name) return alert("Nhập tên loại sản phẩm!");
@@ -274,13 +339,14 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
         const res = await fetch("/api/admin/category", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name })
+            body: JSON.stringify({ name, image })
         });
         const data = await res.json();
         setLoading(false);
         if (data.success) {
             setCategories(prev => [...prev, data.category]);
             setName("");
+            setImage("");
         } else {
             alert(data.error || "Lỗi thêm loại sản phẩm!");
         }
@@ -289,6 +355,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
     const handleEdit = (cat: Category) => {
         setEditId(cat._id);
         setEditName(cat.name);
+        setEditImage(cat.image || "");
     };
 
     const handleEditSave = async () => {
@@ -297,7 +364,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
         const res = await fetch("/api/admin/category", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: editId, name: editName })
+            body: JSON.stringify({ id: editId, name: editName, image: editImage })
         });
         const data = await res.json();
         setLoading(false);
@@ -305,6 +372,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
             setCategories(prev => prev.map(c => c._id === editId ? data.category : c));
             setEditId(null);
             setEditName("");
+            setEditImage("");
         } else {
             alert(data.error || "Lỗi cập nhật loại!");
         }
@@ -343,21 +411,59 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
 
                 {/* Body Modal (Bảng Loại SP) */}
                 <div className="space-y-4">
-                    <div className="flex gap-2 mb-2">
-                        <input
-                            type="text"
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                            placeholder="Tên loại sản phẩm"
-                            className="border p-2 rounded-lg w-2/3"
-                        />
-                        <button
-                            onClick={handleAdd}
-                            disabled={loading}
-                            className="flex items-center gap-1 px-4 py-2 text-sm font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 transition"
-                        >
-                            <Plus size={18} /> {loading ? "Đang lưu..." : "Thêm Loại Mới"}
-                        </button>
+                    <div className="space-y-3 mb-4">
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={e => setName(e.target.value)}
+                                placeholder="Tên loại sản phẩm"
+                                className="border p-2 rounded-lg flex-1"
+                            />
+                            <button
+                                onClick={handleAdd}
+                                disabled={loading}
+                                className="flex items-center gap-1 px-4 py-2 text-sm font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 transition"
+                            >
+                                <Plus size={18} /> {loading ? "Đang lưu..." : "Thêm Loại Mới"}
+                            </button>
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex gap-2 items-center">
+                                <input
+                                    type="text"
+                                    value={image}
+                                    onChange={e => setImage(e.target.value)}
+                                    placeholder="URL hình ảnh (hoặc chọn file)"
+                                    className="border p-2 rounded-lg flex-1"
+                                />
+                                <label className="cursor-pointer px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition flex items-center gap-2">
+                                    <UploadCloud size={18} />
+                                    {uploading ? "Đang tải..." : "Chọn ảnh"}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) handleImageUpload(file, false);
+                                        }}
+                                        className="hidden"
+                                        disabled={uploading}
+                                    />
+                                </label>
+                                {image && (
+                                    <div className="w-12 h-12 rounded-lg border-2 border-gray-300 overflow-hidden flex-shrink-0">
+                                        <Image src={image} alt="Preview" width={48} height={48} className="w-full h-full object-cover" />
+                                    </div>
+                                )}
+                            </div>
+                            {uploading && (
+                                <div className="flex items-center gap-2 text-sm text-blue-600">
+                                    <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                                    Đang upload ảnh lên Cloudinary...
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     <div className="overflow-x-auto border rounded-lg">
@@ -365,15 +471,57 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
                             <thead className="bg-gray-50">
                                 <tr>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase w-16">ID</th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase w-20">Hình ảnh</th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase">Tên Loại Sản Phẩm</th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase">Số SP</th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase w-24">Hành Động</th>
                                 </tr>
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-100">
-                                {categories.map((cat) => (
+                                {currentCategories.map((cat) => (
                                     <tr key={cat._id}>
                                         <td className="px-6 py-4 text-sm font-medium text-gray-500">{cat._id}</td>
+                                        <td className="px-6 py-4">
+                                            {editId === cat._id ? (
+                                                <div className="space-y-2">
+                                                    <input
+                                                        value={editImage}
+                                                        onChange={e => setEditImage(e.target.value)}
+                                                        className="border p-1 rounded text-xs w-full"
+                                                        placeholder="URL ảnh"
+                                                    />
+                                                    <label className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition">
+                                                        <UploadCloud size={14} />
+                                                        {editUploading ? "Đang tải..." : "Chọn ảnh"}
+                                                        <input
+                                                            type="file"
+                                                            accept="image/*"
+                                                            onChange={(e) => {
+                                                                const file = e.target.files?.[0];
+                                                                if (file) handleImageUpload(file, true);
+                                                            }}
+                                                            className="hidden"
+                                                            disabled={editUploading}
+                                                        />
+                                                    </label>
+                                                    {editImage && (
+                                                        <div className="w-12 h-12 rounded-lg border overflow-hidden">
+                                                            <Image src={editImage} alt="Preview" width={48} height={48} className="w-full h-full object-cover" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                cat.image ? (
+                                                    <div className="w-12 h-12 rounded-lg border-2 border-gray-200 overflow-hidden">
+                                                        <Image src={cat.image} alt={cat.name} width={48} height={48} className="w-full h-full object-cover" />
+                                                    </div>
+                                                ) : (
+                                                    <div className="w-12 h-12 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                                                        <ImageIcon size={20} className="text-gray-400" />
+                                                    </div>
+                                                )
+                                            )}
+                                        </td>
                                         <td className="px-6 py-4 text-sm font-semibold text-gray-900">
                                             {editId === cat._id ? (
                                                 <input value={editName} onChange={e => setEditName(e.target.value)} className="border p-1 rounded" />
@@ -402,7 +550,51 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
                             </tbody>
                         </table>
                     </div>
-                    <p className="text-xs text-gray-500">Lưu ý: Chỉ có thể xóa Loại Sản Phẩm khi số lượng sản phẩm liên quan là 0.</p>
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex items-center justify-between pt-4">
+                            <div className="text-sm text-gray-600">
+                                Hiển thị {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, categories.length)} trong tổng {categories.length} loại
+                            </div>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => handlePageChange(currentPage - 1)}
+                                    disabled={currentPage === 1}
+                                    className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === 1
+                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                        }`}
+                                >
+                                    Trước
+                                </button>
+                                {[...Array(totalPages)].map((_, index) => (
+                                    <button
+                                        key={index + 1}
+                                        onClick={() => handlePageChange(index + 1)}
+                                        className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === index + 1
+                                                ? 'bg-purple-600 text-white'
+                                                : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                            }`}
+                                    >
+                                        {index + 1}
+                                    </button>
+                                ))}
+                                <button
+                                    onClick={() => handlePageChange(currentPage + 1)}
+                                    disabled={currentPage === totalPages}
+                                    className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === totalPages
+                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                        }`}
+                                >
+                                    Sau
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    <p className="text-xs text-gray-500 mt-2">Lưu ý: Chỉ có thể xóa Loại Sản Phẩm khi số lượng sản phẩm liên quan là 0.</p>
                 </div>
 
                 {/* Footer Modal */}
@@ -428,8 +620,22 @@ const ProductModal: React.FC<ProductModalProps> = ({ open, onClose, product }) =
     const [description, setDescription] = useState('Mô tả chi tiết sản phẩm này...');
     const [images] = useState(Array(5).fill(null).map((_, i) => product && i === 0 ? product.image : null));
     const [isDiscount, setIsDiscount] = useState(product?.isDiscount || false);
+    const [versions, setVersions] = useState<string[]>([]);
+    const [newVersion, setNewVersion] = useState('');
 
     if (!open) return null;
+
+    const handleAddVersion = () => {
+        if (newVersion.trim() && !versions.includes(newVersion.trim())) {
+            const newVer = newVersion.trim();
+            setVersions([...versions, newVer]);
+            setNewVersion('');
+        }
+    };
+
+    const handleRemoveVersion = (versionToRemove: string) => {
+        setVersions(versions.filter(v => v !== versionToRemove));
+    };
 
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex justify-center items-center p-4">
@@ -542,6 +748,54 @@ const ProductModal: React.FC<ProductModalProps> = ({ open, onClose, product }) =
                             </select>
                         </div>
 
+                        {/* Phiên bản sản phẩm */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Phiên bản (nếu có)</label>
+
+                            {/* Input và nút thêm */}
+                            <div className="flex gap-2 mb-3">
+                                <input
+                                    type="text"
+                                    value={newVersion}
+                                    onChange={(e) => setNewVersion(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddVersion())}
+                                    placeholder="VD: 16GB/512GB"
+                                    className="flex-1 p-2 text-sm border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleAddVersion}
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium"
+                                >
+                                    Thêm
+                                </button>
+                            </div>
+
+                            {/* Danh sách phiên bản đã thêm */}
+                            {versions.length > 0 && (
+                                <div className="flex gap-2 flex-wrap mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                    {versions.map((version, index) => (
+                                        <div key={index} className="relative group inline-block">
+                                            <div
+                                                className="px-3 py-2 bg-white rounded-lg border-2 border-gray-300 text-sm font-medium cursor-pointer hover:border-blue-400 transition"
+                                            >
+                                                {version}
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveVersion(version)}
+                                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 transition shadow-md"
+                                                title="Xóa phiên bản"
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            <p className="text-xs text-gray-500 mt-2">Thêm các phiên bản để người dùng chọn (VD: 8GB/256GB, 16GB/512GB)</p>
+                        </div>
+
                         {/* Rating & Review */}
                         <div className="pt-2 border-t mt-4">
                             <p className="text-sm font-medium text-gray-700 flex items-center gap-1">
@@ -617,17 +871,9 @@ export default function ProductPage() {
                             <Tag size={18} /> Loại SP
                         </button>
 
-                        {/* Nút mở Product Modal */}
-                        <button
-                            onClick={handleAddProduct}
-                            className="flex items-center gap-2 px-6 py-2 text-sm font-bold text-white bg-red-500 rounded-full hover:bg-red-600 transition shadow-lg shadow-red-500/50"
-                        >
-                            <Plus size={18} /> Thêm Sản Phẩm Mới
-                        </button>
+
                     </div>
                 </div>
-
-                {/* 2. THANH TÌM KIẾM & THỐNG KÊ */}
                 <div className="mb-6 p-4 bg-white rounded-xl shadow-md border border-gray-100 flex justify-between items-center">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -643,89 +889,8 @@ export default function ProductPage() {
                         Tổng cộng: <span className="font-bold text-red-500">{mockProducts.length}</span> sản phẩm
                     </div>
                 </div>
-
-                {/* 3. BẢNG SẢN PHẨM */}
-                <div className="overflow-x-auto bg-white rounded-2xl shadow-xl border border-gray-100">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        {/* HEADER BẢNG */}
-                        <thead className="bg-blue-50/70">
-                            <tr>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-16">STT</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-20">Ảnh</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Tên Sản Phẩm</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Giá Gốc</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Giá Bán</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-20">Giảm Giá</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-20">SL Tồn</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-20">Đã Bán</th>
-                                <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-24">Hành Động</th>
-                            </tr>
-                        </thead>
-
-                        {/* BODY BẢNG */}
-                        <tbody className="bg-white divide-y divide-gray-100">
-                            {mockProducts.map((product, idx) => (
-                                <tr key={product.id} className="hover:bg-blue-50 transition duration-150">
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-500">
-                                        {idx + 1}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="w-12 h-12 rounded-lg overflow-hidden border border-gray-200 relative">
-                                            <Image src={product.image} alt={product.name} layout="fill" objectFit="cover" />
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-semibold text-gray-900 max-w-xs truncate">
-                                        {product.name}
-                                        <div className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                                            <Star size={12} className="text-yellow-400 fill-yellow-400" /> {product.rating}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 line-through">
-                                        {formatCurrency(product.originalPrice)}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-red-600">
-                                        {formatCurrency(product.sellingPrice)}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                                        {product.isDiscount ? (
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                                                <Minimize2 size={12} className="mr-1" /> Giảm
-                                            </span>
-                                        ) : (
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                <Maximize2 size={12} className="mr-1" /> Không
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800 font-medium">
-                                        {product.stock}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {product.sold}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <div className="flex gap-2">
-                                            <button
-                                                onClick={() => handleEditProduct(product)}
-                                                className="text-blue-600 hover:text-blue-900 p-1.5 rounded-full hover:bg-blue-100 transition"
-                                                title="Chỉnh sửa"
-                                            >
-                                                <Edit size={18} />
-                                            </button>
-                                            <button
-                                                onClick={() => alert(`Xóa sản phẩm: ${product.name}`)}
-                                                className="text-red-600 hover:text-red-900 p-1.5 rounded-full hover:bg-red-100 transition"
-                                                title="Xóa"
-                                            >
-                                                <Trash2 size={18} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                {/* 3. DANH SÁCH SẢN PHẨM */}
+                <ListProduct />
             </div>
             {/* 4. CÁC MODAL HIỂN THỊ */}
             <ProductModal

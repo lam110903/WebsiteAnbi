@@ -67,11 +67,12 @@ export default function RelatedGrid({ initialProducts, categories }: Props) {
                     <div className="hidden md:block w-[1px] h-8 bg-gray-200"></div>
 
                     {/* Bộ lọc Ngành hàng */}
-                    <div className="relative flex items-center px-4 w-full md:w-auto min-w-[180px]">
+                    <div className="relative flex items-center px-3 md:px-4 w-full md:w-auto min-w-[180px] bg-white border border-gray-200 rounded-full shadow-sm hover:shadow-md transition-all">
+                        <label className="sr-only">Ngành</label>
                         <select
                             value={cat}
                             onChange={(e) => setCat(e.target.value)}
-                            className="w-full py-3 bg-transparent text-sm font-semibold text-gray-600 outline-none cursor-pointer appearance-none"
+                            className="w-full py-3 pr-10 bg-transparent text-sm font-semibold text-gray-700 outline-none cursor-pointer appearance-none rounded-full"
                         >
                             <option value="">Tất cả ngành</option>
                             {categories.map((c) => (
@@ -80,7 +81,9 @@ export default function RelatedGrid({ initialProducts, categories }: Props) {
                                 </option>
                             ))}
                         </select>
-                        <ChevronDown size={16} className="text-gray-400 absolute right-4 pointer-events-none" />
+                        <span className="pointer-events-none absolute right-3 flex items-center text-gray-400">
+                            <ChevronDown size={16} />
+                        </span>
                     </div>
 
                     {/* Nút Tìm kiếm */}

@@ -63,11 +63,11 @@ function Header() {
     }> = {
         vi: {
             home: "Trang chủ",
-            about: "Về Anbi",
+            about: "Về AnBi",
             contact: "Liên hệ",
             product: "Sản phẩm",
             news: "Tin tức",
-            logo: "Anbi ",
+            logo: "AnBi ",
             service: "Dịch vụ",
             login: "Đăng nhập",
             logout: "Đăng xuất",
@@ -82,10 +82,10 @@ function Header() {
             flag: "🇻🇳",
             services: [
                 { href: "/servicess/design-web", icon: "", vi: "Thiết Kế Website", en: "Web design" },
-                { href: "/servicess/design-portfolio", icon: "", vi: "Lập Trình Phần Mềm", en: "Portfolio design" },
+                { href: "/servicess/design-software", icon: "", vi: "Lập Trình Phần Mềm", en: "Software development" },
             ],
             products: [
-                { href: "/product/phan-cung", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
+                { href: "/product/linh-kien", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
                 { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
             ]
         },
@@ -220,14 +220,14 @@ function Header() {
                         ">
                             <Image
                                 src="/logo.png"
-                                alt="Anbi"
+                                alt="AnBi"
                                 width={56}
                                 height={56}
                                 className="rounded-full object-cover"
                             />
                         </div>
                         <div className="hidden md:flex flex-col leading-tight">
-                            <span className="text-xl font-extrabold text-red-400">Anbi</span>
+                            <span className="text-xl font-extrabold text-red-400">AnBi</span>
                         </div>
                     </Link>
 
@@ -393,18 +393,18 @@ function Header() {
                     {/* 💡 ACTIONS & LANGUAGE SWITCHER DESKTOP */}
                     <div className="hidden lg:flex items-center gap-3">
                         <Profile texts={profileTexts} variant="desktop" />
-                        <button className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
+                        <Link href="/cart" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
                             <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">0</span>
-                        </button>
+                        </Link>
                     </div>
 
                     {/* MOBILE MENU BUTTON & LANGUAGE TOGGLE (MOBILE) */}
                     <div className="lg:hidden flex items-center gap-2">
-                        <button className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
+                        <Link href="/cart" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
                             <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">0</span>
-                        </button>
+                        </Link>
                         <button
                             onClick={() => setOpen(!open)}
                             className="text-gray-800 p-2 rounded-lg hover:bg-gray-100 active:scale-95 transition"

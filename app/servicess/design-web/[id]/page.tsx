@@ -240,7 +240,7 @@ export default async function Page({ params }: ProductDetailProps) {
                                         <a
                                             href={product.link}
                                             target="_blank"
-                                            className="block w-full text-center py-4 border-2 border-slate-100 text-slate-600 font-bold rounded-2xl hover:bg-slate-50 hover:border-slate-200 transition-all"
+                                            className="block w-full text-center py-4 border-2 border-orange-300 text-slate-600 font-bold rounded-2xl hover:bg-slate-50 hover:border-slate-200 transition-all"
                                         >
                                             Xem bản Demo thực tế
                                         </a>

@@ -38,7 +38,7 @@ export default function BuyNow({ productName, productPrice, productOriginalPrice
             {/* Modal sử dụng AnimatePresence để có hiệu ứng Fade Out */}
             <AnimatePresence>
                 {open && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-28">
                         {/* Overlay background mờ */}
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -53,41 +53,27 @@ export default function BuyNow({ productName, productPrice, productOriginalPrice
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl border border-white/20"
+
                         >
                             {/* Header của Modal */}
-                            <div className="relative h-24 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-slate-800 dark:to-slate-800 px-6 flex items-center justify-between">
-                                <div>
-                                    <h3 className="text-xl font-bold text-slate-800 dark:text-white leading-tight">
-                                        Xác nhận đơn hàng
-                                    </h3>
-                                    <p className="text-sm text-slate-500 dark:text-slate-400 truncate max-w-[250px]">
-                                        {productName}
-                                    </p>
-                                </div>
-                                <button
-                                    onClick={() => setOpen(false)}
-                                    className="p-2 bg-white dark:bg-slate-700 hover:bg-red-50 hover:text-red-500 rounded-full transition-colors shadow-sm"
-                                >
-                                    <X size={20} />
-                                </button>
-                            </div>
+
 
                             {/* Form Body */}
-                            <div className="p-6 max-h-[80vh] overflow-y-auto">
+                            <div className="flex-1 p-3 overflow-y-auto">
                                 <BuyWebForm
                                     productName={productName}
                                     productPrice={productPrice}
                                     productOriginalPrice={productOriginalPrice}
+                                    onClose={() => setOpen(false)}
                                 />
                             </div>
 
                             {/* Footer trang trí (Tùy chọn) */}
-                            <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-center">
-                                <p className="text-[10px] text-slate-400 uppercase tracking-widest font-medium">
+                            {/* <div className="flex-shrink-0 px-4 py-2 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-center">
+                                <p className="text-[9px] text-slate-400 uppercase tracking-widest font-medium">
                                     Thanh toán an toàn & bảo mật
                                 </p>
-                            </div>
+                            </div> */}
                         </motion.div>
                     </div>
                 )}

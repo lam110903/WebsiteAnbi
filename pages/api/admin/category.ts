@@ -6,12 +6,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   await connectDB();
 
   if (req.method === 'POST') {
-    const { name } = req.body;
+    const { name, image } = req.body;
     if (!name) {
       return res.status(400).json({ error: 'Thiếu tên loại sản phẩm.' });
     }
     try {
-      const category = new Category({ name });
+      const category = new Category({ name, image });
       await category.save();
       return res.status(201).json({ success: true, category });
     } catch (error) {
@@ -30,12 +30,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // Sửa loại sản phẩm
   if (req.method === 'PUT') {
-    const { id, name } = req.body;
+    const { id, name, image } = req.body;
     if (!id || !name) {
       return res.status(400).json({ error: 'Thiếu thông tin.' });
     }
     try {
-      const updated = await Category.findByIdAndUpdate(id, { name }, { new: true });
+      const updateData: any = { name };
+      if (image !== undefined) updateData.image = image;
+      const updated = await Category.findByIdAndUpdate(id, updateData, { new: true });
       if (!updated) return res.status(404).json({ error: 'Không tìm thấy loại.' });
       return res.status(200).json({ success: true, category: updated });
     } catch (error) {

@@ -1,7 +1,7 @@
 "use client";
 import Header from "@/app/components/layout/Header";
 import { useState, useRef, TouchEvent, MouseEvent, useEffect } from "react";
-import { Search, Grid3X3, Tag, ChevronDown, ChevronLeft, ChevronRight, Images, Layers } from "lucide-react";
+import { Search, Grid3X3, Tag, ChevronDown, ChevronLeft, ChevronRight, Images, Layers, Eye, ExternalLink } from "lucide-react";
 import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
 // Interface cho WebCategory từ API
 interface WebCategory {
@@ -276,7 +276,7 @@ function DesignWebPage() {
                     <div className="flex-1 text-center lg:text-left animate-fade-in-up order-1 lg:order-1">
                         {/* Tagline */}
                         <p className="text-sm md:text-base font-semibold text-orange-500 uppercase tracking-widest mb-3 animate-slide-in-left" style={{ animationDelay: '0.2s' }}>
-                            🚀 Dịch vụ thiết kế chuyên nghiệp
+                            Dịch vụ thiết kế chuyên nghiệp
                         </p>
 
                         {/* Tiêu đề chính với gradient */}
@@ -440,7 +440,6 @@ function DesignWebPage() {
                                                     ) : (
                                                         <h3 className="text-xl font-bold text-gray-800 mb-3">{sliderImages[currentSlide].alt || "Giao diện web"}</h3>
                                                     )}
-                                                    <p className="text-gray-500 text-sm">Thiết kế chuyên nghiệp</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -464,10 +463,10 @@ function DesignWebPage() {
                                             <button
                                                 key={index}
                                                 onClick={() => goToSlide(index)}
-                                                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${currentSlide === index
-                                                    ? 'bg-orange-500 w-6'
-                                                    : 'bg-gray-300 hover:bg-gray-400'
-                                                    }`}
+                                            // className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${currentSlide === index
+                                            //     ? 'bg-orange-500 w-6'
+                                            //     : 'bg-gray-300 hover:bg-gray-400'
+                                            //     }`}
                                             />
                                         ))}
                                     </div>
@@ -615,23 +614,33 @@ function DesignWebPage() {
                             );
                         })}
 
-                        {/* Thanh tìm kiếm */}
-                        <div className="flex items-center gap-2">
-                            <div className="relative">
-                                <input
-                                    type="text"
-                                    placeholder="Tìm giao diện theo từ khóa..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-48 md:w-56 pl-4 pr-4 py-2 border border-gray-300 rounded-lg focus:border-orange-500 focus:outline-none transition-colors text-gray-700 text-sm"
-                                />
-                            </div>
-                            <button className="flex items-center gap-2 px-5 py-2 bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-400 transition-all duration-300">
-                                <Search className="w-4 h-4" />
-                                <span>Tìm giao diện</span>
-                            </button>
-                        </div>
+
                     </div>
+                </div>
+            </div>
+            {/* Thanh tìm kiếm - modern */}
+            <div className="bg-white">
+                <div className="max-w-7xl mx-auto px-4 md:px-8 py-4">
+                    <form onSubmit={(e) => { e.preventDefault(); /* keep filtering via searchTerm state */ }} className="flex items-center gap-3">
+                        <div className="relative flex-1">
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Search className="w-5 h-5" /></span>
+                            <input
+                                type="text"
+                                placeholder="Tìm giao diện theo từ khóa, ví dụ: bán hàng, spa, nhà hàng..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full pl-14 pr-36 py-3 bg-white border border-gray-200 rounded-full shadow-sm focus:ring-2 focus:ring-orange-100 focus:border-orange-400 transition"
+                            />
+
+                            {searchTerm && (
+                                <button type="button" onClick={() => setSearchTerm('')} className="absolute right-36 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 px-3">✕</button>
+                            )}
+
+                            <button type="button" onClick={() => { setActiveFilter('all'); }} className="absolute right-2 top-1/2 -translate-y-1/2 bg-orange-50 text-orange-600 px-3 py-1.5 rounded-full inline-flex items-center gap-2 border border-orange-100 hover:bg-orange-100">Bộ lọc</button>
+                        </div>
+
+                        <button type="submit" className="px-6 py-3 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 transition">Tìm giao diện</button>
+                    </form>
                 </div>
             </div>
 
@@ -644,7 +653,7 @@ function DesignWebPage() {
                             Giao diện web được mua nhiều nhất
                         </h2>
                         <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-                            Những mẫu thiết kế web bán hàng được nhiều người dùng nhất
+                            Những mẫu thiết kế Website được nhiều người dùng nhất
                         </p>
                     </div>
 
@@ -697,6 +706,7 @@ function DesignWebPage() {
 
                                 return filtered.map((prod) => (
                                     <div
+
                                         key={prod._id}
                                         className="group bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 border border-gray-100 flex flex-col h-full mx-auto max-w-xs min-w-[270px]"
                                         style={{ minHeight: 420 }}
@@ -710,6 +720,26 @@ function DesignWebPage() {
                                             {prod.isDiscount && (
                                                 <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-semibold px-2 py-1 rounded shadow">SALE</span>
                                             )}
+
+                                            {/* Overlay khi hover - lớn hơn, có label */}
+                                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                                                <div className="flex items-center gap-4 px-4">
+                                                    <a href={`/servicess/design-web/${prod._id}`} className="flex flex-col items-center">
+                                                        <span className="p-3 sm:p-4 bg-white rounded-full text-gray-900 shadow-md transform transition-all duration-200 hover:scale-105 hover:bg-orange-500 hover:text-white">
+                                                            <Eye size={20} />
+                                                        </span>
+                                                        <span className="mt-2 text-xs text-white/90">Xem</span>
+                                                    </a>
+                                                    {prod.link && (
+                                                        <a href={prod.link} target="_blank" rel="noreferrer" className="flex flex-col items-center">
+                                                            <span className="p-3 sm:p-4 bg-white rounded-full text-gray-900 shadow-md transform transition-all duration-200 hover:scale-105 hover:bg-blue-500 hover:text-white">
+                                                                <ExternalLink size={20} />
+                                                            </span>
+                                                            <span className="mt-2 text-xs text-white/90">Demo</span>
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
                                         <div className="p-5 flex flex-col flex-1 gap-2">
                                             <div className="flex items-start justify-between gap-2">

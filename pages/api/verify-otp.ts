@@ -35,8 +35,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   try {
     adminApp = getAdmin();
     firestore = adminApp.firestore();
-  } catch {
+    console.log('✅ Firebase Admin initialized successfully');
+  } catch (adminErr) {
     useFallback = true;
+    console.error('❌ Firebase Admin initialization failed:', adminErr);
     console.warn('Firebase Admin not available — using in-memory OTP store for verify');
   }
   const key = Buffer.from(email).toString('base64');

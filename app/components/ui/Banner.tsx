@@ -79,7 +79,7 @@ export default function Banner() {
                     </h1>
                     <div className="flex gap-4 mt-4">
                         <button className="px-6 py-3 rounded-full bg-gradient-to-r from-orange-400 to-pink-500 text-white font-bold shadow hover:scale-105 transition-all duration-300">Gọi Ngay !</button>
-                        <button onClick={() => window.location.href = '/servicess/design-web'} className="px-6 py-3 rounded-full bg-white border border-purple-300 text-purple-700 font-bold shadow hover:bg-purple-50 transition-all duration-300">Xem Thêm Website</button>
+                        <button onClick={() => window.location.href = '/servicess/design-web'} className="px-6 py-3 rounded-full bg-white border border-purple-300 text-purple-700 font-bold shadow hover:bg-purple-50 transition-all duration-300">Xem Thêm Mẫu Website</button>
                     </div>
                 </div>
             </div>

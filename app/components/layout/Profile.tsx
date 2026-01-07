@@ -25,6 +25,7 @@ interface ProfileProps {
 function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
     const router = useRouter();
     const { user, loading, signInWithGoogle, signOut } = useFirebaseAuth();
+    const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
@@ -33,6 +34,27 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
     useEffect(() => {
         if (user) {
             setShowLoginModal(false);
+            // fetch web user meta when a firebase user is available
+            (async () => {
+                try {
+                    const res = await fetch('/api/admin/users/list');
+                    if (!res.ok) return setWebUserMeta(null);
+                    const data = await res.json();
+                    const match = (data.users || []).find((u: { id: string; balance?: number; totalRecharged?: number; group?: string; points?: number }) => u.id === user.uid);
+                    if (match) {
+                        setWebUserMeta({
+                            balance: typeof match.balance === 'number' ? match.balance : 0,
+                            totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
+                            group: match.group || 'Member',
+                            points: typeof match.points === 'number' ? match.points : 0,
+                        });
+                    } else {
+                        setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
+                    }
+                } catch (e) {
+                    console.error('Fetch webUserMeta failed', e);
+                }
+            })();
         }
     }, [user]);
 
@@ -155,7 +177,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                                 <span className="text-sm">Số dư tài khoản</span>
                                             </div>
                                             <div className="flex items-center gap-1">
-                                                <span className="text-sm font-bold text-blue-600">0đ</span>
+                                                <span className="text-sm font-bold text-blue-600">{webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}</span>
                                                 <button onClick={() => {
                                                     setShowDropdown(false);
                                                     router.push('../topup');
@@ -293,7 +315,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                     <span className="text-sm">Số dư tài khoản</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-sm font-bold text-blue-600">0đ</span>
+                                    <span className="text-sm font-bold text-blue-600">{webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}</span>
                                     <button className="w-6 h-6 flex items-center justify-center bg-blue-500 text-white rounded-full text-xs font-bold hover:bg-blue-600 transition active:scale-95">
                                         +
                                     </button>

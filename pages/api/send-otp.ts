@@ -55,7 +55,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const sends = prevData.sends || 0;
         // limit to 5 per hour by default
         const rateLimit = Number(process.env.OTP_RATE_LIMIT || 5);
-        if (now - lastSent < 60 * 60 * 1000 && sends >= rateLimit) {
+        // In development mode, allow bypass if rate limit is high
+        if (process.env.NODE_ENV !== 'production' && rateLimit >= 100) {
+          // Skip rate limit check in dev mode with high limit
+        } else if (now - lastSent < 60 * 60 * 1000 && sends >= rateLimit) {
           return res.status(429).json({ success: false, message: 'Rate limit exceeded' });
         }
       }
@@ -97,7 +100,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const lastSent = existing.lastSent || 0;
         const sends = existing.sends || 0;
         const rateLimit = Number(process.env.OTP_RATE_LIMIT || 5);
-        if (now - lastSent < 60 * 60 * 1000 && sends >= rateLimit) {
+        // In development mode, allow bypass if rate limit is high
+        if (process.env.NODE_ENV !== 'production' && rateLimit >= 100) {
+          // Skip rate limit check in dev mode with high limit
+        } else if (now - lastSent < 60 * 60 * 1000 && sends >= rateLimit) {
           return res.status(429).json({ success: false, message: 'Rate limit exceeded' });
         }
       }

@@ -35,7 +35,7 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Tham khảo dịch vụ thiết kế web",
         ctaLink: "/design-services",
-        imageSrc: { phone: "/logo.png", tablet: "/logo.png" },
+        imageSrc: { phone: "https://www.sapo.vn/Themes/Portal/Default/StylesV2/images/landingsite/ld-websitedesign/professionalwebsite/thiet-ke-giao-dien-website-chuan-seo.png", tablet: "https://www.sapo.vn/Themes/Portal/Default/StylesV2/images/landingsite/ld-websitedesign/professionalwebsite/thiet-ke-giao-dien-website-chuan-seo.png" },
         imageAlt: "Giao diện website responsive trên điện thoại và máy tính bảng"
     },
     {
@@ -51,12 +51,12 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Xem ngay các Tool",
         ctaLink: "/signup",
-        imageSrc: { phone: "/images/mockup/phone-design.png", tablet: "/images/mockup/tablet-design.png" },
+        imageSrc: { phone: "/images/mockup/phone-design.png", tablet: "https://i.pinimg.com/736x/e3/8d/73/e38d73148881dedcd6b8275932a9ec6b.jpg" },
         imageAlt: "Giao diện ứng dụng phần mềm trên thiết bị di động"
     },
     {
         id: 3,
-        title: "Tool Phần Cứng",
+        title: "Phần Cứng",
         icon: <HardDrive size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
         headline: "Tool Phần cứng chính hãng - Hiệu năng cao cho công việc và giải trí",
         content: [
@@ -294,38 +294,20 @@ const ContentDisplay = ({ currentTab }: { currentTab: ITab }) => {
             </div>
 
             {/* Hình ảnh Mockup */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center relative min-h-[220px] sm:min-h-[280px] md:min-h-[320px] lg:min-h-[380px] order-1 lg:order-2 mb-2 sm:mb-4 lg:mb-0">
+            <div className="w-full lg:w-1/2 flex items-center justify-center relative min-h-[260px] sm:min-h-[360px] md:min-h-[480px] lg:min-h-[520px] order-1 lg:order-2 mb-2 sm:mb-4 lg:mb-0">
                 {/* Background glow effect */}
                 <div className="absolute inset-0 flex items-center justify-center">
                     <div className="w-48 h-48 sm:w-64 sm:h-64 md:w-80 md:h-80 bg-gradient-to-br from-teal-400/20 via-cyan-400/20 to-blue-400/20 rounded-full blur-3xl animate-pulse-slow" />
                 </div>
 
-                {/* Mockup 1: Tablet */}
-                <div className="absolute z-10 animate-float" style={{ animationDelay: '0.1s' }}>
+                {/* Main Mockup: Larger single display (phone removed) */}
+                <div className="relative z-10 mx-auto">
                     <Image
                         src={currentTab.imageSrc.tablet}
-                        alt={`${currentTab.imageAlt} (Tablet)`}
-                        width={450}
-                        height={300}
-                        className="w-[180px] sm:w-[240px] md:w-[300px] lg:w-[380px] xl:w-[420px] h-auto rounded-xl sm:rounded-2xl shadow-2xl ring-1 ring-black/5"
-                        style={{
-                            transform: 'rotate(-3deg) translateX(8%)',
-                        }}
-                        unoptimized
-                    />
-                </div>
-
-                {/* Mockup 2: Phone */}
-                <div className="absolute z-20 animate-float" style={{ animationDelay: '0.3s' }}>
-                    <Image
-                        src={currentTab.imageSrc.phone}
-                        alt={`${currentTab.imageAlt} (Phone)`}
-                        width={180}
-                        height={350}
-                        className="w-[70px] sm:w-[100px] md:w-[130px] lg:w-[160px] xl:w-[180px] h-auto rounded-lg sm:rounded-xl shadow-2xl ring-1 ring-black/5"
-                        style={{
-                            transform: 'rotate(6deg) translateX(-60%) translateY(-5%)',
-                        }}
+                        alt={currentTab.imageAlt}
+                        width={900}
+                        height={600}
+                        className="mx-auto object-contain w-[220px] sm:w-[360px] md:w-[520px] lg:w-[680px] xl:w-[820px] h-auto rounded-2xl shadow-2xl ring-1 ring-black/5 transition-transform duration-500 hover:scale-[1.02] rotate-0 sm:-rotate-2 sm:translate-x-1"
                         unoptimized
                     />
                 </div>

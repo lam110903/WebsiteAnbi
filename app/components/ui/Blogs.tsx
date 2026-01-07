@@ -32,21 +32,26 @@ const Blogs = () => {
             setLoading(true);
             setError(false);
             try {
-                // Giả định đường dẫn API là chính xác và trả về dữ liệu đúng định dạng
-                const res = await fetch("/api/blogs?isPublished=true");
+                const res = await fetch("/api/blogs?isPublished=true&limit=20");
 
                 if (!res.ok) {
-                    throw new Error("Lỗi khi tải dữ liệu");
+                    throw new Error(`HTTP Error: ${res.status}`);
                 }
 
                 const data = await res.json();
 
-                if (data.success && Array.isArray(data.data)) {
-                    // Lọc các bài viết nổi bật và chỉ hiển thị tối đa 6 bài
+                if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                    // Lọc các bài viết nổi bật
                     const featuredBlogs = (data.data as Blog[])
-                        .filter((b) => b.isFeatured)
-                        .slice(0, 6); // Giới hạn số lượng để bố cục đẹp hơn
-                    setBlogs(featuredBlogs);
+                        .filter((b) => b.isFeatured === true)
+                        .slice(0, 6);
+                    
+                    // Nếu không có featured blogs, lấy 6 bài viết mới nhất
+                    if (featuredBlogs.length === 0) {
+                        setBlogs(data.data.slice(0, 6));
+                    } else {
+                        setBlogs(featuredBlogs);
+                    }
                 } else {
                     setBlogs([]);
                 }

@@ -3,6 +3,7 @@ import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
 import {
     Settings,
     LayoutDashboard,
+    CalendarArrowUp,
     Users,
     Newspaper,
     Box,
@@ -11,6 +12,8 @@ import {
     Mail,
     Receipt,
     BookUser,
+    MessageCircleMore,
+
 } from 'lucide-react';
 
 // Import động các page bằng React.lazy - đặt ngoài component để không bị tạo lại mỗi lần render
@@ -23,6 +26,9 @@ const VoucherPage = lazy(() => import("../../voucher/page"));
 const ContactWebPage = lazy(() => import("../../contactWeb/page"));
 const BlogsPage = lazy(() => import("../../blogs/page"));
 const AboutPage = lazy(() => import("../../about/page"));
+const SoftwarePage = lazy(() => import("../../software/page"));
+const EventPage = lazy(() => import("../../event/page"));
+const CommentsPage = lazy(() => import("../../comment/page"));
 
 export default function Sidebar() {
     // State xác định mục đang chọn
@@ -138,16 +144,15 @@ export default function Sidebar() {
         {
             key: "service",
             icon: Zap,
-            label: "Quản lý dịch vụ",
+            label: "Quản lý phần mềm",
         },
         {
             key: "order",
             icon: Box,
             label: "Quản lý Đơn hàng",
             children: [
-                { key: "order-service", label: "Đơn hàng dịch vụ" },
+                { key: "order-software", label: "Đơn hàng Website" },
                 { key: "order-hardware", label: "Đơn hàng phần cứng" },
-                { key: "order-software", label: "Đơn hàng phần mềm" },
             ],
         },
         {
@@ -163,22 +168,33 @@ export default function Sidebar() {
         {
             key: "contact",
             icon: Mail,
-            label: "Quản lý Liên hệ",
+            label: "Quản lý Liên hệ (chung)",
         },
         {
             key: "contact-web",
             icon: Mail,
-            label: "Quản lý Liên hệ Web",
+            label: "Liên hệ phần mềm",
         },
         {
             key: "about",
             icon: BookUser,
             label: "Quản lý trang giới thiệu",
         },
+        {
+            key: "event",
+            icon: CalendarArrowUp,
+            label: "Quản lý sự kiện",
+        },
+        {
+            key: "comment",
+            icon: MessageCircleMore,
+            label: "Quản lý Bình luận",
+        }
+
     ];
 
     // Import động các trang đơn hàng
-    const ServiceOrdersPage = lazy(() => import("../../orders/service/page"));
+    // const ServiceOrdersPage = lazy(() => import("../../orders/service/page"));
     const HardwareOrdersPage = lazy(() => import("../../orders/hardware/page"));
     const SoftwareOrdersPage = lazy(() => import("../../orders/software/page"));
 
@@ -208,10 +224,10 @@ export default function Sidebar() {
                         <VoucherPage />
                     </Suspense>
                 );
-            case "order-service":
+            case "service":
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
-                        <ServiceOrdersPage />
+                        <SoftwarePage />
                     </Suspense>
                 );
             case "order-hardware":
@@ -254,6 +270,18 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <AboutPage />
+                    </Suspense>
+                );
+            case "event":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <EventPage />
+                    </Suspense>
+                );
+            case "comment":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <CommentsPage />
                     </Suspense>
                 );
             case "cai-dat":

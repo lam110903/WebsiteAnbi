@@ -1,5 +1,5 @@
 'use client';
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import { User } from 'lucide-react';
@@ -9,6 +9,31 @@ import Image from 'next/image';
 
 function AccountPage() {
     const { user, loading } = useFirebaseAuth();
+    const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
+
+    useEffect(() => {
+        if (!user) return;
+        (async () => {
+            try {
+                const res = await fetch('/api/admin/users/list');
+                if (!res.ok) return setWebUserMeta(null);
+                const data = await res.json();
+                const match = (data.users || []).find((u: { id: string }) => u.id === user.uid);
+                if (match) {
+                    setWebUserMeta({
+                        balance: typeof match.balance === 'number' ? match.balance : 0,
+                        totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
+                        group: match.group || 'Member',
+                        points: typeof match.points === 'number' ? match.points : 0,
+                    });
+                } else {
+                    setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
+                }
+            } catch (e) {
+                console.error('Failed to fetch web user meta', e);
+            }
+        })();
+    }, [user]);
 
     if (loading) {
         return (
@@ -78,18 +103,21 @@ function AccountPage() {
                                 </div>
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Nhóm khách hàng</p>
-                                    <p className="font-medium text-gray-900">Member</p>
+                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.group : 'Member'}</p>
                                 </div>
                             </div>
-
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Số dư</p>
-                                    <p className="font-medium text-gray-900">0đ</p>
+                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}</p>
                                 </div>
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Đã tích lũy</p>
-                                    <p className="font-medium text-gray-900">0đ</p>
+                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.totalRecharged.toLocaleString() + 'đ' : '0đ'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Điểm tích lũy</p>
+                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.points : 0}</p>
                                 </div>
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Ngày tham gia</p>
@@ -192,5 +220,4 @@ function AccountPage() {
         </div>
     );
 }
-
 export default AccountPage;

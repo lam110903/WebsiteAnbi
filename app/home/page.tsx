@@ -13,6 +13,7 @@ import SideWebsite from "../components/ui/SideWebsite";
 import PriceQuote from "../components/ui/PriceQuote";
 import Webcontact from "../components/ui/Webcontact";
 import Blogs from "../components/ui/Blogs";
+import LuckyWheelButton from "../components/layout/Lucky";
 
 // Cấu hình hiệu ứng mặc định cho các section
 const revealVariants = {
@@ -39,6 +40,10 @@ export default function Home() {
                         <FeatureSection />
                     </div>
                 </SectionWrapper>
+
+                {/* <SectionWrapper>
+                    <CategorySection />
+                </SectionWrapper> */}
 
                 <SectionWrapper>
                     <Slidebarhandle />
@@ -71,6 +76,7 @@ export default function Home() {
                 <SectionWrapper>
                     <Blogs />
                 </SectionWrapper>
+                <LuckyWheelButton />
 
             </main>
 
