@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
-import { Star } from 'lucide-react';
+import { Star, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 
 interface RatingBreakdown {
     stars: number;
@@ -9,23 +10,72 @@ interface RatingBreakdown {
 
 interface EvaluateProps {
     productName?: string;
+    productId?: string;
 }
 
-function Evaluate({ productName = 'sản phẩm' }: EvaluateProps) {
+const WriteReview = dynamic(() => import('./Write Reviews/page'), { ssr: false });
+
+
+import { useEffect } from 'react';
+
+interface Review {
+    _id: string;
+    productId: string;
+    productName?: string;
+    rating: number;
+    comment: string;
+    images: string[];
+    email?: string;
+    photoURL?: string;
+    displayName?: string;
+    createdAt?: string;
+}
+
+function Evaluate({ productName = 'sản phẩm', productId }: EvaluateProps) {
     const [selectedFilter, setSelectedFilter] = useState<'all' | 'images' | 'purchased' | number>('all');
+    const [showReviewForm, setShowReviewForm] = useState(false);
+    const [reviews, setReviews] = useState<Review[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [showAll, setShowAll] = useState(false);
+    const [previewImg, setPreviewImg] = useState<string | null>(null);
+    const COMMENTS_TO_SHOW = 2;
 
-    // Dữ liệu mẫu
-    const averageRating = 4.8;
-    const totalReviews = 6;
-    const totalComments = 5;
+    useEffect(() => {
+        const fetchReviews = async () => {
+            setLoading(true);
+            try {
+                const res = await fetch('/api/reviews');
+                const data = await res.json();
+                setReviews(data.reviews || []);
+            } catch {
+                setReviews([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchReviews();
+    }, []);
 
-    const ratingBreakdown: RatingBreakdown[] = [
-        { stars: 5, count: 5 },
-        { stars: 4, count: 1 },
-        { stars: 3, count: 0 },
-        { stars: 2, count: 0 },
-        { stars: 1, count: 0 },
-    ];
+    // Lọc đánh giá theo sản phẩm (ưu tiên productId, fallback productName)
+    const filteredReviews = reviews.filter(r =>
+        (productId && r.productId === productId) ||
+        (!productId && productName && r.productName === productName)
+    );
+
+    // Lọc theo filter
+    const displayedReviews = filteredReviews.filter(r => {
+        if (selectedFilter === 'all') return true;
+        if (selectedFilter === 'images') return r.images && r.images.length > 0;
+        if (typeof selectedFilter === 'number') return r.rating === selectedFilter;
+        return true;
+    });
+
+    const totalReviews = filteredReviews.length;
+    const averageRating = totalReviews > 0 ? (filteredReviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews).toFixed(1) : '0.0';
+    const ratingBreakdown: RatingBreakdown[] = [1, 2, 3, 4, 5].reverse().map(star => ({
+        stars: star,
+        count: filteredReviews.filter(r => r.rating === star).length
+    }));
 
     const getPercentage = (count: number) => {
         return totalReviews > 0 ? (count / totalReviews) * 100 : 0;
@@ -47,6 +97,25 @@ function Evaluate({ productName = 'sản phẩm' }: EvaluateProps) {
         );
     };
 
+    // Thêm callback để nhận review mới và cập nhật danh sách
+    const handleReviewSubmitted = (newReview: Review) => {
+        setReviews((prev) => [newReview, ...prev]);
+        setShowReviewForm(false);
+    };
+
+    const ratingLabels: Record<number, string> = {
+        1: 'Rất Tệ',
+        2: 'Tệ',
+        3: 'Bình thường',
+        4: 'Tốt',
+        5: 'Tuyệt vời',
+    };
+
+    useEffect(() => {
+        if (showReviewForm) {
+            console.log('[DEBUG Evaluate] productId prop:', productId);
+        }
+    }, [showReviewForm, productId]);
     return (
         <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
             <h2 className="text-xl font-bold text-gray-900 mb-6">Đánh giá và bình luận của {productName}</h2>
@@ -62,8 +131,11 @@ function Evaluate({ productName = 'sản phẩm' }: EvaluateProps) {
                         <div className="text-sm text-gray-600 mb-3">
                             {totalReviews} lượt đánh giá
                         </div>
-                        {renderStars(averageRating)}
-                        <button className="mt-6 bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors w-full md:w-auto">
+                        {renderStars(Number(averageRating))}
+                        <button
+                            className="mt-6 bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors w-full md:w-auto"
+                            onClick={() => setShowReviewForm(true)}
+                        >
                             Đánh giá sản phẩm
                         </button>
                     </div>
@@ -138,11 +210,85 @@ function Evaluate({ productName = 'sản phẩm' }: EvaluateProps) {
                     ))}
                 </div>
 
-                {/* Comments List - Placeholder */}
-                <div className="text-center py-12 text-gray-500">
-                    <p>Chưa có bình luận nào</p>
-                </div>
+                {/* Comments List */}
+                {loading ? (
+                    <div className="text-center py-12 text-gray-500">Đang tải đánh giá...</div>
+                ) : displayedReviews.length === 0 ? (
+                    <div className="text-center py-12 text-gray-500">Chưa có bình luận nào</div>
+                ) : (
+                    <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
+                        {(showAll ? displayedReviews : displayedReviews.slice(0, COMMENTS_TO_SHOW)).map((review, idx, arr) => (
+                            <React.Fragment key={review._id}>
+                                <div className="border-none p-0">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        {review.photoURL && review.displayName ? (
+                                            <img src={review.photoURL} alt={review.displayName} className="w-8 h-8 rounded-full border object-cover" />
+                                        ) : (
+                                            <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 font-bold text-xs border">?</div>
+                                        )}
+                                        <span className="text-sm font-medium text-gray-700 mr-2">
+                                            {review.displayName && review.displayName.trim() !== '' ? review.displayName : 'Ẩn danh'}
+                                        </span>
+                                        {renderStars(review.rating)}
+                                        <span className="text-xs text-gray-500 ml-2">{review.createdAt ? new Date(review.createdAt).toLocaleDateString() : ''}</span>
+                                        <span className="ml-2 text-xs px-2 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200">
+                                            {ratingLabels[review.rating]}
+                                        </span>
+                                    </div>
+                                    <div className="text-gray-800 text-sm mb-2">{review.comment}</div>
+                                    {review.images && review.images.length > 0 && (
+                                        <div className="flex gap-2 mt-2 flex-wrap">
+                                            {review.images.map((img, idx) => (
+                                                <img
+                                                    key={idx}
+                                                    src={img}
+                                                    alt="review-img"
+                                                    className="w-16 h-16 object-cover rounded border cursor-pointer"
+                                                    onClick={() => setPreviewImg(img)}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                {idx < arr.length - 1 && <hr className="my-4 border-t border-gray-300" />}
+                            </React.Fragment>
+                        ))}
+                        {displayedReviews.length > COMMENTS_TO_SHOW && (
+                            <div className="text-center mt-4">
+                                <button
+                                    className="px-4 py-2 rounded-full bg-gray-200 text-gray-700 font-medium hover:bg-gray-300 transition-all"
+                                    onClick={() => setShowAll((prev) => !prev)}
+                                >
+                                    {showAll ? 'Thu gọn' : `Xem thêm (${displayedReviews.length - COMMENTS_TO_SHOW}) bình luận`}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
+
+            {/* Hiện form đánh giá nếu showReviewForm true */}
+            {showReviewForm && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-auto">
+                    <div className="bg-white rounded-2xl shadow-lg p-4 max-w-xs w-full relative animate-fade-in">
+                        <WriteReview onClose={() => setShowReviewForm(false)} productName={productName} productId={productId} onReviewSubmitted={handleReviewSubmitted} />
+                    </div>
+                </div>
+            )}
+
+            {/* Modal xem ảnh lớn */}
+            {previewImg && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60">
+                    <button
+                        className="absolute top-6 right-6 bg-white rounded-full p-2 shadow-lg hover:bg-gray-200 z-60"
+                        onClick={() => setPreviewImg(null)}
+                        aria-label="Đóng ảnh"
+                    >
+                        <X className="w-6 h-6 text-gray-700" />
+                    </button>
+                    <img src={previewImg} alt="preview" className="max-w-full max-h-full rounded-lg shadow-lg" />
+                </div>
+            )}
         </div>
     );
 }

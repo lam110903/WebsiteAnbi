@@ -13,6 +13,7 @@ import {
     Receipt,
     BookUser,
     MessageCircleMore,
+    ClipboardPenLine,
 
 } from 'lucide-react';
 
@@ -29,6 +30,7 @@ const AboutPage = lazy(() => import("../../about/page"));
 const SoftwarePage = lazy(() => import("../../software/page"));
 const EventPage = lazy(() => import("../../event/page"));
 const CommentsPage = lazy(() => import("../../comment/page"));
+const EvaluatePage = lazy(() => import("../../evaluate/page"));
 
 export default function Sidebar() {
     // State xác định mục đang chọn
@@ -189,6 +191,11 @@ export default function Sidebar() {
             key: "comment",
             icon: MessageCircleMore,
             label: "Quản lý Bình luận",
+        },
+        {
+            key: "evaluate",
+            icon: ClipboardPenLine,
+            label: "Quản lý đánh giá",
         }
 
     ];
@@ -282,6 +289,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <CommentsPage />
+                    </Suspense>
+                );
+            case "evaluate":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <EvaluatePage />
                     </Suspense>
                 );
             case "cai-dat":

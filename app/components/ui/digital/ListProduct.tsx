@@ -33,16 +33,23 @@ const ProductGrid: React.FC<ProductGridProps> = ({
     addToCart,
     openProductDetail
 }) => {
-    return (
-        <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
-            <div className="mb-8">
-                <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
-                    Tất cả sản phẩm linh kiện
-                </h2>
-                <p className="text-gray-500 font-medium">
-                    Tổng {products.length} sản phẩm
-                </p>
-            </div>
+        const [categoryName, setCategoryName] = React.useState<string>("");
+        React.useEffect(() => {
+            if (typeof window !== "undefined") {
+                const params = new URLSearchParams(window.location.search);
+                setCategoryName(params.get("name") || "");
+            }
+        }, []);
+        return (
+            <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
+                <div className="mb-8">
+                    <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
+                        {categoryName ? `Danh mục: ${categoryName}` : 'Tất cả sản phẩm linh kiện'}
+                    </h2>
+                    <p className="text-gray-500 font-medium">
+                        Tổng {products.length} sản phẩm
+                    </p>
+                </div>
 
             {loading ? (
                 <div className="flex items-center justify-center py-16">

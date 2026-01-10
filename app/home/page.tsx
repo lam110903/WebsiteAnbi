@@ -13,6 +13,8 @@ import SideWebsite from "../components/ui/SideWebsite";
 import PriceQuote from "../components/ui/PriceQuote";
 import Webcontact from "../components/ui/Webcontact";
 import Blogs from "../components/ui/Blogs";
+import ChatBot from "../components/ui/chatbot/ChatBot";
+import CategorySection from "../components/ui/CategorySection";
 import LuckyWheelButton from "../components/layout/Lucky";
 
 // Cấu hình hiệu ứng mặc định cho các section
@@ -41,9 +43,9 @@ export default function Home() {
                     </div>
                 </SectionWrapper>
 
-                {/* <SectionWrapper>
+                <SectionWrapper>
                     <CategorySection />
-                </SectionWrapper> */}
+                </SectionWrapper>
 
                 <SectionWrapper>
                     <Slidebarhandle />
@@ -77,6 +79,7 @@ export default function Home() {
                     <Blogs />
                 </SectionWrapper>
                 <LuckyWheelButton />
+                <ChatBot />
 
             </main>
 

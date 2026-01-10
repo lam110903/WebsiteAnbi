@@ -38,6 +38,8 @@ interface ICartItem extends IProduct {
 }
 
 export default function ProductDetailPage() {
+    // Review stats state
+    const [reviewStats, setReviewStats] = useState<{ count: number; avg: number } | null>(null);
     const params = useParams();
     const router = useRouter();
     const productId = (params?.id as string) || '';
@@ -628,7 +630,7 @@ export default function ProductDetailPage() {
                                         {[...Array(5)].map((_, i) => (
                                             <Star
                                                 key={i}
-                                                className={`w-4 h-4 ${i < Math.round(product.rating)
+                                                className={`w-4 h-4 ${i < Math.round(reviewStats?.avg || 0)
                                                     ? 'text-yellow-400 fill-yellow-400'
                                                     : 'text-gray-300 fill-gray-300'
                                                     }`}
@@ -638,11 +640,11 @@ export default function ProductDetailPage() {
 
                                     {/* Rating Score */}
                                     <span className="text-sm font-medium text-gray-900">
-                                        {product.rating.toFixed(1)}
+                                        {(reviewStats?.avg ?? 0).toFixed(1)}
                                     </span>
                                     <span className="text-gray-400">|</span>
                                     <span className="text-sm text-gray-600">
-                                        <span className="font-medium">128</span> đánh giá
+                                        <span className="font-medium">{reviewStats?.count ?? 0}</span> đánh giá
                                     </span>
                                 </div>
                             </div>

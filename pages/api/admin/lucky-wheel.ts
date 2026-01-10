@@ -1,4 +1,12 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+
+export const config = {
+    api: {
+        bodyParser: {
+            sizeLimit: '10mb',
+        },
+    },
+};
 import connectDB from '@/lib/mongodb';
 import mongoose from 'mongoose';
 

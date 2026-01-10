@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Cpu } from 'lucide-react';
 
 interface Category {
@@ -11,9 +11,19 @@ interface Category {
     image?: string;
 }
 
+interface Product {
+    _id: string;
+    name: string;
+    image?: string;
+    price?: number;
+}
+
 export default function CategorySection() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loadingProducts, setLoadingProducts] = useState(false);
 
     useEffect(() => {
         fetch("/api/admin/category")
@@ -24,6 +34,11 @@ export default function CategorySection() {
             })
             .catch(() => setLoading(false));
     }, []);
+
+    const router = useRouter();
+    const handleCategoryClick = (category: Category) => {
+        router.push(`/categories/?id=${category._id}&name=${encodeURIComponent(category.name)}`);
+    };
 
     if (loading) {
         return (
@@ -51,17 +66,18 @@ export default function CategorySection() {
                 {/* Category Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
                     {categories.map((category) => (
-                        <Link
+                        <button
                             key={category._id}
-                            href={`/product?category=${category._id}`}
-                            className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-center gap-4 border border-gray-100 hover:border-orange-200"
+                            type="button"
+                            onClick={() => handleCategoryClick(category)}
+                            className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-center gap-4 border border-gray-100 hover:border-white-200 focus:outline-none"
                         >
                             {/* Icon/Image Container */}
-                            <div className="w-16 h-16 flex items-center justify-center rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 group-hover:from-orange-100 group-hover:to-orange-200 transition-all duration-300">
+                            <div className="w-16 h-16 flex items-center justify-center rounded-xl bg-gradient-to-br from-white-50 to-white-100 group-hover:from-white-100 group-hover:to-white-200 transition-all duration-300">
                                 {category.image ? (
                                     <div className="w-12 h-12 relative">
-                                        <Image 
-                                            src={category.image} 
+                                        <Image
+                                            src={category.image}
                                             alt={category.name}
                                             fill
                                             className="object-contain"
@@ -76,9 +92,11 @@ export default function CategorySection() {
                             <h3 className="text-sm font-bold text-gray-900 text-center group-hover:text-orange-600 transition-colors">
                                 {category.name}
                             </h3>
-                        </Link>
+                        </button>
                     ))}
                 </div>
+
+                {/* Products of selected category */}
             </div>
         </section>
     );

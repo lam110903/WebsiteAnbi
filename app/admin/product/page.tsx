@@ -562,8 +562,8 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
                                     onClick={() => handlePageChange(currentPage - 1)}
                                     disabled={currentPage === 1}
                                     className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === 1
-                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
                                         }`}
                                 >
                                     Trước
@@ -573,8 +573,8 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
                                         key={index + 1}
                                         onClick={() => handlePageChange(index + 1)}
                                         className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === index + 1
-                                                ? 'bg-purple-600 text-white'
-                                                : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                            ? 'bg-purple-600 text-white'
+                                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
                                             }`}
                                     >
                                         {index + 1}
@@ -584,8 +584,8 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ open, onClose }) => {
                                     onClick={() => handlePageChange(currentPage + 1)}
                                     disabled={currentPage === totalPages}
                                     className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === totalPages
-                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
                                         }`}
                                 >
                                     Sau

@@ -332,7 +332,7 @@ function LinhKien() {
                                 categories.map((c) => (
                                     <Link
                                         key={c._id}
-                                        href={`/categories/${c._id}`}
+                                        href={`/categories/?id=${c._id}&name=${encodeURIComponent(c.name)}`}
                                         onClick={(e) => {
                                             if (isDragging) {
                                                 e.preventDefault();
@@ -377,57 +377,52 @@ function LinhKien() {
 
 
             <div>
-                <div className="w-full pl-4 sm:pl-6 lg:pl-10 py-4 sm:py-6">
-
-                    {/* Tiêu đề: Ẩn bớt đường kẻ trên Mobile để thoáng hơn */}
-                    <div className="flex items-center gap-3 mb-4 sm:mb-5 pr-4 sm:pr-0">
-                        <h4 className="text-lg sm:text-xl font-bold text-gray-800 tracking-tight whitespace-nowrap">
+                <div className="w-full px-2 sm:px-6 lg:px-10 py-4 sm:py-6">
+                    {/* Tiêu đề và bộ lọc tiêu chí */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-4 sm:mb-5 pr-2 sm:pr-0">
+                        <h4 className="text-base xs:text-lg sm:text-xl font-bold text-gray-800 tracking-tight whitespace-nowrap">
                             Chọn theo tiêu chí
                         </h4>
-                        <div className="h-[1px] sm:h-[2px] flex-1 bg-gradient-to-r from-gray-200 to-transparent"></div>
+                        <div className="h-[1px] sm:h-[2px] flex-1 bg-gradient-to-r from-gray-200 to-transparent mt-1 sm:mt-0"></div>
+                        {/* Nút reset bộ lọc */}
                     </div>
-
-                    {/* Toolbar: Tự động cuộn ngang trên Mobile, Wrap trên Desktop */}
-                    <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-4 sm:pb-0 scrollbar-hide -ml-1 pl-1 pr-4 sm:pr-0 sm:flex-wrap">
-
-                        {/* Nút Bộ lọc: Giữ cố định kích thước */}
-                        <button className="flex-shrink-0 flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-orange-500 text-white font-bold shadow-lg shadow-red-200 hover:bg-orange-600 transition-all active:scale-95">
+                    {/* Toolbar: Bộ lọc tiêu chí rõ ràng, dễ thao tác, responsive đẹp */}
+                    <div className="flex flex-wrap gap-2 sm:gap-3 pb-4 sm:pb-0 w-full">
+                        {/* Tất cả */}
+                        <button
+                            onClick={() => handleSort('default')}
+                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'default' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
+                            aria-pressed={sortBy === 'default'}
+                        >
                             <Filter className="w-4 h-4" />
-                            <span className="text-sm sm:text-base">Tất Cả</span>
+                            <span className="text-xs xs:text-sm sm:text-base">Tất cả</span>
                         </button>
-
-                        {/* Danh sách tiêu chí phụ */}
+                        {/* Khuyến mãi HOT */}
                         <button
                             onClick={() => handleSort('sale')}
-                            className={`flex-shrink-0 group flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'sale'
-                                ? 'bg-orange-500 text-white border-orange-500'
-                                : 'bg-white border-gray-100 text-gray-600 hover:border-red-400 hover:text-orange-500 hover:bg-red-50/30'
-                                }`}
+                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'sale' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
+                            aria-pressed={sortBy === 'sale'}
                         >
                             <Flame className="w-4 h-4" />
-                            <span className="text-sm sm:text-base">Khuyến mãi HOT</span>
+                            <span className="text-xs xs:text-sm sm:text-base">Khuyến mãi HOT</span>
                         </button>
-
+                        {/* Giá Thấp - Cao */}
                         <button
                             onClick={() => handleSort('low-high')}
-                            className={`flex-shrink-0 group flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'low-high'
-                                ? 'bg-orange-500 text-white border-orange-500'
-                                : 'bg-white border-gray-100 text-gray-600 hover:border-red-400 hover:text-orange-500 hover:bg-red-50/30'
-                                }`}
+                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'low-high' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
+                            aria-pressed={sortBy === 'low-high'}
                         >
                             <SortAsc className="w-4 h-4" />
-                            <span className="text-sm sm:text-base">Giá Thấp - Cao</span>
+                            <span className="text-xs xs:text-sm sm:text-base">Giá Thấp - Cao</span>
                         </button>
-
+                        {/* Giá Cao - Thấp */}
                         <button
                             onClick={() => handleSort('high-low')}
-                            className={`flex-shrink-0 group flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'high-low'
-                                ? 'bg-orange-500 text-white border-orange-500'
-                                : 'bg-white border-gray-100 text-gray-600 hover:border-red-400 hover:text-orange-500 hover:bg-red-50/30'
-                                }`}
+                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'high-low' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
+                            aria-pressed={sortBy === 'high-low'}
                         >
                             <SortDesc className="w-4 h-4" />
-                            <span className="text-sm sm:text-base">Giá Cao - Thấp</span>
+                            <span className="text-xs xs:text-sm sm:text-base">Giá Cao - Thấp</span>
                         </button>
                     </div>
                 </div>
@@ -439,8 +434,6 @@ function LinhKien() {
                     addToCart={addToCart}
                     openProductDetail={openProductDetail}
                 />
-
-
             </div>
             <Footer />
 

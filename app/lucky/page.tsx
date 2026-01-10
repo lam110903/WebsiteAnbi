@@ -267,6 +267,25 @@ function LuckyWheel() {
                     })
                 });
 
+                // Gửi thông báo về Telegram
+                try {
+                                    await fetch('/api/spin-lucky-wheel', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            name: user!.displayName || user!.email || 'Unknown',
+                                            gmail: user!.email || '',
+                                            prize: selectedProduct.name,
+                                            prizeIndex: selectedProduct.id,
+                                            description: selectedProduct.description || '',
+                                            code: selectedProduct.code ? selectedProduct.code.slice(0, 8) : '',
+                                            price: selectedProduct.price || 0
+                                        })
+                                    });
+                } catch (err) {
+                    console.error('Gửi Telegram thất bại:', err);
+                }
+
                 // Dispatch custom event để trigger refresh danh sách winners
                 window.dispatchEvent(new Event('spinCompleted'));
             } catch (error) {
@@ -274,7 +293,12 @@ function LuckyWheel() {
             }
 
             // Hiển thị modal kết quả
-            setSelectedPrize(selectedProduct);
+            setSelectedPrize({
+                ...selectedProduct,
+                description: selectedProduct.description || '',
+                code: selectedProduct.code ? selectedProduct.code.slice(0, 8) : '',
+                price: selectedProduct.price || 0
+            });
             setShowResultModal(true);
 
             // Reset về góc cuối

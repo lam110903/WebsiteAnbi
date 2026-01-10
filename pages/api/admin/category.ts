@@ -35,12 +35,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: 'Thiếu thông tin.' });
     }
     try {
-      const updateData: any = { name };
+      const updateData: Record<string, unknown> = { name };
       if (image !== undefined) updateData.image = image;
       const updated = await Category.findByIdAndUpdate(id, updateData, { new: true });
       if (!updated) return res.status(404).json({ error: 'Không tìm thấy loại.' });
       return res.status(200).json({ success: true, category: updated });
-    } catch (error) {
+    } catch {
       return res.status(500).json({ error: 'Lỗi server.' });
     }
   }
