@@ -60,12 +60,12 @@ function About() {
                                 viewport={{ once: true }}
                                 variants={staggerContainer}
                             >
-                                <motion.div variants={fadeInUp} className="inline-block px-4 py-1 rounded-full bg-red-50 text-red-500 font-bold text-sm uppercase tracking-widest">
+                                <motion.div variants={fadeInUp} className="inline-block px-4 py-1 rounded-full bg-red-50 text-orange-500 font-bold text-sm uppercase tracking-widest">
                                     Về chúng tôi
                                 </motion.div>
 
                                 <motion.h2 variants={fadeInUp} className="text-5xl md:text-7xl font-black text-gray-900 leading-tight">
-                                    Anbi <span className="text-red-500">Technology</span>
+                                    Anbi <span className="text-orange-400">Technology</span>
                                 </motion.h2>
 
                                 <motion.div variants={fadeInUp} className="w-24 h-1.5 bg-[#eed388] rounded-full"></motion.div>
@@ -73,7 +73,7 @@ function About() {
                                 <motion.div variants={fadeInUp} className="space-y-4">
                                     <p className="text-lg md:text-xl text-gray-600 leading-relaxed font-light">
                                         Khởi đầu từ tháng <span className="font-semibold text-gray-900">03/2017</span> với một đội ngũ kỹ sư tâm huyết,
-                                        <span className="text-red-500 font-medium"> Anbi Technology</span> không chỉ dừng lại ở việc viết code thuần túy.
+                                        <span className="text-orange-500 font-medium"> Anbi Technology</span> không chỉ dừng lại ở việc viết code thuần túy.
                                         Chúng tôi tập trung vào việc kiến tạo các hệ sinh thái công nghệ toàn diện — từ việc
                                         <span className="text-gray-800 font-medium"> thiết kế website chuyên nghiệp</span>,
                                         tối ưu trải nghiệm người dùng đến <span className="text-gray-800 font-medium"> cung cấp các giải pháp phần cứng</span> tiên tiến,

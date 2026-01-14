@@ -37,12 +37,19 @@ interface IProduct {
     sold?: number;
 }
 
+interface ReviewItem {
+    productId?: string;
+    productName?: string;
+    rating?: number;
+}
+
 const ListProduct = () => {
     // State quản lý danh sách sản phẩm
     const [products, setProducts] = useState<IProduct[]>([]);
     const [categories, setCategories] = useState<ICategory[]>([]);
     const [manufacturers, setManufacturers] = useState<IManufacturer[]>([]);
     const [loading, setLoading] = useState(true);
+    const [reviewStats, setReviewStats] = useState<Record<string, { count: number; avg: number }>>({});
     const [submitting, setSubmitting] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [dragActive, setDragActive] = useState(false);
@@ -118,6 +125,35 @@ const ListProduct = () => {
         };
 
         fetchData();
+    }, []);
+
+    // Fetch all reviews and compute stats per product
+    useEffect(() => {
+        const fetchReviewStats = async () => {
+            try {
+                const res = await fetch('/api/reviews');
+                if (!res.ok) return;
+                const data = await res.json();
+                const reviews = Array.isArray(data.reviews) ? data.reviews : (data.reviews || []);
+                const map: Record<string, { count: number; avg: number }> = {};
+                reviews.forEach((r: ReviewItem) => {
+                    const pid = r.productId || r.productName || '';
+                    if (!pid) return;
+                    if (!map[pid]) map[pid] = { count: 0, avg: 0 };
+                    map[pid].count += 1;
+                    map[pid].avg += (r.rating || 0);
+                });
+                // finalize avg
+                Object.keys(map).forEach((k) => {
+                    const entry = map[k];
+                    entry.avg = entry.count > 0 ? entry.avg / entry.count : 0;
+                });
+                setReviewStats(map);
+            } catch (err) {
+                console.error('Failed to fetch review stats', err);
+            }
+        };
+        fetchReviewStats();
     }, []);
 
     // Xử lý thêm phiên bản
@@ -547,22 +583,29 @@ const ListProduct = () => {
                                                 <div className="text-red-600 font-bold">{product.sellingPrice.toLocaleString()}đ</div>
                                                 <div className="text-xs text-gray-400 line-through">{product.originalPrice.toLocaleString()}đ</div>
                                             </td>
+                                            {/* Đánh giá */}
                                             <td className="p-4 text-center">
                                                 <div className="flex items-center justify-center gap-1">
-                                                    {product.rating && product.rating > 0 ? (
-                                                        <>
-                                                            {[...Array(5)].map((_, i) => (
-                                                                <Star
-                                                                    key={i}
-                                                                    size={14}
-                                                                    className={i < product.rating! ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}
-                                                                />
-                                                            ))}
-                                                            <span className="text-xs text-gray-600 ml-1">{product.rating}/5</span>
-                                                        </>
-                                                    ) : (
-                                                        <span className="text-xs text-gray-400">Chưa có</span>
-                                                    )}
+                                                    {(() => {
+                                                        const stats = reviewStats[product._id || ''] || reviewStats[product.name || ''] || { count: 0, avg: product.rating || 0 };
+                                                        if (stats.count > 0 || (product.rating && product.rating > 0)) {
+                                                            const avgRounded = Math.round(stats.avg || product.rating || 0);
+                                                            return (
+                                                                <>
+                                                                    {[...Array(5)].map((_, i) => (
+                                                                        <Star
+                                                                            key={i}
+                                                                            size={14}
+                                                                            className={i < avgRounded ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}
+                                                                        />
+                                                                    ))}
+                                                                    <span className="text-xs text-gray-600 ml-1">{(stats.avg || product.rating || 0).toFixed(1)}/5</span>
+                                                                    <span className="text-xs text-gray-500 ml-2">({stats.count} lượt)</span>
+                                                                </>
+                                                            );
+                                                        }
+                                                        return <span className="text-xs text-gray-400">Chưa có</span>;
+                                                    })()}
                                                 </div>
                                             </td>
                                             <td className="p-4 text-center text-sm">
@@ -1146,21 +1189,8 @@ const ListProduct = () => {
                                         className="w-full border p-2 rounded-md"
                                     />
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Đánh giá (0-5 sao)</label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        max="5"
-                                        step="0.5"
-                                        value={formData.rating || 0}
-                                        onChange={(e) => setFormData({ ...formData, rating: Number(e.target.value) })}
-                                        placeholder="0"
-                                        className="w-full border p-2 rounded-md"
-                                    />
-                                </div>
-                            </div>
 
+                            </div>
                             {/* Danh mục */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Danh mục *</label>

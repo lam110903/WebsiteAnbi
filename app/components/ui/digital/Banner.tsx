@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
-const images = ['/banner.png', '/logo.png'];
+const images = ['/unnamed.png', '/logo.png'];
 
 function Banner() {
     const [index, setIndex] = useState(0);

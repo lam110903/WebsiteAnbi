@@ -14,6 +14,7 @@ import {
     BookUser,
     MessageCircleMore,
     ClipboardPenLine,
+    Eye,
 
 } from 'lucide-react';
 
@@ -31,6 +32,7 @@ const SoftwarePage = lazy(() => import("../../software/page"));
 const EventPage = lazy(() => import("../../event/page"));
 const CommentsPage = lazy(() => import("../../comment/page"));
 const EvaluatePage = lazy(() => import("../../evaluate/page"));
+const AccessPage = lazy(() => import("../../access/page"));
 
 export default function Sidebar() {
     // State xác định mục đang chọn
@@ -124,6 +126,11 @@ export default function Sidebar() {
     // Định nghĩa cấu trúc menu
     const menuItems = [
         {
+            key: "access",
+            icon: Eye,
+            label: "Quản lý Truy cập",
+        },
+        {
             key: "interface-management",
             icon: LayoutDashboard,
             label: "Quản lý giao diện",
@@ -207,6 +214,12 @@ export default function Sidebar() {
 
     const renderSectionContent = () => {
         switch (activeSection) {
+            case "access":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <AccessPage />
+                    </Suspense>
+                );
             case "interface-management":
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>

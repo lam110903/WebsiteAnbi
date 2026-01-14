@@ -214,10 +214,10 @@ function SideWebsite() {
 
                 {/* Tiêu đề & Mô tả - Enhanced */}
                 <div className="text-center mb-10 sm:mb-14 md:mb-20">
-                    <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 mb-5 sm:mb-6 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-100/80 backdrop-blur-sm rounded-full border border-blue-200/50 shadow-sm">
+                    <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 mb-5 sm:mb-6 text-xs sm:text-sm font-semibold text-orange-700 bg-orange-100/80 backdrop-blur-sm rounded-full border border-orange-200/50 shadow-sm">
                         <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
                         </span>
                         Bộ sưu tập mới nhất
                     </div>
@@ -225,7 +225,7 @@ function SideWebsite() {
                     <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-black text-gray-900 leading-tight mb-4 sm:mb-6 tracking-tight">
                         <span className="inline-block">Mẫu Website &</span>
                         <br className="hidden sm:block" />
-                        <span className="inline-block bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-500 bg-clip-text text-transparent animate-gradient-x">
+                        <span className="inline-block bg-gradient-to-r from-orange-600 via-orange-500 to-orange-500 bg-clip-text text-transparent animate-gradient-x">
                             Sản phẩm nổi bật
                         </span>
                     </h2>

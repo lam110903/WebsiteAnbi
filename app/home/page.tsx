@@ -16,6 +16,7 @@ import Blogs from "../components/ui/Blogs";
 import ChatBot from "../components/ui/chatbot/ChatBot";
 import CategorySection from "../components/ui/CategorySection";
 import LuckyWheelButton from "../components/layout/Lucky";
+import { useEffect } from "react"; // Thêm dòng này
 
 // Cấu hình hiệu ứng mặc định cho các section
 const revealVariants = {
@@ -28,6 +29,10 @@ const revealVariants = {
 };
 
 export default function Home() {
+    // Gọi API tăng lượt truy cập
+    useEffect(() => {
+        fetch('/api/view', { method: 'POST' });
+    }, []);
     return (
         <>
             <Header />

@@ -103,18 +103,36 @@ function NewPage() {
             <Header />
 
             {/* Hero Section */}
-            <div className="relative w-full h-[260px] md:h-[350px] flex items-center justify-center 
-                bg-[url('https://i.pinimg.com/736x/de/0e/7a/de0e7a76d4269610800ba098ed1ccfa7.jpg')] bg-cover bg-center bg-fixed">
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0f172a]/80 via-[#0e7490]/40 to-[#0f172a]/80"></div>
-                <div className="relative z-10 backdrop-blur-md bg-white/10 border border-white/20 px-8 py-6 rounded-2xl shadow-2xl text-center">
-                    <p className="text-white/80 text-xs md:text-sm font-semibold tracking-[4px] uppercase animate-fade-in">
-                        ✨ Anbi Company
+            <div
+                className="
+    relative w-full
+    h-[180px] md:h-[160px] lg:h-[160px]
+    flex items-center justify-center
+    bg-[url('https://images.unsplash.com/photo-1504711434969-e33886168f5c')]
+    bg-cover bg-center
+  "
+            >
+                {/* Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-cyan-900/60 to-slate-900/90" />
+
+                {/* Content */}
+                <div className="relative z-10 text-center px-6">
+                    <p className="text-orange-300 text-xs md:text-sm font-semibold tracking-[5px] uppercase mb-3">
+                        Anbi Company
                     </p>
-                    <h1 className="text-3xl md:text-5xl lg:text-6xl font-black text-white drop-shadow-[0_5px_15px_rgba(255,255,255,0.5)]">
-                        Tin Tức
+
+                    <h1 className="
+      text-3xl md:text-5xl lg:text-6xl
+      font-extrabold text-white
+      drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]
+    ">
+                        Tin Tức & Cập Nhật
                     </h1>
+
+                    <div className="mt-4 mx-auto w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full" />
                 </div>
             </div>
+
 
             {/* Main Content */}
             <div className="max-w-7xl mx-auto px-4 py-12">

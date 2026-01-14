@@ -269,19 +269,19 @@ function LuckyWheel() {
 
                 // Gửi thông báo về Telegram
                 try {
-                                    await fetch('/api/spin-lucky-wheel', {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({
-                                            name: user!.displayName || user!.email || 'Unknown',
-                                            gmail: user!.email || '',
-                                            prize: selectedProduct.name,
-                                            prizeIndex: selectedProduct.id,
-                                            description: selectedProduct.description || '',
-                                            code: selectedProduct.code ? selectedProduct.code.slice(0, 8) : '',
-                                            price: selectedProduct.price || 0
-                                        })
-                                    });
+                    await fetch('/api/spin-lucky-wheel', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: user!.displayName || user!.email || 'Unknown',
+                            gmail: user!.email || '',
+                            prize: selectedProduct.name,
+                            prizeIndex: selectedProduct.id,
+                            description: selectedProduct.description || '',
+                            code: selectedProduct.code ? selectedProduct.code.slice(0, 8) : '',
+                            price: selectedProduct.price || 0
+                        })
+                    });
                 } catch (err) {
                     console.error('Gửi Telegram thất bại:', err);
                 }

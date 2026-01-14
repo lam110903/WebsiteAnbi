@@ -1,8 +1,10 @@
 'use client';
 import React, { useRef, useState, useEffect } from 'react';
+import { useWishlist } from '../../../hooks/WishlistContext';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Heart, Loader, ShoppingCart, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+
 
 interface IProduct {
     _id: string;
@@ -18,6 +20,18 @@ interface IProduct {
 }
 
 function Outstanding() {
+    const { wishlist, refreshWishlist } = useWishlist();
+    // Lắng nghe thông điệp từ popup để xử lý đóng hoặc reload
+    useEffect(() => {
+        const handleMessage = (event: MessageEvent) => {
+            if (event.data === 'close-popup') {
+                // Ví dụ: reload lại wishlist hoặc trang
+                window.location.reload();
+            }
+        };
+        window.addEventListener('message', handleMessage);
+        return () => window.removeEventListener('message', handleMessage);
+    }, []);
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const [products, setProducts] = useState<IProduct[]>([]);
     const [loading, setLoading] = useState(true);
@@ -25,10 +39,45 @@ function Outstanding() {
     const [isDragging, setIsDragging] = useState(false);
     const [startX, setStartX] = useState(0);
     const [scrollLeft, setScrollLeft] = useState(0);
+    const [reviewStats, setReviewStats] = useState<Record<string, { count: number; avg: number }>>({});
+    const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
+    const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
     const router = useRouter();
+    // Removed unused session, status to fix ESLint warning
+    // console.log('CLIENT SESSION:', session, 'STATUS:', status);
 
     useEffect(() => {
         fetchFeaturedProducts();
+    }, []);
+
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await fetch('/api/reviews');
+                if (!res.ok) return;
+                const data = await res.json();
+                const reviews: Array<{ productId?: string; productName?: string; rating?: number }> = Array.isArray(data)
+                    ? data
+                    : (Array.isArray(data.reviews) ? data.reviews : []);
+                const map: Record<string, { count: number; sum: number }> = {};
+                for (const r of reviews) {
+                    const key = r.productId || r.productName;
+                    if (!key) continue;
+                    if (!map[key]) map[key] = { count: 0, sum: 0 };
+                    map[key].count += 1;
+                    map[key].sum += (r.rating || 0);
+                }
+                const out: Record<string, { count: number; avg: number }> = {};
+                for (const k of Object.keys(map)) {
+                    out[k] = { count: map[k].count, avg: map[k].sum / map[k].count };
+                }
+                if (mounted) setReviewStats(out);
+            } catch {
+                // ignore
+            }
+        })();
+        return () => { mounted = false; };
     }, []);
 
     // Auto scroll effect
@@ -94,9 +143,42 @@ function Outstanding() {
         }
     };
 
-    const handleToggleFavorite = (productId: string) => {
-        alert('Đã thêm vào yêu thích!');
-        // TODO: Thêm logic yêu thích
+    // Không cần useEffect lấy wishlist nữa, đã dùng context
+
+    // Thêm/xóa sản phẩm khỏi yêu thích và luôn đồng bộ lại với server (dùng context)
+    const handleToggleFavorite = async (productId: string) => {
+        const { getAuth } = await import('firebase/auth');
+        const auth = getAuth();
+        const user = auth.currentUser;
+        if (!user) {
+            setFavoriteToast({ message: 'Bạn cần đăng nhập để sử dụng tính năng này!', type: 'error' });
+            setTimeout(() => setFavoriteToast(null), 2000);
+            return;
+        }
+        setFavoriteLoading(productId);
+        try {
+            const idToken = await user.getIdToken();
+            const isFav = wishlist.includes(productId);
+            const res = await fetch('/api/favorites', {
+                method: isFav ? 'DELETE' : 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ productId })
+            });
+            if (res.ok) {
+                await refreshWishlist();
+                setFavoriteToast({ message: isFav ? 'Đã xóa khỏi yêu thích!' : 'Đã thêm vào yêu thích!', type: 'success' });
+            } else {
+                setFavoriteToast({ message: 'Có lỗi xác thực!', type: 'error' });
+            }
+        } catch {
+            setFavoriteToast({ message: 'Có lỗi xảy ra!', type: 'error' });
+        } finally {
+            setFavoriteLoading(null);
+            setTimeout(() => setFavoriteToast(null), 2000);
+        }
     };
 
     // Drag to scroll functionality
@@ -164,6 +246,16 @@ function Outstanding() {
 
     return (
         <section className="max-w-screen-2xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
+            {/* Toast notification for favorite */}
+            {favoriteToast && (
+                <div
+                    className={`fixed top-6 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                        ${favoriteToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
+                    style={{ minWidth: 200, textAlign: 'center' }}
+                >
+                    {favoriteToast.message}
+                </div>
+            )}
             <div className="relative rounded-2xl sm:rounded-3xl bg-[#f85151] p-4 sm:p-6 shadow-xl">
                 {/* Header Title */}
                 <div className="flex items-center justify-center mb-4 sm:mb-6">
@@ -215,9 +307,19 @@ function Outstanding() {
                                         e.stopPropagation();
                                         handleToggleFavorite(p._id);
                                     }}
-                                    className="ml-auto bg-white/90 backdrop-blur-sm p-1 sm:p-1.5 rounded-full shadow-md hover:bg-red-50 hover:scale-110 transition-all"
+                                    className={`ml-auto bg-white/90 backdrop-blur-sm p-1 sm:p-1.5 rounded-full shadow-md transition-all
+                                        ${wishlist.includes(p._id)
+                                            ? 'ring-2 ring-red-400 bg-red-50 scale-110'
+                                            : 'hover:bg-red-50 hover:scale-110'}
+                                    `}
+                                    disabled={favoriteLoading === p._id}
+                                    aria-label={wishlist.includes(p._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
                                 >
-                                    <Heart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-red-500" />
+                                    <Heart className={`w-3 h-3 sm:w-3.5 sm:h-3.5 transition-all duration-200
+                                        ${wishlist.includes(p._id)
+                                            ? 'text-red-500 fill-red-500 drop-shadow-[0_0_2px_rgba(239,68,68,0.5)] scale-110'
+                                            : 'text-gray-400 group-hover:text-red-500'}
+                                    `} />
                                 </button>
                             </div>
 
@@ -259,11 +361,17 @@ function Outstanding() {
 
                                 {/* Rating and Favorite */}
                                 <div className="flex items-center justify-between mb-1 sm:mb-2 pt-1 sm:pt-2 border-t border-gray-100">
-                                    <div className="flex items-center gap-0.5">
+                                    <div className="flex items-center gap-1">
                                         <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-yellow-400 text-yellow-400" />
-                                        <span className="text-[9px] sm:text-[10px] font-semibold text-gray-600">
-                                            {p.rating}
-                                        </span>
+                                        {(() => {
+                                            const stats = reviewStats[p._id] || reviewStats[p.name] || { count: 0, avg: p.rating || 0 };
+                                            return (
+                                                <>
+                                                    <span className="text-[9px] sm:text-[10px] font-semibold text-gray-600">{(stats.avg || p.rating || 0).toFixed(1)}</span>
+                                                    <span className="text-[9px] sm:text-[10px] text-gray-400 ml-1">({stats.count})</span>
+                                                </>
+                                            );
+                                        })()}
                                     </div>
 
                                 </div>

@@ -1,33 +1,321 @@
 "use client";
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { getAuth, onAuthStateChanged, User } from 'firebase/auth';
+import { useWishlist } from '../../hooks/WishlistContext';
+import { Heart, ShoppingCart, Trash2, Star, ChevronRight, PackageOpen } from 'lucide-react';
+
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import SidebarUser from "../../components/ui/Slidebar user";
 
+interface IProduct {
+    _id: string;
+    name: string;
+    image: string;
+    sellingPrice: number;
+    originalPrice?: number;
+    slug: string;
+    isSale?: boolean;
+    isDiscount?: boolean;
+    rating?: number;
+    stock?: number;
+}
+
+const FavoriteSkeleton = () => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="animate-pulse bg-white rounded-2xl p-4 h-[350px] border border-gray-100">
+                <div className="bg-gray-200 rounded-xl h-40 w-full mb-4"></div>
+                <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            </div>
+        ))}
+    </div>
+);
+
 function FavoritesPage() {
+    const { wishlist, refreshWishlist } = useWishlist();
+    const [favorites, setFavorites] = useState<IProduct[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [reviewStats, setReviewStats] = useState<Record<string, { count: number; avg: number }>>({});
+    const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+    const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
+    const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    // Hàm fetch lại danh sách sản phẩm yêu thích
+    const fetchFavorites = async () => {
+        setLoading(true);
+        const auth = getAuth();
+        const user = auth.currentUser;
+        if (!user) {
+            setFavorites([]);
+            setLoading(false);
+            return;
+        }
+        try {
+            const idToken = await user.getIdToken();
+            const res = await fetch('/api/favorites/list', {
+                headers: { 'Authorization': `Bearer ${idToken}` },
+            });
+            if (!res.ok) throw new Error('Failed to fetch');
+            const data = await res.json();
+            setFavorites(data.favorites || []);
+        } catch {
+            setFavorites([]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Xử lý xóa sản phẩm khỏi yêu thích bằng icon trái tim
+    // Xử lý xóa sản phẩm khỏi yêu thích bằng context để đồng bộ icon toàn app
+    const handleToggleFavorite = async (productId: string) => {
+        setFavoriteLoading(productId);
+        const auth = getAuth();
+        const user = auth.currentUser;
+        if (!user) {
+            setFavoriteToast({ message: 'Bạn cần đăng nhập để sử dụng tính năng này!', type: 'error' });
+            setTimeout(() => setFavoriteToast(null), 2000);
+            setFavoriteLoading(null);
+            return;
+        }
+        try {
+            const idToken = await user.getIdToken();
+            const res = await fetch('/api/favorites', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ productId })
+            });
+            if (res.ok) {
+                setFavoriteToast({ message: 'Đã xóa khỏi yêu thích!', type: 'success' });
+                await fetchFavorites();
+                await refreshWishlist(); // Đồng bộ context để icon tim ở mọi nơi chuyển về trạng thái ban đầu
+            } else {
+                setFavoriteToast({ message: 'Có lỗi xác thực!', type: 'error' });
+            }
+        } catch {
+            setFavoriteToast({ message: 'Có lỗi xảy ra!', type: 'error' });
+        } finally {
+            setFavoriteLoading(null);
+            setTimeout(() => setFavoriteToast(null), 2000);
+        }
+    };
+
+    useEffect(() => {
+        const auth = getAuth();
+        const unsubscribe = onAuthStateChanged(auth, () => {
+            fetchFavorites();
+        });
+        return () => unsubscribe();
+    }, []);
+
+    useEffect(() => {
+        (async () => {
+            try {
+                const res = await fetch('/api/reviews');
+                if (!res.ok) return;
+                const data = await res.json();
+                const reviews: Array<{ productId?: string; rating?: number }> = Array.isArray(data.reviews) ? data.reviews : [];
+                const map: Record<string, { count: number; sum: number }> = {};
+                reviews.forEach(r => {
+                    if (!r.productId) return;
+                    if (!map[r.productId]) map[r.productId] = { count: 0, sum: 0 };
+                    map[r.productId].count += 1;
+                    map[r.productId].sum += (r.rating || 0);
+                });
+                const out: Record<string, { count: number; avg: number }> = {};
+                Object.keys(map).forEach(k => {
+                    out[k] = { count: map[k].count, avg: map[k].sum / map[k].count };
+                });
+                setReviewStats(out);
+            } catch { }
+        })();
+    }, []);
+
     return (
-        <div className="min-h-screen bg-gray-100">
+        <div className="min-h-screen bg-[#f8f9fa]">
             <Header />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-                <div className="flex flex-col lg:flex-row gap-6">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+                <div className="flex flex-col lg:flex-row gap-8">
                     {/* Sidebar */}
-                    <div className="lg:w-64 flex-shrink-0">
-                        <SidebarUser activeItem="favorites" />
-                    </div>
+                    <aside className="lg:w-72 flex-shrink-0">
+                        <div className="sticky top-24">
+                            <SidebarUser activeItem="favorites" />
+                        </div>
+                    </aside>
 
                     {/* Main Content */}
                     <div className="flex-1">
-                        <div className="bg-white rounded-lg shadow-md p-6">
-                            <h1 className="text-2xl font-bold text-gray-900 mb-2">Sản phẩm yêu thích</h1>
-                            <p className="text-gray-500 mb-6">Danh sách các sản phẩm bạn đã yêu thích</p>
-
-                            <div className="text-center py-12 text-gray-500">
-                                <p>Chưa có sản phẩm yêu thích nào</p>
-                            </div>
+                        <div className="mb-8">
+                            <nav className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+                                <Link href="/" className="hover:text-orange-600 transition">Trang chủ</Link>
+                                <ChevronRight size={14} />
+                                <span className="text-gray-900 font-medium">Sản phẩm yêu thích</span>
+                            </nav>
+                            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
+                                Danh sách yêu thích <span className="text-orange-500 ml-2">({favorites.length})</span>
+                            </h1>
                         </div>
+
+                        {loading ? (
+                            <FavoriteSkeleton />
+                        ) : favorites.length === 0 ? (
+                            <div className="bg-white rounded-3xl p-16 text-center shadow-sm border border-gray-100">
+                                <div className="bg-orange-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <Heart className="text-orange-500 w-10 h-10" />
+                                </div>
+                                <h3 className="text-xl font-bold text-gray-800 mb-2">Chưa có sản phẩm nào</h3>
+                                <p className="text-gray-500 mb-8 max-w-xs mx-auto">Hãy thêm những sản phẩm bạn yêu thích để dễ dàng tìm lại và mua sắm sau nhé!</p>
+                                <Link href="/product/linh-kien" className="inline-flex items-center justify-center px-8 py-3 font-semibold text-white bg-orange-600 rounded-full hover:bg-orange-700 transition-all shadow-md hover:shadow-lg">
+                                    Khám phá ngay
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+                                {favorites.map((p) => {
+                                    const stats = reviewStats[p._id] || { count: 0, avg: 0 };
+                                    const discountPercent = p.originalPrice ? Math.round(((p.originalPrice - p.sellingPrice) / p.originalPrice) * 100) : 0;
+
+                                    return (
+                                        <div key={p._id} className="group relative bg-white rounded-2xl border border-gray-100 hover:border-orange-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden">
+                                            {/* Action Buttons */}
+                                            <button
+                                                className="absolute top-3 right-3 z-10 p-2 bg-white/80 backdrop-blur-md rounded-full text-gray-400 hover:text-red-500 shadow-sm transition-colors"
+                                                onClick={e => {
+                                                    e.preventDefault();
+                                                    setConfirmDelete(p._id);
+                                                }}
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                            {/* Icon trái tim để xóa khỏi yêu thích */}
+                                            {/* <button
+                                                className={`absolute top-3 left-3 z-10 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm transition-colors ${favoriteLoading === p._id ? 'opacity-60' : 'hover:bg-red-100'}`}
+                                                onClick={e => {
+                                                    e.preventDefault();
+                                                    handleToggleFavorite(p._id);
+                                                }}
+                                                disabled={favoriteLoading === p._id}
+                                                aria-label="Bỏ khỏi yêu thích"
+                                            >
+                                                <Heart className={`w-5 h-5 transition-all duration-200 ${wishlist.includes(p._id) ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
+                                            </button> */}
+                                            {/* Confirm Delete Modal */}
+                                            {confirmDelete && (
+                                                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+                                                    <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-xs text-center">
+                                                        <h3 className="text-lg font-bold mb-2 text-gray-800">Xác nhận xóa sản phẩm?</h3>
+                                                        <p className="text-gray-500 mb-4 text-sm">Bạn có chắc chắn muốn xóa sản phẩm này khỏi mục yêu thích?</p>
+                                                        <div className="flex gap-3 justify-center">
+                                                            <button
+                                                                className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200"
+                                                                onClick={() => setConfirmDelete(null)}
+                                                            >
+                                                                Hủy
+                                                            </button>
+                                                            <button
+                                                                className="px-4 py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600"
+                                                                onClick={async () => {
+                                                                    const productId = confirmDelete;
+                                                                    setConfirmDelete(null);
+                                                                    const auth = getAuth();
+                                                                    const user = auth.currentUser;
+                                                                    if (!user) return;
+                                                                    const idToken = await user.getIdToken();
+                                                                    await fetch(`/api/favorites`, {
+                                                                        method: 'DELETE',
+                                                                        headers: {
+                                                                            'Content-Type': 'application/json',
+                                                                            'Authorization': `Bearer ${idToken}`,
+                                                                        },
+                                                                        body: JSON.stringify({ productId })
+                                                                    });
+                                                                    // Sau khi xóa, fetch lại danh sách yêu thích từ API và context để đồng bộ icon toàn app
+                                                                    await fetchFavorites();
+                                                                    await refreshWishlist();
+                                                                }}
+                                                            >
+                                                                Xóa
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Image */}
+                                            <Link href={`/product/linh-kien/${p.slug || p._id}`} className="relative aspect-square overflow-hidden bg-gray-50">
+                                                <Image
+                                                    src={p.image}
+                                                    alt={p.name}
+                                                    fill
+                                                    className="object-contain p-4 group-hover:scale-110 transition-transform duration-500"
+                                                />
+                                                {discountPercent > 0 && (
+                                                    <div className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg">
+                                                        -{discountPercent}%
+                                                    </div>
+                                                )}
+                                            </Link>
+
+                                            {/* Content */}
+                                            <div className="p-4 flex-1 flex flex-col">
+                                                <h3 className="text-sm font-medium text-gray-800 line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">
+                                                    {p.name}
+                                                </h3>
+
+                                                {/* <div className="flex items-center gap-1 mb-3">
+                                                    <Star size={14} className="fill-yellow-400 text-yellow-400" />
+                                                    <span className="text-xs font-bold text-gray-700">{stats.avg.toFixed(1)}</span>
+                                                    <span className="text-[10px] text-gray-400">({stats.count})</span>
+                                                </div> */}
+
+                                                <div className="mt-auto">
+                                                    <div className="flex flex-wrap items-baseline gap-2 mb-4">
+                                                        <span className="text-lg font-bold text-orange-600">
+                                                            {p.sellingPrice.toLocaleString('vi-VN')}₫
+                                                        </span>
+                                                        {p.originalPrice && p.originalPrice > p.sellingPrice && (
+                                                            <span className="text-xs text-gray-400 line-through">
+                                                                {p.originalPrice.toLocaleString('vi-VN')}₫
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <button
+                                                        disabled={p.stock === 0}
+                                                        className={`w-full py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 ${p.stock === 0
+                                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                                            : 'bg-orange-50 text-orange-600 hover:bg-orange-600 hover:text-white shadow-sm'
+                                                            }`}
+                                                    >
+                                                        <ShoppingCart size={16} />
+                                                        {p.stock === 0 ? 'Hết hàng' : 'Thêm giỏ hàng'}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        {/* Toast notification for favorite */}
+                        {favoriteToast && (
+                            <div
+                                className={`fixed top-6 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                                    ${favoriteToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
+                                style={{ minWidth: 200, textAlign: 'center' }}
+                            >
+                                {favoriteToast.message}
+                            </div>
+                        )}
                     </div>
                 </div>
-            </div>
+            </main>
             <Footer />
         </div>
     );

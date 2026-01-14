@@ -1,5 +1,7 @@
 "use client";
 import React from 'react';
+import { useWishlist } from '../../../hooks/WishlistContext';
+import Image from 'next/image';
 import { Star, ShoppingCart, Heart, Loader } from 'lucide-react';
 
 interface Product {
@@ -19,8 +21,6 @@ interface Product {
 interface ProductGridProps {
     products: Product[];
     loading: boolean;
-    wishlist: string[];
-    toggleWishlist: (id: string) => void;
     addToCart: (product: Product) => void;
     openProductDetail: (product: Product) => void;
 }
@@ -28,28 +28,108 @@ interface ProductGridProps {
 const ProductGrid: React.FC<ProductGridProps> = ({
     products,
     loading,
-    wishlist,
-    toggleWishlist,
     addToCart,
     openProductDetail
 }) => {
-        const [categoryName, setCategoryName] = React.useState<string>("");
-        React.useEffect(() => {
-            if (typeof window !== "undefined") {
-                const params = new URLSearchParams(window.location.search);
-                setCategoryName(params.get("name") || "");
+    const [categoryName, setCategoryName] = React.useState<string>("");
+    const { wishlist, refreshWishlist } = useWishlist();
+    const [favoriteLoading, setFavoriteLoading] = React.useState<string | null>(null);
+    const [favoriteToast, setFavoriteToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
+    React.useEffect(() => {
+        if (typeof window !== "undefined") {
+            const params = new URLSearchParams(window.location.search);
+            setCategoryName(params.get("name") || "");
+        }
+    }, []);
+    const [reviewStats, setReviewStats] = React.useState<Record<string, { count: number; avg: number }>>({});
+
+    React.useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await fetch('/api/reviews');
+                if (!res.ok) return;
+                const data = await res.json();
+                const reviews: Array<{ productId?: string; productName?: string; rating?: number }> = Array.isArray(data)
+                    ? data
+                    : (Array.isArray(data.reviews) ? data.reviews : []);
+                const map: Record<string, { count: number; sum: number }> = {};
+                for (const r of reviews) {
+                    const key = r.productId || r.productName;
+                    if (!key) continue;
+                    if (!map[key]) map[key] = { count: 0, sum: 0 };
+                    map[key].count += 1;
+                    map[key].sum += (r.rating || 0);
+                }
+                const out: Record<string, { count: number; avg: number }> = {};
+                for (const k of Object.keys(map)) {
+                    out[k] = { count: map[k].count, avg: map[k].sum / map[k].count };
+                }
+                if (mounted) setReviewStats(out);
+            } catch {
+                // ignore
             }
-        }, []);
-        return (
-            <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
-                <div className="mb-8">
-                    <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
-                        {categoryName ? `Danh mục: ${categoryName}` : 'Tất cả sản phẩm linh kiện'}
-                    </h2>
-                    <p className="text-gray-500 font-medium">
-                        Tổng {products.length} sản phẩm
-                    </p>
+        })();
+        return () => { mounted = false; };
+    }, []);
+    // Thêm/xóa sản phẩm vào mục yêu thích và cập nhật wishlist toàn cục
+
+    // Thêm/xóa sản phẩm vào mục yêu thích và luôn đồng bộ lại với server (dùng context)
+    const handleToggleFavorite = async (productId: string) => {
+        try {
+            setFavoriteLoading(productId);
+            const { getAuth } = await import('firebase/auth');
+            const auth = getAuth();
+            const user = auth.currentUser;
+            if (!user) {
+                setFavoriteToast({ message: 'Bạn cần đăng nhập để sử dụng tính năng này!', type: 'error' });
+                setTimeout(() => setFavoriteToast(null), 2000);
+                return;
+            }
+            const idToken = await user.getIdToken();
+            const method: 'POST' | 'DELETE' = wishlist.includes(productId) ? 'DELETE' : 'POST';
+            const res = await fetch('/api/favorites', {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ productId })
+            });
+            if (res.ok) {
+                await refreshWishlist();
+                setFavoriteToast({ message: method === 'POST' ? 'Đã thêm vào yêu thích!' : 'Đã xóa khỏi yêu thích!', type: 'success' });
+            } else {
+                setFavoriteToast({ message: 'Có lỗi xác thực!', type: 'error' });
+            }
+        } catch {
+            setFavoriteToast({ message: 'Có lỗi xảy ra!', type: 'error' });
+        } finally {
+            setFavoriteLoading(null);
+            setTimeout(() => setFavoriteToast(null), 2000);
+        }
+    };
+
+    return (
+        <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
+            {/* Toast notification for favorite */}
+            {favoriteToast && (
+                <div
+                    className={`fixed top-6 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                        ${favoriteToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
+                    style={{ minWidth: 200, textAlign: 'center' }}
+                >
+                    {favoriteToast.message}
                 </div>
+            )}
+            <div className="mb-8">
+                <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
+                    {categoryName ? `Danh mục: ${categoryName}` : 'Tất cả sản phẩm linh kiện'}
+                </h2>
+                <p className="text-gray-500 font-medium">
+                    Tổng {products.length} sản phẩm
+                </p>
+            </div>
 
             {loading ? (
                 <div className="flex items-center justify-center py-16">
@@ -71,9 +151,11 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                                 className="relative overflow-hidden bg-gray-100 h-48"
                                 onClick={() => openProductDetail(product)}
                             >
-                                <img
+                                <Image
                                     src={product.image}
                                     alt={product.name}
+                                    width={300}
+                                    height={192}
                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                                 />
                                 {product.isSale && (
@@ -89,44 +171,55 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                             </div>
 
                             {/* Nội dung */}
-                            <div className="p-4 flex-grow flex flex-col">
+                            <div className="p-4 flex flex-col flex-1">
                                 <div className="flex items-start justify-between gap-2">
                                     <h3
                                         onClick={() => openProductDetail(product)}
-                                        className="font-bold text-gray-800 text-sm md:text-base line-clamp-2 group-hover:text-orange-500 transition-colors flex-grow"
+                                        className="font-bold text-gray-800 text-sm md:text-base line-clamp-2 min-h-[2.5rem] md:min-h-[3rem] group-hover:text-orange-500 transition-colors flex-grow"
                                     >
                                         {product.name}
                                     </h3>
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            toggleWishlist(product._id);
+                                            handleToggleFavorite(product._id);
                                         }}
-                                        className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-full transition-all"
+                                        className={`ml-auto bg-white/90 backdrop-blur-sm p-1 sm:p-1.5 rounded-full shadow-md transition-all
+                                            ${wishlist.includes(product._id)
+                                                ? 'ring-2 ring-red-400 bg-red-50 scale-110'
+                                                : 'hover:bg-red-50 hover:scale-110'}
+                                        `}
+                                        disabled={favoriteLoading === product._id}
+                                        aria-label={wishlist.includes(product._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
                                     >
-                                        <Heart
-                                            className={`w-5 h-5 transition-all ${wishlist.includes(product._id)
-                                                ? 'text-red-500 fill-red-500'
-                                                : 'text-gray-400 hover:text-red-500'
-                                                }`}
-                                        />
+                                        <Heart className={`w-3 h-3 sm:w-3.5 sm:h-3.5 transition-all duration-200
+                                            ${wishlist.includes(product._id)
+                                                ? 'text-red-500 fill-red-500 drop-shadow-[0_0_2px_rgba(239,68,68,0.5)] scale-110'
+                                                : 'text-gray-400 group-hover:text-red-500'}
+                                        `} />
                                     </button>
                                 </div>
 
                                 <div className="flex items-center gap-1 mt-2">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star
-                                            key={i}
-                                            className={`w-4 h-4 ${i < Math.round(product.rating)
-                                                ? 'text-yellow-400 fill-yellow-400'
-                                                : 'text-gray-300'
-                                                }`}
-                                        />
-                                    ))}
-                                    <span className="text-xs text-gray-500 ml-1">({product.rating})</span>
+                                    {(() => {
+                                        const stats = reviewStats[product._id] || reviewStats[product.name] || { count: 0, avg: product.rating || 0 };
+                                        const avgRounded = Math.round(stats.avg || product.rating || 0);
+                                        return (
+                                            <>
+                                                {[...Array(5)].map((_, i) => (
+                                                    <Star
+                                                        key={i}
+                                                        className={`w-4 h-4 ${i < avgRounded ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`}
+                                                    />
+                                                ))}
+                                                <span className="text-xs text-gray-500 ml-1">{(stats.avg || product.rating || 0).toFixed(1)}</span>
+                                                <span className="text-xs text-gray-400 ml-1">({stats.count})</span>
+                                            </>
+                                        );
+                                    })()}
                                 </div>
 
-                                <div className="mt-3 space-y-2 flex-grow">
+                                <div className="mt-3 space-y-2 flex-1 flex flex-col justify-end">
                                     <div className="flex items-center gap-2">
                                         <span className="text-lg font-bold text-orange-500">
                                             {product.sellingPrice.toLocaleString('vi-VN')}₫

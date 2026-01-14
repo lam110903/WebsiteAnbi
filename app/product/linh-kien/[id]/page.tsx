@@ -8,6 +8,7 @@ import RelatedProducts from '@/app/components/ui/digital/detail/RelatedProducts'
 import LoginModal from '@/app/components/ui/LoginModal';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import { Star, ShoppingCart, Heart, ArrowLeft, Loader, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useWishlist } from '../../../hooks/WishlistContext';
 import Evaluate from '@/app/components/ui/digital/detail/Evaluate';
 import Ask from '@/app/components/ui/digital/detail/Ask';
 
@@ -37,7 +38,14 @@ interface ICartItem extends IProduct {
     quantity: number;
 }
 
+interface SimpleReview {
+    productId?: string;
+    productName?: string;
+    rating?: number;
+}
+
 export default function ProductDetailPage() {
+    const { wishlist, refreshWishlist } = useWishlist();
     // Review stats state
     const [reviewStats, setReviewStats] = useState<{ count: number; avg: number } | null>(null);
     const params = useParams();
@@ -49,7 +57,6 @@ export default function ProductDetailPage() {
     const [relatedProducts, setRelatedProducts] = useState<IProduct[]>([]);
     const [loading, setLoading] = useState(true);
     const [cart, setCart] = useState<ICartItem[]>([]);
-    const [wishlist, setWishlist] = useState<string[]>([]);
     const [notification, setNotification] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
     const [selectedImage, setSelectedImage] = useState<string>('');
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -94,7 +101,7 @@ export default function ProductDetailPage() {
         const savedCart = localStorage.getItem('cart');
         const savedWishlist = localStorage.getItem('wishlist');
         if (savedCart) setCart(JSON.parse(savedCart));
-        if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
+        // Không cần setWishlist, đã dùng context useWishlist
     }, [productId, fetchProduct]);
 
     useEffect(() => {
@@ -143,6 +150,27 @@ export default function ProductDetailPage() {
             const initialIndex = allImages.indexOf(initialImage);
             setCurrentImageIndex(initialIndex !== -1 ? initialIndex : 0);
         }
+    }, [product]);
+
+    // Fetch reviews and compute stats (count and average) for this product
+    useEffect(() => {
+        const fetchReviewStats = async () => {
+            if (!product) return;
+            try {
+                const res = await fetch('/api/reviews');
+                const data = await res.json();
+                const reviews: SimpleReview[] = Array.isArray(data.reviews) ? data.reviews : (data.reviews || []);
+                // Filter by productId or productName
+                const filtered = reviews.filter((r: SimpleReview) => (product._id && r.productId === product._id) || (!r.productId && product.name && r.productName === product.name));
+                const count = filtered.length;
+                const avg = count > 0 ? filtered.reduce((sum: number, r: SimpleReview) => sum + (r.rating || 0), 0) / count : 0;
+                setReviewStats({ count, avg });
+            } catch (err) {
+                console.error('Failed to fetch review stats', err);
+                setReviewStats({ count: 0, avg: 0 });
+            }
+        };
+        fetchReviewStats();
     }, [product]);
 
     const getAllImages = () => {
@@ -293,26 +321,33 @@ export default function ProductDetailPage() {
         setQuantity(1);
     };
 
-    const toggleWishlist = (productId: string) => {
-        // Check if user is logged in
+    // Thêm/xóa sản phẩm vào mục yêu thích qua API và context
+    const toggleWishlist = async (productId: string) => {
         if (!user) {
             setShowLoginModal(true);
             showNotification('Vui lòng đăng nhập để thêm vào yêu thích', 'info');
             return;
         }
-
-        let updatedWishlist;
-
-        if (wishlist.includes(productId)) {
-            updatedWishlist = wishlist.filter(id => id !== productId);
-            showNotification('Đã xóa khỏi yêu thích', 'info');
-        } else {
-            updatedWishlist = [...wishlist, productId];
-            showNotification('Đã thêm vào yêu thích', 'success');
+        try {
+            const idToken = await user.getIdToken();
+            const isFav = wishlist.includes(productId);
+            const res = await fetch('/api/favorites', {
+                method: isFav ? 'DELETE' : 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ productId })
+            });
+            if (res.ok) {
+                await refreshWishlist();
+                showNotification(isFav ? 'Đã xóa khỏi yêu thích' : 'Đã thêm vào yêu thích', isFav ? 'info' : 'success');
+            } else {
+                showNotification('Có lỗi xác thực!', 'info');
+            }
+        } catch {
+            showNotification('Có lỗi xảy ra!', 'info');
         }
-
-        setWishlist(updatedWishlist);
-        localStorage.setItem('wishlist', JSON.stringify(updatedWishlist));
     };
 
     const showNotification = (message: string, type: 'success' | 'info') => {
@@ -348,34 +383,7 @@ export default function ProductDetailPage() {
         return colorMap[hexColor.toUpperCase()] || hexColor;
     };
 
-    const generateProductCode = (name: string): string => {
-        // Tạo slug từ tên sản phẩm
-        const slug = name
-            .toLowerCase()
-            .replace(/[àáạảãâầấậẩẫèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g, (char) => {
-                const map: { [key: string]: string } = {
-                    'à': 'a', 'á': 'a', 'ạ': 'a', 'ả': 'a', 'ã': 'a',
-                    'â': 'a', 'ầ': 'a', 'ấ': 'a', 'ậ': 'a', 'ẩ': 'a', 'ẫ': 'a',
-                    'è': 'e', 'é': 'e', 'ẹ': 'e', 'ẻ': 'e', 'ẽ': 'e',
-                    'ê': 'e', 'ề': 'e', 'ế': 'e', 'ệ': 'e', 'ể': 'e', 'ễ': 'e',
-                    'ì': 'i', 'í': 'i', 'ị': 'i', 'ỉ': 'i', 'ĩ': 'i',
-                    'ò': 'o', 'ó': 'o', 'ọ': 'o', 'ỏ': 'o', 'õ': 'o',
-                    'ô': 'o', 'ồ': 'o', 'ố': 'o', 'ộ': 'o', 'ổ': 'o', 'ỗ': 'o',
-                    'ơ': 'o', 'ờ': 'o', 'ớ': 'o', 'ợ': 'o', 'ở': 'o', 'ỡ': 'o',
-                    'ù': 'u', 'ú': 'u', 'ụ': 'u', 'ủ': 'u', 'ũ': 'u',
-                    'ư': 'u', 'ừ': 'u', 'ứ': 'u', 'ự': 'u', 'ử': 'u', 'ữ': 'u',
-                    'ỳ': 'y', 'ý': 'y', 'ỵ': 'y', 'ỷ': 'y', 'ỹ': 'y',
-                    'đ': 'd'
-                };
-                return map[char] || char;
-            })
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '');
 
-        // Lấy 12 ký tự đầu tiên và thêm hash từ ID
-        const idHash = productId.slice(-6).toUpperCase();
-        return `${slug.substring(0, 20)}-${idHash}`;
-    };
 
     if (loading) {
         return (
@@ -764,13 +772,16 @@ export default function ProductDetailPage() {
                                     {/* Wishlist Button */}
                                     <button
                                         onClick={() => toggleWishlist(product._id)}
-                                        className="w-10 h-10 flex items-center justify-center border border-gray-300 rounded hover:bg-gray-50"
+                                        className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded hover:bg-gray-50 transition-all
+                                            ${wishlist.includes(product._id) ? 'ring-2 ring-red-400 bg-red-50 scale-110' : ''}`}
+                                        aria-label={wishlist.includes(product._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
                                     >
                                         <Heart
-                                            className={`w-5 h-5 ${wishlist.includes(product._id)
-                                                ? 'fill-red-500 text-red-500'
-                                                : 'text-gray-400'
-                                                }`}
+                                            className={`w-5 h-5 transition-all duration-200
+                                                ${wishlist.includes(product._id)
+                                                    ? 'text-red-500 fill-red-500 drop-shadow-[0_0_2px_rgba(239,68,68,0.5)] scale-110'
+                                                    : 'text-gray-400'}
+                                            `}
                                         />
                                     </button>
                                 </div>

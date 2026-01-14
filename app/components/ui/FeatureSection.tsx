@@ -34,7 +34,7 @@ const tabsData: ITab[] = [
             "Bảo trì và hỗ trợ kỹ thuật 24/7." // Thêm 1 mục để danh sách đồng đều hơn
         ],
         ctaText: "Tham khảo dịch vụ thiết kế web",
-        ctaLink: "/design-services",
+        ctaLink: "/servicess/design-web",
         imageSrc: { phone: "https://www.sapo.vn/Themes/Portal/Default/StylesV2/images/landingsite/ld-websitedesign/professionalwebsite/thiet-ke-giao-dien-website-chuan-seo.png", tablet: "https://www.sapo.vn/Themes/Portal/Default/StylesV2/images/landingsite/ld-websitedesign/professionalwebsite/thiet-ke-giao-dien-website-chuan-seo.png" },
         imageAlt: "Giao diện website responsive trên điện thoại và máy tính bảng"
     },
@@ -66,7 +66,7 @@ const tabsData: ITab[] = [
             "Bảo hành chính hãng, lắp đặt tận nơi."
         ],
         ctaText: "Xem ngay sản phẩm",
-        ctaLink: "/speed-test",
+        ctaLink: "/product/linh-kien",
         imageSrc: { phone: "/images/mockup/phone-speed.png", tablet: "/images/mockup/tablet-speed.png" },
         imageAlt: "Thiết bị phần cứng máy tính và phụ kiện"
     },
@@ -120,11 +120,8 @@ export default function FeatureSection() {
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
                 {/* TIÊU ĐỀ SECTION */}
                 <div className="text-center mb-8 sm:mb-10 md:mb-14">
-                    <span className="inline-block px-4 py-1.5 mb-4 text-xs sm:text-sm font-semibold text-teal-600 bg-teal-50 rounded-full border border-teal-100">
-                        🚀 Dịch vụ chuyên nghiệp
-                    </span>
                     <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 leading-tight">
-                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-teal-500 to-cyan-500 animate-gradient">
+                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-orange-600 via-orange-500 to-orange-500 animate-gradient">
                             Dịch Vụ chỉ có Tại Anbi
                         </span>
                     </h2>
@@ -142,8 +139,8 @@ export default function FeatureSection() {
                     {loading && (
                         <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/95 backdrop-blur-md">
                             <div className="relative">
-                                <div className="w-12 h-12 sm:w-16 sm:h-16 border-4 border-teal-500/20 rounded-full" />
-                                <div className="absolute inset-0 w-12 h-12 sm:w-16 sm:h-16 border-4 border-transparent border-t-teal-500 rounded-full animate-spin" />
+                                <div className="w-12 h-12 sm:w-16 sm:h-16 border-4 border-orange-500/20 rounded-full" />
+                                <div className="absolute inset-0 w-12 h-12 sm:w-16 sm:h-16 border-4 border-transparent border-t-orange-500 rounded-full animate-spin" />
                             </div>
                         </div>
                     )}
@@ -158,12 +155,12 @@ export default function FeatureSection() {
                                     className={`
                                         group relative flex items-center gap-1.5 sm:gap-2 md:gap-3 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3.5 rounded-lg sm:rounded-xl transition-all duration-300 font-medium text-xs sm:text-sm md:text-base whitespace-nowrap
                                         ${active === t.id
-                                            ? "bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 text-white shadow-lg shadow-teal-500/25 scale-[1.02]"
+                                            ? "bg-gradient-to-r from-orange-400 via-orange-400 to-orange-500 text-white shadow-lg shadow-orange-500/25 scale-[1.02]"
                                             : "text-gray-600 hover:text-gray-900 hover:bg-white/80 hover:shadow-md"
                                         }
                                     `}
                                 >
-                                    <div className={`transition-transform duration-300 [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 ${active === t.id ? "scale-110" : "text-teal-500 group-hover:scale-110"}`}>
+                                    <div className={`transition-transform duration-300 [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 ${active === t.id ? "scale-110" : "text-orange-500 group-hover:scale-110"}`}>
                                         {t.icon}
                                     </div>
                                     <span className="hidden md:inline font-semibold">{t.title}</span>

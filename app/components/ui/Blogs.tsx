@@ -45,7 +45,7 @@ const Blogs = () => {
                     const featuredBlogs = (data.data as Blog[])
                         .filter((b) => b.isFeatured === true)
                         .slice(0, 6);
-                    
+
                     // Nếu không có featured blogs, lấy 6 bài viết mới nhất
                     if (featuredBlogs.length === 0) {
                         setBlogs(data.data.slice(0, 6));
@@ -159,7 +159,7 @@ const Blogs = () => {
                         <div className="text-center mt-8 md:mt-10">
                             <Link
                                 href="/news"
-                                className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition duration-300 transform hover:scale-105"
+                                className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-orange-600 hover:bg-orange-700 transition duration-300 transform hover:scale-105"
                             >
                                 Xem Tất Cả Bài Viết
                                 <svg className="ml-2 -mr-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>

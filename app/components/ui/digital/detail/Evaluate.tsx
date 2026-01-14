@@ -172,7 +172,7 @@ function Evaluate({ productName = 'sản phẩm', productId }: EvaluateProps) {
                     <button
                         onClick={() => setSelectedFilter('all')}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${selectedFilter === 'all'
-                            ? 'bg-blue-500 text-white'
+                            ? 'bg-orange-500 text-white'
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                             }`}
                     >
@@ -181,7 +181,7 @@ function Evaluate({ productName = 'sản phẩm', productId }: EvaluateProps) {
                     <button
                         onClick={() => setSelectedFilter('images')}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${selectedFilter === 'images'
-                            ? 'bg-blue-500 text-white'
+                            ? 'bg-orange-500 text-white'
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                             }`}
                     >
@@ -190,7 +190,7 @@ function Evaluate({ productName = 'sản phẩm', productId }: EvaluateProps) {
                     <button
                         onClick={() => setSelectedFilter('purchased')}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${selectedFilter === 'purchased'
-                            ? 'bg-blue-500 text-white'
+                            ? 'bg-orange-500 text-white'
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                             }`}
                     >
@@ -201,7 +201,7 @@ function Evaluate({ productName = 'sản phẩm', productId }: EvaluateProps) {
                             key={stars}
                             onClick={() => setSelectedFilter(stars)}
                             className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${selectedFilter === stars
-                                ? 'bg-blue-500 text-white'
+                                ? 'bg-orange-500 text-white'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >

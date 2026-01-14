@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-
+import Link from "next/link";
 
 export interface BannerItem {
     url: string;
@@ -68,7 +68,9 @@ export default function Banner() {
                     <div className="bg-white/80 rounded-full px-6 py-2 mb-4 shadow text-base font-medium flex items-center gap-2">
                         <span role="img" aria-label="rocket"></span>
                         Xem Thử Các Sản Phẩm.
-                        <a href="#" className="text-blue-600 font-semibold underline ml-2">Tại Đây!</a>
+                        <Link href="/product/linh-kien" className="text-blue-600 font-semibold underline ml-2">
+                            Tại Đây!
+                        </Link>
                     </div>
                     <h1 className="text-3xl md:text-5xl font-extrabold text-purple-800 text-center mb-2 drop-shadow-lg">
                         Sản Phẩm Hiện Đại<br />

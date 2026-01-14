@@ -216,13 +216,13 @@ function Header() {
                             rounded-full 
                             bg-white 
                             shadow-xl 
-                            ring-2 ring-red-200 transition duration-300 hover:scale-105
+                            ring-white transition duration-300 hover:scale-105
                         ">
                             <Image
-                                src="/logo.png"
+                                src="/logo2.png"
                                 alt="AnBi"
-                                width={56}
-                                height={56}
+                                width={70}
+                                height={70}
                                 className="rounded-full object-cover"
                             />
                         </div>

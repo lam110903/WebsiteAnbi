@@ -120,6 +120,37 @@ export default function CategoriesPage() {
             setCategoryName(params.get("name") || "");
         }
     }, []);
+    const [reviewStats, setReviewStats] = React.useState<Record<string, { count: number; avg: number }>>({});
+
+    React.useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await fetch('/api/reviews');
+                if (!res.ok) return;
+                const data = await res.json();
+                const reviews: Array<{ productId?: string; productName?: string; rating?: number }> = Array.isArray(data)
+                    ? data
+                    : (Array.isArray(data.reviews) ? data.reviews : []);
+                const map: Record<string, { count: number; sum: number }> = {};
+                for (const r of reviews) {
+                    const key = r.productId || r.productName;
+                    if (!key) continue;
+                    if (!map[key]) map[key] = { count: 0, sum: 0 };
+                    map[key].count += 1;
+                    map[key].sum += (r.rating || 0);
+                }
+                const out: Record<string, { count: number; avg: number }> = {};
+                for (const k of Object.keys(map)) {
+                    out[k] = { count: map[k].count, avg: map[k].sum / map[k].count };
+                }
+                if (mounted) setReviewStats(out);
+            } catch (e) {
+                // ignore
+            }
+        })();
+        return () => { mounted = false; };
+    }, []);
 
     return (
         <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
@@ -281,79 +312,12 @@ export default function CategoriesPage() {
                                     ))}
                                 </div>
                             ) : filteredProducts.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                                    {filteredProducts.map(product => (
-                                        <div
-                                            key={product._id}
-                                            className="bg-white rounded-2xl shadow-md border border-gray-100 flex flex-col overflow-hidden cursor-pointer hover:shadow-lg transition-shadow duration-200"
-                                            onClick={() => router.push(`/product/linh-kien/${product.slug || product._id}`)}
-                                        >
-                                            <div className="relative h-48 bg-gray-100 flex items-center justify-center">
-                                                <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
-                                                {product.isSale && (
-                                                    <div className="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">🔥 Sale</div>
-                                                )}
-                                                {product.isDiscount && (
-                                                    <div className="absolute top-3 left-3 bg-orange-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">Khuyến mãi</div>
-                                                )}
-                                            </div>
-                                            <div className="p-4 flex flex-col flex-grow">
-                                                {/* Tên sản phẩm: Đặt chiều cao tối thiểu bằng 2 dòng để cân bằng các Card */}
-                                                <h3 className="font-bold text-gray-800 text-sm md:text-base mb-2 line-clamp-2 min-h-[2.5rem] md:min-h-[3rem]">
-                                                    {product.name}
-                                                </h3>
-
-                                                {/* Đánh giá sao & Kho hàng trên cùng một hàng để tiết kiệm diện tích */}
-                                                <div className="flex items-center justify-between mb-3">
-                                                    <div className="flex items-center gap-0.5">
-                                                        {[...Array(5)].map((_, i) => (
-                                                            <span key={i} className={`text-xs ${i < Math.round(product.rating) ? 'text-yellow-400' : 'text-gray-200'}`}>
-                                                                ★
-                                                            </span>
-                                                        ))}
-                                                        <span className="text-[10px] text-gray-400 ml-1">({product.rating})</span>
-                                                    </div>
-                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${product.stock > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
-                                                        {product.stock > 0 ? 'Còn hàng' : 'Hết hàng'}
-                                                    </span>
-                                                </div>
-
-                                                {/* mt-auto: Đẩy cụm giá và nút bấm xuống sát đáy để tất cả các nút luôn bằng nhau */}
-                                                <div className="mt-auto space-y-3">
-                                                    <div className="flex flex-col">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-lg font-black text-orange-500">
-                                                                {product.sellingPrice.toLocaleString('vi-VN')}₫
-                                                            </span>
-                                                            {product.originalPrice > product.sellingPrice && (
-                                                                <span className="text-[10px] font-bold text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
-                                                                    -{Math.round(((product.originalPrice - product.sellingPrice) / product.originalPrice) * 100)}%
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {product.originalPrice > product.sellingPrice && (
-                                                            <span className="text-xs text-gray-400 line-through decoration-gray-300">
-                                                                {product.originalPrice.toLocaleString('vi-VN')}₫
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    {/* Nút bấm thêm vào giỏ hàng với Icon ShoppingCart (Lucide) */}
-                                                    <button
-                                                        disabled={product.stock === 0}
-                                                        className={`group/btn w-full py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm ${product.stock === 0
-                                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                            : 'bg-orange-500 text-white hover:bg-orange-600 hover:shadow-orange-200 active:scale-95'
-                                                            }`}
-                                                    >
-                                                        <ShoppingCart size={18} className={`${product.stock === 0 ? 'hidden' : 'block'}`} />
-                                                        <span>{product.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                <ListProduct
+                                    products={filteredProducts}
+                                    loading={loading}
+                                    addToCart={() => {}}
+                                    openProductDetail={(product) => router.push(`/product/linh-kien/${product.slug || product._id}`)}
+                                />
                             ) : (
                                 <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-dashed border-gray-200">
                                     <div className="bg-gray-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">

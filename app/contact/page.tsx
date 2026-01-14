@@ -149,38 +149,49 @@ function ContactPage() {
         }
     };
 
+
     return (
         <div className="min-h-screen bg-gray-50">
             <Header />
 
-            {/* Hero Section - Banner liên hệ (Sử dụng ảnh nền) */}
-            <div className="relative w-full h-[220px] md:h-[280px] flex flex-col items-center justify-center overflow-hidden">
+            {/* Hero Section - Contact Banner */}
+            <div className="relative w-full h-[150px] md:h-[150px] lg:h-[200px] flex items-center justify-center overflow-hidden">
 
-                {/* 🖼️ Ảnh nền và Lớp phủ (Background Image & Overlay) */}
-                <div className="absolute inset-0">
-                    {/* Thay 'duong_dan_den_anh_cua_ban.jpg' bằng URL hoặc đường dẫn import của ảnh bạn muốn */}
-                    <img
-                        src="https://i.pinimg.com/736x/a2/4b/f3/a24bf346b214d06cbd3ab4f84f9c2447.jpg" // ⬅️ THAY ĐỔI ĐƯỜNG DẪN NÀY
-                        alt="Background Banner"
-                        className="w-full h-full object-cover"
-                    />
-                    {/* Lớp phủ tối mờ để chữ trắng dễ đọc hơn */}
-                    <div className="absolute inset-0 bg-black opacity-40"></div>
-                </div>
+                {/* Background Image */}
+                <img
+                    src="https://images.unsplash.com/photo-1521791136064-7986c2920216"
+                    alt="Contact Banner"
+                    className="absolute inset-0 w-full h-full object-cover"
+                />
+
+                {/* Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-cyan-900/60 to-slate-900/90" />
+
+                {/* Content */}
                 <Reveal>
-                    <div className="relative z-10 text-center px-4">
-                        <p className="text-white/80 text-sm md:text-base font-medium tracking-widest mb-3 uppercase">
-                            ✨ Anbi Company
+                    <div className="relative z-10 text-center px-6">
+                        <p className="text-orange-400 text-xs md:text-sm font-semibold tracking-[5px] uppercase mb-3">
+                            Anbi Company
                         </p>
-                        <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-white drop-shadow-lg">
+
+                        <h1 className="
+        text-3xl md:text-5xl lg:text-6xl
+        font-extrabold text-white
+        drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]
+      ">
                             Liên hệ với chúng tôi
                         </h1>
-                        <p className="text-white/90 text-sm md:text-base mt-3 max-w-md mx-auto">
-                            Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn 24/7
+
+                        <p className="text-white/85 text-sm md:text-base mt-4 max-w-xl mx-auto leading-relaxed">
+                            Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn nhanh chóng, chuyên nghiệp
                         </p>
+
+                        {/* Accent line */}
+                        <div className="mt-5 mx-auto w-24 h-1 bg-gradient-to-r from-orange-400 to-orange-500 rounded-full" />
                     </div>
                 </Reveal>
             </div>
+
 
             {/* Main Content */}
             <div className="max-w-6xl mx-auto px-4 py-12 md:py-16">
