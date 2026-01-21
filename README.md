@@ -1,3 +1,11 @@
+# Thiết lập biến môi trường cho gửi liên hệ về Telegram
+
+Thêm vào file `.env.local`:
+
+```
+TELEGRAM_BOT_TOKEN_CONTACT_FORM=8587421585:AAHXA_Vz9VMAeBAF_1ou5po40qH-cJX9kKA
+TELEGRAM_CHAT_ID_CONTACT_FORM=6272296083
+```
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

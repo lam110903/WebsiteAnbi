@@ -1,12 +1,12 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import SidebarUser from "../../components/ui/Slidebar user";
 import { FaFilter, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import useFirebaseAuth from "@/app/hooks/useFirebaseAuth";
 
-// Mock data for orders
-const mockOrders: { id: string; date: string; product: string; total: number; status: string }[] = [];
+
 
 const statusConfig: { [key: string]: { label: string; color: string } } = {
     completed: { label: 'Hoàn thành', color: 'bg-green-100 text-green-700' },
@@ -15,7 +15,24 @@ const statusConfig: { [key: string]: { label: string; color: string } } = {
     cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
 };
 
+interface OrderProduct {
+    _id: string;
+    name: string;
+    quantity: number;
+    price: number;
+}
+
+interface Order {
+    _id: string;
+    userId: string;
+    date: string;
+    products: OrderProduct[];
+    total: number;
+    status: string;
+}
+
 function OrdersPage() {
+    const { user } = useFirebaseAuth();
     const [currentPage, setCurrentPage] = useState(1);
     const [filters, setFilters] = useState({
         orderId: '',
@@ -24,12 +41,34 @@ function OrdersPage() {
         fromDate: '',
         toDate: '',
     });
+    const [orders, setOrders] = useState<Order[]>([]);
+    const [loading, setLoading] = useState(true);
 
     const itemsPerPage = 10;
 
+    useEffect(() => {
+        if (!user) return;
+        setLoading(true);
+        user.getIdToken().then(token => {
+            fetch('/api/orders', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    setOrders(data.orders || []);
+                    setLoading(false);
+                    // Log danh sách đơn hàng và userId để debug
+                    console.log('User:', user.uid);
+                    console.log('Orders:', data.orders);
+                });
+        });
+    }, [user]);
+
     // Filter orders
-    const filteredOrders = mockOrders.filter(order => {
-        if (filters.orderId && !order.id.toLowerCase().includes(filters.orderId.toLowerCase())) return false;
+    const filteredOrders = orders.filter(order => {
+        if (filters.orderId && !order._id.toLowerCase().includes(filters.orderId.toLowerCase())) return false;
         if (filters.minPrice && order.total < Number(filters.minPrice)) return false;
         if (filters.maxPrice && order.total > Number(filters.maxPrice)) return false;
         if (filters.fromDate && new Date(order.date) < new Date(filters.fromDate)) return false;
@@ -55,6 +94,12 @@ function OrdersPage() {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
     };
 
+    // Hiển thị mã đơn hàng ngắn gọn, dễ nhớ (ví dụ: 6 ký tự cuối, in hoa)
+    const getShortOrderId = (id: string) => {
+        if (!id) return '';
+        return id.slice(-6).toUpperCase();
+    };
+
     return (
         <div className="min-h-screen bg-gray-100">
             <Header />
@@ -71,7 +116,7 @@ function OrdersPage() {
                         <div className="bg-white rounded-lg shadow-md p-6">
                             {/* Title */}
                             <h1 className="text-2xl font-bold text-gray-900 mb-2">Lịch sử đơn hàng</h1>
-                            <p className="text-gray-500 mb-6">Hiển thị thông tin các sản phẩm bạn đã mua tại Divine Shop</p>
+                            <p className="text-gray-500 mb-6">Hiển thị thông tin các sản phẩm bạn đã mua tại Anbi</p>
 
                             {/* Filters */}
                             <div className="flex flex-wrap gap-3 mb-6">
@@ -135,31 +180,48 @@ function OrdersPage() {
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b border-gray-200">
-                                            <th className="text-left py-3 px-4 font-semibold text-gray-700">Thời gian</th>
+                                            <th className="text-left py-3 px-4 font-semibold text-gray-700">Thời gian đặt hàng</th>
                                             <th className="text-left py-3 px-4 font-semibold text-gray-700">Mã đơn hàng</th>
                                             <th className="text-left py-3 px-4 font-semibold text-gray-700">Sản phẩm</th>
                                             <th className="text-right py-3 px-4 font-semibold text-gray-700">Tổng tiền</th>
                                             <th className="text-center py-3 px-4 font-semibold text-gray-700">Trạng thái</th>
+                                            <th className="text-center py-3 px-4 font-semibold text-gray-700">Hành động</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {paginatedOrders.length > 0 ? (
+                                        {loading ? (
+                                            <tr>
+                                                <td colSpan={6} className="py-8 text-center text-gray-500">Đang tải...</td>
+                                            </tr>
+                                        ) : paginatedOrders.length > 0 ? (
                                             paginatedOrders.map((order) => (
-                                                <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50 transition">
-                                                    <td className="py-4 px-4 text-gray-600">{order.date}</td>
-                                                    <td className="py-4 px-4 text-blue-600 font-medium">{order.id}</td>
-                                                    <td className="py-4 px-4 text-gray-800">{order.product}</td>
+                                                <tr key={order._id} className="border-b border-gray-100 hover:bg-gray-50 transition">
+                                                    <td className="py-4 px-4 text-gray-600">{new Date(order.date).toLocaleString('vi-VN')}</td>
+                                                    <td className="py-4 px-4 text-blue-600 font-medium cursor-pointer underline" onClick={() => window.location.href = `/user/orders/${order._id}`}>{getShortOrderId(order._id)}</td>
+                                                    <td className="py-4 px-4 text-gray-800">
+                                                        {order.products && order.products.length > 0
+                                                            ? order.products.map((p: OrderProduct) => `${p.name} (x${p.quantity})`).join(', ')
+                                                            : ''}
+                                                    </td>
                                                     <td className="py-4 px-4 text-right text-gray-800 font-medium">{formatCurrency(order.total)}</td>
                                                     <td className="py-4 px-4 text-center">
-                                                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusConfig[order.status].color}`}>
-                                                            {statusConfig[order.status].label}
+                                                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusConfig[order.status]?.color || ''}`}>
+                                                            {statusConfig[order.status]?.label || order.status}
                                                         </span>
+                                                    </td>
+                                                    <td className="py-4 px-4 text-center">
+                                                        <button
+                                                            className="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-semibold transition"
+                                                            onClick={() => window.location.href = `/user/orders/${order._id}`}
+                                                        >
+                                                            Xem chi tiết
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             ))
                                         ) : (
                                             <tr>
-                                                <td colSpan={5} className="py-8 text-center text-gray-500">
+                                                <td colSpan={6} className="py-8 text-center text-gray-500">
                                                     Không có đơn hàng nào
                                                 </td>
                                             </tr>

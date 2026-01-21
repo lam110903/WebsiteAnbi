@@ -302,8 +302,9 @@ export default function ProductDetailPage() {
     };
 
     const addToCart = (product: IProduct) => {
+        // Thêm đúng số lượng đã chọn
         const existingItem = cart.find(item => item._id === product._id);
-        let updatedCart;
+        let updatedCart: ICartItem[];
 
         if (existingItem) {
             updatedCart = cart.map(item =>
@@ -312,12 +313,74 @@ export default function ProductDetailPage() {
                     : item
             );
         } else {
-            updatedCart = [...cart, { ...product, quantity: quantity }];
+            // Đảm bảo đủ tất cả trường của ICartItem
+            const cartItem: ICartItem = {
+                _id: product._id,
+                name: product.name,
+                slug: product.slug,
+                image: product.image,
+                subImages: product.subImages,
+                colors: product.colors,
+                originalPrice: product.originalPrice,
+                sellingPrice: product.sellingPrice,
+                rating: product.rating,
+                isFeatured: product.isFeatured,
+                isSale: product.isSale,
+                isDiscount: product.isDiscount,
+                stock: product.stock,
+                author: product.author,
+                description: product.description,
+                category: product.category,
+                manufacturer: product.manufacturer,
+                version: product.version,
+                versions: product.versions,
+                quantity: quantity
+            };
+            updatedCart = [...cart, cartItem];
         }
 
         setCart(updatedCart);
         localStorage.setItem('cart', JSON.stringify(updatedCart));
-        showNotification(`${product.name} đã được thêm vào giỏ hàng`, 'success');
+        // Gọi API để đồng bộ với backend nếu đã đăng nhập
+        if (user) {
+            user.getIdToken().then(token => {
+                fetch('/api/cart', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                        product: {
+                            _id: product._id,
+                            name: product.name,
+                            image: product.image,
+                            stock: product.stock,
+                            price: product.sellingPrice,
+                            originalPrice: product.originalPrice,
+                            quantity: quantity
+                        }
+                    })
+                })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            showNotification(`${product.name} đã được thêm vào giỏ hàng! Đã thêm ${quantity} sản phẩm. Giá: ${typeof product.sellingPrice === 'number' ? product.sellingPrice.toLocaleString('vi-VN') : '0'}₫`, 'success');
+                            if (typeof window !== 'undefined') {
+                                window.dispatchEvent(new Event('cart-updated'));
+                            }
+                        } else {
+                            showNotification('Có lỗi khi thêm vào giỏ hàng!', 'info');
+                        }
+                    })
+                    .catch(() => showNotification('Có lỗi khi thêm vào giỏ hàng!', 'info'));
+            });
+        } else {
+            showNotification(`${product.name} đã được thêm vào giỏ hàng! Đã thêm ${quantity} sản phẩm. Giá: ${typeof product.sellingPrice === 'number' ? product.sellingPrice.toLocaleString('vi-VN') : '0'}₫`, 'success');
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new Event('cart-updated'));
+            }
+        }
         setQuantity(1);
     };
 
@@ -840,16 +903,14 @@ export default function ProductDetailPage() {
                             <Heart className={`w-5 h-5 ${wishlist.includes(product._id) ? 'fill-red-500 text-red-500' : 'text-red-500'}`} />
                         </button>
 
+                        {/* Add to Cart Button */}
                         <button
                             onClick={() => addToCart(product)}
-                            disabled={product.stock === 0}
-                            className={`flex-1 py-3 px-4 rounded-lg font-bold transition-all flex items-center justify-center gap-2 active:scale-95 ${product.stock === 0
-                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                : 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg'
-                                }`}
+                            disabled={product.stock <= 0}
+                            className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white font-bold py-1.5 sm:py-2 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 text-[10px] sm:text-xs"
                         >
-                            <ShoppingCart className="w-5 h-5" />
-                            <span className="text-sm">Thêm</span>
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            <span>{product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}</span>
                         </button>
 
                         <button

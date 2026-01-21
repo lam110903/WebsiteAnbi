@@ -31,6 +31,50 @@ const ProductGrid: React.FC<ProductGridProps> = ({
     addToCart,
     openProductDetail
 }) => {
+    const [addingToCart, setAddingToCart] = React.useState<string | null>(null);
+    const [cartToast, setCartToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    // Thêm sản phẩm vào giỏ hàng MongoDB qua API
+    const handleAddToCart = async (product: Product) => {
+        try {
+            setAddingToCart(product._id);
+            const { getAuth } = await import('firebase/auth');
+            const auth = getAuth();
+            const user = auth.currentUser;
+            if (!user) {
+                setCartToast({ message: 'Bạn cần đăng nhập để thêm vào giỏ hàng!', type: 'error' });
+                setTimeout(() => setCartToast(null), 2000);
+                return;
+            }
+            const idToken = await user.getIdToken();
+            const res = await fetch('/api/cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                // Gửi đúng giá bán (sellingPrice) vào trường price để hiển thị đúng giá trong giỏ hàng
+                body: JSON.stringify({ product: { ...product, price: product.sellingPrice, quantity: 1 } })
+            });
+            if (res.ok) {
+                setCartToast({
+                    message: `Đã thêm vào giỏ hàng! Giá: ${typeof product.sellingPrice === 'number' ? product.sellingPrice.toLocaleString('vi-VN') : '0'}₫`,
+                    type: 'success'
+                });
+                // Trigger cart-updated event for Header
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new Event('cart-updated'));
+                }
+            } else {
+                setCartToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
+            }
+        } catch {
+            setCartToast({ message: 'Có lỗi xảy ra!', type: 'error' });
+        } finally {
+            setTimeout(() => setCartToast(null), 2000);
+            setAddingToCart(null);
+        }
+    };
     const [categoryName, setCategoryName] = React.useState<string>("");
     const { wishlist, refreshWishlist } = useWishlist();
     const [favoriteLoading, setFavoriteLoading] = React.useState<string | null>(null);
@@ -235,19 +279,26 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                                     </p>
                                 </div>
 
+                                {/* Add to Cart Button */}
                                 <button
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        addToCart(product);
+                                        handleAddToCart(product);
                                     }}
-                                    disabled={product.stock === 0}
-                                    className={`mt-4 w-full py-2.5 px-4 rounded-lg font-bold transition-all flex items-center justify-center gap-2 ${product.stock === 0
-                                        ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                                        : 'bg-orange-500 text-white hover:bg-orange-600 active:scale-95'
-                                        }`}
+                                    disabled={product.stock <= 0 || addingToCart === product._id}
+                                    className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white font-bold py-1.5 sm:py-2 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 text-[10px] sm:text-xs"
                                 >
-                                    <ShoppingCart className="w-4 h-4" />
-                                    {product.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}
+                                    {addingToCart === product._id ? (
+                                        <>
+                                            <Loader className="w-3.5 h-3.5 animate-spin" />
+                                            <span>Đang thêm...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ShoppingCart className="w-3.5 h-3.5" />
+                                            <span>{product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}</span>
+                                        </>
+                                    )}
                                 </button>
                             </div>
                         </div>

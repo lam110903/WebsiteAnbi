@@ -43,6 +43,8 @@ function FavoritesPage() {
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
     const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+    // State cho nút thêm vào giỏ hàng
+    const [addingToCart, setAddingToCart] = useState<string | null>(null);
 
     // Hàm fetch lại danh sách sản phẩm yêu thích
     const fetchFavorites = async () => {
@@ -287,15 +289,68 @@ function FavoritesPage() {
                                                     </div>
 
                                                     <button
-                                                        disabled={p.stock === 0}
+                                                        disabled={p.stock === 0 || addingToCart === p._id}
                                                         className={`w-full py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 ${p.stock === 0
                                                             ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                                                             : 'bg-orange-50 text-orange-600 hover:bg-orange-600 hover:text-white shadow-sm'
                                                             }`}
+                                                        onClick={async (e) => {
+                                                            e.stopPropagation();
+                                                            if (p.stock === 0 || addingToCart === p._id) return;
+                                                            setAddingToCart(p._id);
+                                                            try {
+                                                                let idToken = null;
+                                                                try {
+                                                                    const { getAuth } = await import('firebase/auth');
+                                                                    const auth = getAuth();
+                                                                    const user = auth.currentUser;
+                                                                    if (user) idToken = await user.getIdToken();
+                                                                } catch { }
+                                                                const res = await fetch('/api/cart', {
+                                                                    method: 'POST',
+                                                                    headers: {
+                                                                        'Content-Type': 'application/json',
+                                                                        ...(idToken ? { 'Authorization': `Bearer ${idToken}` } : {})
+                                                                    },
+                                                                    body: JSON.stringify({
+                                                                        product: {
+                                                                            _id: p._id,
+                                                                            name: p.name,
+                                                                            image: p.image,
+                                                                            stock: p.stock,
+                                                                            quantity: 1,
+                                                                            price: p.sellingPrice,
+                                                                            originalPrice: p.originalPrice
+                                                                        }
+                                                                    })
+                                                                });
+                                                                if (res.ok) {
+                                                                    window.dispatchEvent(new Event('cart-updated'));
+                                                                    setFavoriteToast({ message: 'Đã thêm vào giỏ hàng!', type: 'success' });
+                                                                } else {
+                                                                    setFavoriteToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
+                                                                }
+                                                            } catch {
+                                                                setFavoriteToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
+                                                            } finally {
+                                                                setAddingToCart(null);
+                                                                setTimeout(() => setFavoriteToast(null), 2000);
+                                                            }
+                                                        }}
                                                     >
-                                                        <ShoppingCart size={16} />
-                                                        {p.stock === 0 ? 'Hết hàng' : 'Thêm giỏ hàng'}
+                                                        {addingToCart === p._id ? (
+                                                            <>
+                                                                <span className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin inline-block"></span>
+                                                                <span>Đang thêm...</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <ShoppingCart size={16} />
+                                                                {p.stock === 0 ? 'Hết hàng' : 'Thêm giỏ hàng'}
+                                                            </>
+                                                        )}
                                                     </button>
+
                                                 </div>
                                             </div>
                                         </div>

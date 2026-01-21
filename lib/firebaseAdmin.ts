@@ -44,4 +44,23 @@ export function getAdmin(): admin.app.App {
   }
 }
 
+
+import { NextRequest } from 'next/server';
+
+// Verify Firebase ID token from Authorization header and return user info
+export async function getAuthUser(req: NextRequest): Promise<admin.auth.DecodedIdToken | null> {
+  try {
+    const authHeader = req.headers.get('authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+    const idToken = authHeader.split('Bearer ')[1];
+    if (!idToken) return null;
+    const adminApp = getAdmin();
+    const decoded = await adminApp.auth().verifyIdToken(idToken);
+    return decoded;
+  } catch (err) {
+    console.error('Failed to verify Firebase ID token:', err);
+    return null;
+  }
+}
+
 export default getAdmin;

@@ -5,9 +5,44 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronDown, Menu, X, ShoppingCart } from 'lucide-react';
 import Profile from './Profile';
 import { usePathname } from 'next/navigation';
+import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 // import { link } from "fs"; // 💡 Đã xóa import không dùng tới
 
 function Header() {
+    // Lấy số lượng sản phẩm trong giỏ hàng
+    const { user } = useFirebaseAuth();
+    const [cartCount, setCartCount] = useState(0);
+    useEffect(() => {
+        const fetchCart = async () => {
+            if (!user) {
+                setCartCount(0);
+                return;
+            }
+            try {
+                const token = await user.getIdToken();
+                const res = await fetch('/api/cart', {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+                const data = await res.json();
+                setCartCount(Array.isArray(data.cart)
+                    ? data.cart.reduce((sum: number, item: { quantity?: number }) => sum + (item.quantity || 1), 0)
+                    : 0);
+            } catch {
+                setCartCount(0);
+            }
+        };
+        fetchCart();
+        // Lắng nghe sự kiện cập nhật giỏ hàng
+        const handleCartUpdate = () => {
+            fetchCart();
+        };
+        window.addEventListener('cart-updated', handleCartUpdate);
+        return () => {
+            window.removeEventListener('cart-updated', handleCartUpdate);
+        };
+    }, [user]);
     type LangKey = "vi" | "en";
     const [lang, setLang] = useState<LangKey>(() => {
         if (typeof window !== "undefined") {
@@ -395,7 +430,9 @@ function Header() {
                         <Profile texts={profileTexts} variant="desktop" />
                         <Link href="/cart" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
-                            <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">0</span>
+                            {cartCount > 0 && (
+                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">{cartCount}</span>
+                            )}
                         </Link>
                     </div>
 
@@ -403,7 +440,9 @@ function Header() {
                     <div className="lg:hidden flex items-center gap-2">
                         <Link href="/cart" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
-                            <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">0</span>
+                            {cartCount > 0 && (
+                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">{cartCount}</span>
+                            )}
                         </Link>
                         <button
                             onClick={() => setOpen(!open)}

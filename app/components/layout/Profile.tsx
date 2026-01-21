@@ -192,7 +192,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                     <button
                                         onClick={() => {
                                             setShowDropdown(false);
-                                            router.push('../user/account');
+                                            router.push('/user/account');
                                         }}
                                         className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
                                     >
@@ -204,7 +204,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                     <button
                                         onClick={() => {
                                             setShowDropdown(false);
-                                            router.push('../user/orders');
+                                            router.push('/user/orders');
                                         }}
                                         className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
                                     >
@@ -216,7 +216,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                     <button
                                         onClick={() => {
                                             setShowDropdown(false);
-                                            router.push('../user/favorites');
+                                            router.push('/user/favorites');
                                         }}
                                         className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
                                     >

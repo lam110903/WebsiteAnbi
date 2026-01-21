@@ -2,9 +2,11 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useWishlist } from '../../../hooks/WishlistContext';
 import Image from 'next/image';
+
 import { ChevronLeft, ChevronRight, Heart, Loader, ShoppingCart, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-
+import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
+import type { User } from 'firebase/auth';
 
 interface IProduct {
     _id: string;
@@ -128,17 +130,42 @@ function Outstanding() {
         el.scrollTo({ left: scrollTo, behavior: 'smooth' });
     };
 
+    // Thêm sản phẩm vào giỏ hàng thực tế (backend)
+    const { user } = useFirebaseAuth();
+    const [cartToast, setCartToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
     const handleAddToCart = async (product: IProduct) => {
         setAddingToCart(product._id);
+        if (!user) {
+            setCartToast({ message: 'Bạn cần đăng nhập để thêm vào giỏ hàng!', type: 'error' });
+            setTimeout(() => setCartToast(null), 2000);
+            setAddingToCart(null);
+            return;
+        }
         try {
-            // Giả lập thêm vào giỏ hàng
-            await new Promise(resolve => setTimeout(resolve, 500));
-            alert(`Đã thêm "${product.name}" vào giỏ hàng!`);
-            // TODO: Thêm logic thực tế để thêm vào giỏ hàng
-        } catch (error) {
-            console.error('Error adding to cart:', error);
-            alert('Có lỗi xảy ra!');
+            const token = await (user as User).getIdToken();
+            // Luôn thêm 1 sản phẩm mỗi lần click
+            const res = await fetch('/api/cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ product: { ...product, quantity: 1, originalPrice: product.originalPrice, price: product.sellingPrice } }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setCartToast({
+                    message: `${product.name} đã được thêm vào giỏ hàng! Giá: ${typeof product.sellingPrice === 'number' ? product.sellingPrice.toLocaleString('vi-VN') : '0'}₫`,
+                    type: 'success'
+                });
+                window.dispatchEvent(new Event('cart-updated'));
+            } else {
+                setCartToast({ message: data.error || 'Có lỗi khi thêm vào giỏ hàng!', type: 'error' });
+            }
+        } catch {
+            setCartToast({ message: 'Có lỗi khi thêm vào giỏ hàng!', type: 'error' });
         } finally {
+            setTimeout(() => setCartToast(null), 2000);
             setAddingToCart(null);
         }
     };
@@ -257,6 +284,16 @@ function Outstanding() {
                 </div>
             )}
             <div className="relative rounded-2xl sm:rounded-3xl bg-[#f85151] p-4 sm:p-6 shadow-xl">
+                {/* Toast notification for cart */}
+                {cartToast && (
+                    <div
+                        className={`fixed top-6 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                            ${cartToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
+                        style={{ minWidth: 200, textAlign: 'center' }}
+                    >
+                        {cartToast.message}
+                    </div>
+                )}
                 {/* Header Title */}
                 <div className="flex items-center justify-center mb-4 sm:mb-6">
                     <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white flex items-center gap-2 italic uppercase tracking-wider">

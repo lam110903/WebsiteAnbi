@@ -80,21 +80,21 @@ export default function SidebarUser({ activeItem = 'account' }: SidebarUserProps
                             key={item.id}
                             href={item.href}
                             onClick={() => setActive(item.id)}
-                            className={`flex flex-col items-center p-2 transition-colors duration-200 relative ${active === item.id ? 'text-blue-500' : 'text-gray-500 hover:text-gray-700'
+                            className={`flex flex-col items-center p-2 transition-colors duration-200 relative ${active === item.id ? 'text-orange-500' : 'text-gray-500 hover:text-gray-700'
                                 }`}
                             title={item.label}
                         >
                             <span className="text-xl">{item.icon}</span>
                             {active === item.id && (
-                                <span className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-blue-500"></span>
+                                <span className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-orange-500"></span>
                             )}
                         </Link>
                     ))}
                 </nav>
             </div>
 
-            {/* Desktop: Vertical sidebar */}
-            <div className="hidden lg:block w-64 bg-white rounded-lg shadow-md overflow-hidden">
+            {/* Desktop: Vertical sidebar - fixed */}
+            <div className="hidden lg:block w-56 bg-white rounded-xl shadow-md overflow-hidden fixed top-22 left-0 h-[calc(100vh-9rem)] z-30">
                 <nav className="py-2">
                     {menuItems.map((item) => (
                         <Link

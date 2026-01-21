@@ -435,8 +435,8 @@ function AdminContactPage() {
                                     key={page}
                                     onClick={() => setCurrentPage(page)}
                                     className={`w-10 h-10 rounded-lg font-semibold transition-colors ${currentPage === page
-                                            ? 'bg-orange-500 text-white'
-                                            : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+                                        ? 'bg-orange-500 text-white'
+                                        : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
                                         }`}
                                 >
                                     {page}

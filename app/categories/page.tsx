@@ -5,7 +5,8 @@ import Image from "next/image";
 import Header from "@/app/components/layout/Header";
 import Footer from "@/app/components/layout/Footer";
 import ListProduct from "@/app/components/ui/digital/ListProduct";
-import { Loader, Search, SlidersHorizontal, ChevronRight, LayoutGrid, X, ShoppingCart, ChevronDown, Filter } from "lucide-react";
+import { Loader, Search, SlidersHorizontal, ChevronRight, LayoutGrid, X, ShoppingCart, ChevronDown, Filter, Heart } from "lucide-react";
+import { useWishlist } from "@/app/hooks/WishlistContext";
 
 // --- Interfaces giữ nguyên ---
 interface ICategory { _id: string; name: string; image?: string; }
@@ -19,6 +20,48 @@ interface IProduct {
 }
 
 export default function CategoriesPage() {
+
+    const { wishlist, refreshWishlist } = useWishlist();
+    const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
+    const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+    // State cho nút thêm vào giỏ hàng
+    const [addingToCart, setAddingToCart] = useState<string | null>(null);
+
+    // Thêm/xóa sản phẩm vào mục yêu thích
+    const handleToggleFavorite = async (productId: string) => {
+        try {
+            setFavoriteLoading(productId);
+            const { getAuth } = await import('firebase/auth');
+            const auth = getAuth();
+            const user = auth.currentUser;
+            if (!user) {
+                setFavoriteToast({ message: 'Bạn cần đăng nhập để sử dụng tính năng này!', type: 'error' });
+                setTimeout(() => setFavoriteToast(null), 2000);
+                return;
+            }
+            const idToken = await user.getIdToken();
+            const method: 'POST' | 'DELETE' = wishlist.includes(productId) ? 'DELETE' : 'POST';
+            const res = await fetch('/api/favorites', {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ productId })
+            });
+            if (res.ok) {
+                await refreshWishlist();
+                setFavoriteToast({ message: method === 'POST' ? 'Đã thêm vào yêu thích!' : 'Đã xóa khỏi yêu thích!', type: 'success' });
+            } else {
+                setFavoriteToast({ message: 'Có lỗi xác thực!', type: 'error' });
+            }
+        } catch {
+            setFavoriteToast({ message: 'Có lỗi xảy ra!', type: 'error' });
+        } finally {
+            setFavoriteLoading(null);
+            setTimeout(() => setFavoriteToast(null), 2000);
+        }
+    };
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -312,12 +355,154 @@ export default function CategoriesPage() {
                                     ))}
                                 </div>
                             ) : filteredProducts.length > 0 ? (
-                                <ListProduct
-                                    products={filteredProducts}
-                                    loading={loading}
-                                    addToCart={() => {}}
-                                    openProductDetail={(product) => router.push(`/product/linh-kien/${product.slug || product._id}`)}
-                                />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 px-1 md:px-0">
+                                    {filteredProducts.map(product => (
+                                        <div
+                                            key={product._id}
+                                            className="bg-white rounded-2xl shadow-md border border-gray-100 flex flex-col overflow-hidden cursor-pointer hover:shadow-lg transition-shadow duration-200"
+                                            onClick={() => router.push(`/product/linh-kien/${product.slug || product._id}`)}
+                                        >
+                                            <div className="relative h-48 bg-gray-100 flex items-center justify-center">
+                                                <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                                                {product.isSale && (
+                                                    <div className="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">🔥 Sale</div>
+                                                )}
+                                                {product.isDiscount && (
+                                                    <div className="absolute top-3 left-3 bg-orange-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">Khuyến mãi</div>
+                                                )}
+                                            </div>
+                                            <div className="p-4 flex flex-col flex-grow">
+                                                <div className="flex items-start justify-between gap-2 mb-2">
+                                                    <h3 className="font-bold text-gray-800 text-sm md:text-base line-clamp-2 min-h-[2.5rem] md:min-h-[3rem]">
+                                                        {product.name}
+                                                    </h3>
+                                                    <button
+                                                        onClick={e => {
+                                                            e.stopPropagation();
+                                                            handleToggleFavorite(product._id);
+                                                        }}
+                                                        className={`bg-white/90 backdrop-blur-sm p-1.5 rounded-full shadow transition-all z-10
+                                                            ${wishlist.includes(product._id)
+                                                                ? 'ring-2 ring-red-400 bg-red-50 scale-110'
+                                                                : 'hover:bg-red-50 hover:scale-110'}
+                                                        `}
+                                                        disabled={favoriteLoading === product._id}
+                                                        aria-label={wishlist.includes(product._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
+                                                    >
+                                                        <Heart className={`w-4 h-4 transition-all duration-200
+                                                            ${wishlist.includes(product._id)
+                                                                ? 'text-red-500 fill-red-500 drop-shadow-[0_0_2px_rgba(239,68,68,0.5)] scale-110'
+                                                                : 'text-gray-400 hover:text-red-500'}
+                                                        `} />
+                                                    </button>
+                                                </div>
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <div className="flex items-center gap-0.5">
+                                                        {(() => {
+                                                            const stats = reviewStats[product._id] || reviewStats[product.name] || { count: 0, avg: product.rating || 0 };
+                                                            const avgRounded = Math.round(stats.avg || product.rating || 0);
+                                                            return (
+                                                                <>
+                                                                    {[...Array(5)].map((_, i) => (
+                                                                        <span key={i} className={`text-xs ${i < avgRounded ? 'text-yellow-400' : 'text-gray-200'}`}>
+                                                                            ★
+                                                                        </span>
+                                                                    ))}
+                                                                    <span className="text-[10px] text-gray-400 ml-1">{(stats.avg || product.rating || 0).toFixed(1)}</span>
+                                                                    <span className="text-[10px] text-gray-400 ml-1">({stats.count})</span>
+                                                                </>
+                                                            );
+                                                        })()}
+                                                    </div>
+                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${product.stock > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                                                        {product.stock > 0 ? 'Còn hàng' : 'Hết hàng'}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-auto space-y-3">
+                                                    <div className="flex flex-col">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-lg font-black text-orange-500">
+                                                                {product.sellingPrice.toLocaleString('vi-VN')}₫
+                                                            </span>
+                                                            {product.originalPrice > product.sellingPrice && (
+                                                                <span className="text-[10px] font-bold text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
+                                                                    -{Math.round(((product.originalPrice - product.sellingPrice) / product.originalPrice) * 100)}%
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {product.originalPrice > product.sellingPrice && (
+                                                            <span className="text-xs text-gray-400 line-through decoration-gray-300">
+                                                                {product.originalPrice.toLocaleString('vi-VN')}₫
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <button
+                                                        disabled={product.stock === 0 || addingToCart === product._id}
+                                                        className={`group/btn w-full py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm ${product.stock === 0
+                                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                                            : 'bg-orange-500 text-white hover:bg-orange-600 hover:shadow-orange-200 active:scale-95'
+                                                            }`}
+                                                        onClick={async (e: React.MouseEvent<HTMLButtonElement>) => {
+                                                            e.stopPropagation();
+                                                            if (product.stock === 0 || addingToCart === product._id) return;
+                                                            setAddingToCart(product._id);
+                                                            try {
+                                                                let idToken = null;
+                                                                try {
+                                                                    const { getAuth } = await import('firebase/auth');
+                                                                    const auth = getAuth();
+                                                                    const user = auth.currentUser;
+                                                                    if (user) idToken = await user.getIdToken();
+                                                                } catch { }
+                                                                const res = await fetch('/api/cart', {
+                                                                    method: 'POST',
+                                                                    headers: {
+                                                                        'Content-Type': 'application/json',
+                                                                        ...(idToken ? { 'Authorization': `Bearer ${idToken}` } : {})
+                                                                    },
+                                                                    body: JSON.stringify({
+                                                                        product: {
+                                                                            _id: product._id,
+                                                                            name: product.name,
+                                                                            image: product.image,
+                                                                            stock: product.stock,
+                                                                            quantity: 1,
+                                                                            price: product.sellingPrice,
+                                                                            originalPrice: product.originalPrice
+                                                                        }
+                                                                    })
+                                                                });
+                                                                if (res.ok) {
+                                                                    window.dispatchEvent(new Event('cart-updated'));
+                                                                    setFavoriteToast({ message: 'Đã thêm vào giỏ hàng!', type: 'success' });
+                                                                } else {
+                                                                    setFavoriteToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
+                                                                }
+                                                            } catch {
+                                                                setFavoriteToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
+                                                            } finally {
+                                                                setAddingToCart(null);
+                                                                setTimeout(() => setFavoriteToast(null), 2000);
+                                                            }
+                                                        }}
+                                                    >
+                                                        {addingToCart === product._id ? (
+                                                            <>
+                                                                <Loader className="w-3.5 h-3.5 animate-spin" />
+                                                                <span>Đang thêm...</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <ShoppingCart size={18} className={`${product.stock === 0 ? 'hidden' : 'block'}`} />
+                                                                <span>{product.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</span>
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             ) : (
                                 <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-dashed border-gray-200">
                                     <div className="bg-gray-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -328,6 +513,15 @@ export default function CategoriesPage() {
                                     <button onClick={() => { setSearchTerm(""); setSelectedManufacturer("All"); setPriceRange("All") }} className="mt-6 text-orange-500 font-semibold hover:underline">
                                         Xóa tất cả bộ lọc
                                     </button>
+                                </div>
+                            )}
+                            {favoriteToast && (
+                                <div
+                                    className={`fixed top-6 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                                    ${favoriteToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
+                                    style={{ minWidth: 200, textAlign: 'center' }}
+                                >
+                                    {favoriteToast.message}
                                 </div>
                             )}
                         </div>
