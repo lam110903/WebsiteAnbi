@@ -1,3 +1,4 @@
+"use client";
 // import { uploadImageToCloudinary } from '../../../../../lib/cloudinaryUpload';
 import React, { useState, useEffect } from 'react';
 import { Star, X, Camera } from 'lucide-react';

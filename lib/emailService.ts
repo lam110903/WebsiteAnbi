@@ -122,7 +122,6 @@ export async function sendWebConsultationEmail(data: WebConsultationEmailData): 
                 </p>
             </div>
         </div>
-        
         <div class="footer">
             <p style="margin: 0 0 8px 0;">Email tự động từ hệ thống Anbi </p>
         </div>
@@ -131,7 +130,7 @@ export async function sendWebConsultationEmail(data: WebConsultationEmailData): 
 </html>
         `;
 
-        const textContent = `
+    const textContent = `
 🎉 ĐƠN ĐĂNG KÝ TƯ VẤN WEBSITE MỚI
 
 👤 THÔNG TIN KHÁCH HÀNG:
@@ -139,26 +138,193 @@ export async function sendWebConsultationEmail(data: WebConsultationEmailData): 
 - Số điện thoại: ${data.customerPhone}
 ${data.customerEmail ? `- Email: ${data.customerEmail}` : ''}
 
-📦 THÔNG TIN GỚI DỊCH VỤ:
+📦 THÔNG TIN GÓI DỊCH VỤ:
 ${data.packageName ? `- Gói website: ${data.packageName}` : ''}
 ${data.packagePrice ? `- Giá ưu đãi: ${data.packagePrice.toLocaleString('vi-VN')}₫` : ''}
 - Thời gian: ${new Date(data.createdAt).toLocaleString('vi-VN')}
 
 ---
 Truy cập Admin Panel để xem chi tiết: ${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/admin/orders/software
-        `.trim();
+    `.trim();
+
+    await transporter.sendMail({
+        from: `Anbi Website System <${process.env.GMAIL_USER}>`,
+        to: adminEmail,
+        subject: `🔔 Đơn đăng ký tư vấn website mới - ${data.customerName}`,
+        text: textContent,
+        html: htmlContent,
+    });
+
+    console.log(`✅ Email notification sent to ${adminEmail} for new web consultation`);
+} catch (error) {
+    console.error('❌ Error sending web consultation email:', error);
+    // Không throw error để không làm gián đoạn flow chính
+}
+}
+
+// --- Order Email Types and Function ---
+
+interface OrderProduct {
+    name: string;
+    quantity: number;
+    price: number;
+}
+
+interface OrderEmailData {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    paymentMethod: string;
+    total: number;
+    discount?: number;
+    totalAfterDiscount: number;
+    products: OrderProduct[];
+    createdAt?: string;
+    orderId?: string;
+    note?: string;
+}
+
+/**
+ * Gửi email xác nhận đơn hàng cho khách hàng
+ */
+export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
+
+    // Send order info to Telegram contact form bot
+    try {
+        const { sendTelegramMessage } = await import('./telegram');
+        const shortOrderId = data.orderId ? `#${data.orderId.slice(-6).toUpperCase()}` : '';
+        let tgMessage = `<b>Đơn hàng mới từ website</b>\n`;
+        tgMessage += `Mã đơn hàng: <b>${shortOrderId}</b>\n`;
+        tgMessage += `Họ tên: <b>${data.fullName}</b>\n`;
+        tgMessage += `SĐT: <b>${data.phone}</b>\n`;
+        tgMessage += `Email: <b>${data.email}</b>\n`;
+        tgMessage += `Địa chỉ: <b>${data.address}</b>\n`;
+        tgMessage += `Thanh toán: <b>${data.paymentMethod}</b>\n`;
+        tgMessage += `Ngày đặt: <b>${data.createdAt ? new Date(data.createdAt).toLocaleString('vi-VN') : ''}</b>\n`;
+        if (data.note) {
+            tgMessage += `Ghi chú: <b>${data.note}</b>\n`;
+        }
+        tgMessage += `---\n`;
+        tgMessage += `<b>Sản phẩm:</b>\n`;
+        tgMessage += data.products.map(p => `- ${p.name} x${p.quantity} (${p.price.toLocaleString('vi-VN')}₫)`).join('\n');
+        tgMessage += `\nTạm tính: <b>${data.total.toLocaleString('vi-VN')}₫</b>`;
+        if (data.discount) tgMessage += `\nGiảm giá: <b>-${data.discount.toLocaleString('vi-VN')}₫</b>`;
+        tgMessage += `\nTổng thanh toán: <b>${data.totalAfterDiscount.toLocaleString('vi-VN')}₫</b>`;
+        await sendTelegramMessage(
+            tgMessage,
+            process.env.TELEGRAM_BOT_TOKEN_CONTACT_FORM,
+            process.env.TELEGRAM_CHAT_ID_CONTACT_FORM
+        );
+    } catch (err) {
+        console.error('❌ Error sending order info to Telegram:', err);
+    }
+
+    if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+        console.warn('Gmail SMTP not configured. Skipping order email.');
+        return;
+    }
+
+    try {
+        const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.GMAIL_USER,
+                pass: gmailPass,
+            },
+        });
+
+        // Format orderId as short code (e.g. #B3FB7C)
+        const shortOrderId = data.orderId ? `#${data.orderId.slice(-6).toUpperCase()}` : '';
+
+        const htmlContent = `
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xác nhận đơn hàng</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8fafc; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 32px 24px; text-align: center; }
+        .content { padding: 32px 24px; }
+        .section-title { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+        .info-row { margin-bottom: 8px; }
+        .info-label { color: #64748b; min-width: 120px; display: inline-block; }
+        .info-value { color: #1e293b; font-weight: 600; }
+        .product-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        .product-table th, .product-table td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+        .product-table th { background: #f1f5f9; }
+        .total { color: #dc2626; font-size: 18px; font-weight: 700; }
+        .footer { background: #f8fafc; color: #64748b; text-align: center; padding: 16px; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛒 Đặt hàng thành công!</h1>
+            <p>Cảm ơn bạn đã mua hàng tại Anbi!</p>
+        </div>
+        <div class="content">
+            <div class="section-title">Thông tin đơn hàng</div>
+            <div class="info-row"><span class="info-label">Mã đơn hàng:</span> <span class="info-value">${shortOrderId}</span></div>
+            <div class="info-row"><span class="info-label">Họ tên:</span> <span class="info-value">${data.fullName}</span></div>
+            <div class="info-row"><span class="info-label">Số điện thoại:</span> <span class="info-value">${data.phone}</span></div>
+            <div class="info-row"><span class="info-label">Địa chỉ:</span> <span class="info-value">${data.address}</span></div>
+            <div class="info-row"><span class="info-label">Phương thức thanh toán:</span> <span class="info-value">${data.paymentMethod}</span></div>
+            <div class="info-row"><span class="info-label">Ngày đặt:</span> <span class="info-value">${data.createdAt ? new Date(data.createdAt).toLocaleString('vi-VN') : ''}</span></div>
+            ${data.note ? `<div class="info-row"><span class="info-label">Ghi chú:</span> <span class="info-value">${data.note}</span></div>` : ''}
+            <div class="section-title" style="margin-top:24px;">Sản phẩm</div>
+            <table class="product-table">
+                <thead>
+                    <tr><th>Tên sản phẩm</th><th>Số lượng</th><th>Đơn giá</th></tr>
+                </thead>
+                <tbody>
+                    ${data.products.map(p => `<tr><td>${p.name}</td><td>${p.quantity}</td><td>${p.price.toLocaleString('vi-VN')}₫</td></tr>`).join('')}
+                </tbody>
+            </table>
+            <div class="info-row" style="margin-top:16px;"><span class="info-label">Tạm tính:</span> <span class="info-value">${data.total.toLocaleString('vi-VN')}₫</span></div>
+            ${data.discount ? `<div class="info-row"><span class="info-label">Giảm giá:</span> <span class="info-value">-${data.discount.toLocaleString('vi-VN')}₫</span></div>` : ''}
+            <div class="info-row total">Tổng thanh toán: ${data.totalAfterDiscount.toLocaleString('vi-VN')}₫</div>
+        </div>
+        <div class="footer">Đây là email tự động từ hệ thống Anbi. Nếu có thắc mắc, vui lòng liên hệ hỗ trợ.</div>
+    </div>
+</body>
+</html>
+        `;
+
+        const textContent = [
+            'ĐẶT HÀNG THÀNH CÔNG!',
+            `Mã đơn hàng: ${shortOrderId}`,
+            `Họ tên: ${data.fullName}`,
+            `Số điện thoại: ${data.phone}`,
+            `Địa chỉ: ${data.address}`,
+            `Phương thức thanh toán: ${data.paymentMethod}`,
+            `Ngày đặt: ${data.createdAt ? new Date(data.createdAt).toLocaleString('vi-VN') : ''}`,
+            data.note ? `Ghi chú: ${data.note}` : '',
+            '',
+            'Sản phẩm:',
+            ...data.products.map(p => `- ${p.name} x${p.quantity} (${p.price.toLocaleString('vi-VN')}₫)`),
+            '',
+            `Tạm tính: ${data.total.toLocaleString('vi-VN')}₫`,
+            data.discount ? `Giảm giá: -${data.discount.toLocaleString('vi-VN')}₫` : '',
+            `Tổng thanh toán: ${data.totalAfterDiscount.toLocaleString('vi-VN')}₫`,
+            '',
+            '---',
+            'Đây là email tự động từ hệ thống Anbi. Nếu có thắc mắc, vui lòng liên hệ hỗ trợ.'
+        ].filter(Boolean).join('\n');
 
         await transporter.sendMail({
-            from: `Anbi Website System <${process.env.GMAIL_USER}>`,
-            to: adminEmail,
-            subject: `🔔 Đơn đăng ký tư vấn website mới - ${data.customerName}`,
+            from: `Anbi Shop <${process.env.GMAIL_USER}>`,
+            to: data.email,
+            subject: `Xác nhận đơn hàng ${shortOrderId} tại Anbi`,
             text: textContent,
             html: htmlContent,
         });
-
-        console.log(`✅ Email notification sent to ${adminEmail} for new web consultation`);
+        console.log(`✅ Order email sent to ${data.email}`);
     } catch (error) {
-        console.error('❌ Error sending web consultation email:', error);
-        // Không throw error để không làm gián đoạn flow chính
+        console.error('❌ Error sending order email:', error);
     }
 }

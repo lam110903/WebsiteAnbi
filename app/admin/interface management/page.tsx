@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from 'react';
 import { LayoutDashboard, Image, Trash2, Plus, AlertTriangle, X, Images, Edit2, Link2, Award } from 'lucide-react';
 

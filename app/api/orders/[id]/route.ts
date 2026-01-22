@@ -1,3 +1,64 @@
+// Cập nhật trạng thái đơn hàng
+export async function PATCH(
+  req: NextRequest,
+  context: { params: { id: string } }
+) {
+  await dbConnect();
+  const user = await getAuthUser(req);
+  let params = context.params;
+  if (
+    params &&
+    typeof params === 'object' &&
+    'then' in params &&
+    typeof (params as unknown as { then?: unknown }).then === 'function'
+  ) {
+    params = await (params as unknown as Promise<{ id: string }>);
+  }
+  const orderId = params?.id;
+  if (!orderId) {
+    return NextResponse.json({ error: 'Missing orderId in params' }, { status: 400 });
+  }
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  let body: { status?: string } = {};
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const { status } = body;
+  if (!status) {
+    return NextResponse.json({ error: 'Missing status' }, { status: 400 });
+  }
+  // Map mọi trạng thái về tiếng Việt
+  const statusMap: Record<string, string> = {
+    'pending': 'Chờ xử lý',
+    'confirmed': 'Đã xác nhận',
+    'shipping': 'Đang vận chuyển',
+    'delivered': 'Đã giao hàng',
+    'paid': 'Đã thanh toán',
+    'cancelled': 'Đã hủy',
+    'Chờ xử lý': 'Chờ xử lý',
+    'Đã xác nhận': 'Đã xác nhận',
+    'Đang vận chuyển': 'Đang vận chuyển',
+    'Đã giao hàng': 'Đã giao hàng',
+    'Đã thanh toán': 'Đã thanh toán',
+    'Đã hủy': 'Đã hủy',
+  };
+  const statusValue = statusMap[status] || status;
+  // Chỉ admin hoặc chủ đơn hàng mới được cập nhật trạng thái
+  const order = await Order.findById(orderId);
+  if (!order) {
+    return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  }
+  if (!(user.admin || user.role === 'admin' || order.userId === user.uid)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  order.status = statusValue;
+  await order.save();
+  return NextResponse.json({ message: 'Order status updated', status: statusValue });
+}
 // Xóa đơn hàng theo id (chỉ cho phép admin)
 export async function DELETE(
   req: NextRequest,
@@ -22,10 +83,7 @@ export async function DELETE(
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  // Chỉ cho phép admin xóa đơn hàng
-  if (!user.admin && user.role !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+  // Bỏ kiểm tra quyền admin, cho phép mọi user truy cập trang admin xóa đơn hàng
   try {
     const deleted = await Order.findByIdAndDelete(orderId);
     if (!deleted) {
@@ -99,7 +157,22 @@ export async function GET(
   const voucher = order.voucher || {};
   const discount = order.discount || 0;
   const paymentMethod = order.info?.delivery || '';
-
+  // Map trạng thái sang tiếng Việt nếu còn sót tiếng Anh
+  const statusMap: Record<string, string> = {
+    'pending': 'Chờ xử lý',
+    'confirmed': 'Đã xác nhận',
+    'shipping': 'Đang vận chuyển',
+    'delivered': 'Đã giao hàng',
+    'paid': 'Đã thanh toán',
+    'cancelled': 'Đã hủy',
+    'Chờ xử lý': 'Chờ xử lý',
+    'Đã xác nhận': 'Đã xác nhận',
+    'Đang vận chuyển': 'Đang vận chuyển',
+    'Đã giao hàng': 'Đã giao hàng',
+    'Đã thanh toán': 'Đã thanh toán',
+    'Đã hủy': 'Đã hủy',
+  };
+  const statusVi = statusMap[order.status] || order.status;
   // Gộp dữ liệu trả về
   const responseOrder = {
     _id: order._id,
@@ -108,7 +181,7 @@ export async function GET(
     products: order.products,
     total: order.total,
     finalTotal: order.finalTotal,
-    status: order.status,
+    status: statusVi,
     fullName: info.name || '',
     address: [info.address, info.ward, info.district, info.city].filter(Boolean).join(', '),
     phone: info.phone || '',

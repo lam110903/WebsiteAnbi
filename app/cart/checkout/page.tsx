@@ -54,6 +54,63 @@ function CheckoutPage() {
         console.log('[Checkout] products to render:', products);
     }, [products]);
 
+    // ...existing code...
+
+    // ...existing code...
+
+    // --- Các biến phụ thuộc order ---
+    const fullName = order?.fullName || order?.info?.name || "";
+    const phone = order?.phone || order?.info?.phone || "";
+    const address = order?.address || [order?.info?.address, order?.info?.ward, order?.info?.district, order?.info?.city].filter(Boolean).join(", ");
+    const email = order?.email || "";
+    const paymentMethod = order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
+    const total = order?.total || 0;
+    let discount = 0;
+    if (order?.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
+        discount = order.voucher.discount;
+    } else if (typeof order?.discount === 'number' && order.discount > 0) {
+        discount = order.discount;
+    } else if (typeof order?.finalTotal === 'number' && order.finalTotal < total) {
+        discount = total - order.finalTotal;
+    }
+    let totalAfterDiscount = total - discount;
+    if (typeof order?.finalTotal === 'number' && order.finalTotal < total && discount > 0) {
+        totalAfterDiscount = order.finalTotal;
+    }
+
+    // Gửi email xác nhận đơn hàng khi trang checkout được load lần đầu (chỉ gửi 1 lần)
+    React.useEffect(() => {
+        if (!order || !email) return;
+        const sentKey = `order-email-sent-${order._id}`;
+        if (typeof window !== 'undefined' && !window.localStorage.getItem(sentKey)) {
+            let createdAt: string = new Date().toISOString();
+            // Use type guard to check if createdAt exists and is a string
+            if (order && typeof (order as { createdAt?: unknown }).createdAt === 'string') {
+                createdAt = ((order as unknown) as { createdAt: string }).createdAt;
+            }
+            fetch('/api/send-order-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    orderId: order._id,
+                    fullName,
+                    email,
+                    phone,
+                    address,
+                    paymentMethod,
+                    total,
+                    discount,
+                    totalAfterDiscount,
+                    products: products.map(p => ({ name: p.name, quantity: p.quantity, price: p.price })),
+                    createdAt,
+                    note: order.note || '',
+                })
+            }).then(() => {
+                window.localStorage.setItem(sentKey, '1');
+            });
+        }
+    }, [order, email, fullName, phone, address, paymentMethod, total, discount, totalAfterDiscount, products]);
+
     if (!orderId) {
         return (
             <div className="text-center p-8 text-red-600">
@@ -66,35 +123,22 @@ function CheckoutPage() {
     if (isLoading) return <div className="text-center p-8">Đang tải đơn hàng...</div>;
     if (error || !order) {
         return (
-            <div className="text-center p-8 text-red-600">
-                <div>Không tìm thấy đơn hàng!</div>
-                <div className="mt-2 text-xs text-gray-500">orderId: <span className="font-mono">{orderId}</span></div>
-                {error && <div className="mt-2 text-xs text-gray-500">Lỗi: {error.message}</div>}
+            <div className="max-w-md mx-auto my-10 p-8 text-center border border-red-100 rounded-2xl bg-red-50/30">
+                <div className="text-red-500 font-semibold text-lg">
+                    Không tìm thấy đơn hàng!
+                </div>
+                <div className="mt-6">
+                    <button
+                        onClick={() => window.location.href = "/"}
+                        className="px-5 py-2 bg-white border border-gray-200 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-50 hover:shadow-sm transition-all"
+                    >
+                        Trở về trang chủ
+                    </button>
+                </div>
             </div>
         );
     }
-    // Lấy thông tin khách hàng từ các trường ngoài cùng của order (API trả về)
-    // Lấy thông tin khách hàng từ các trường mới trả về từ API (ưu tiên trường mới, fallback info cũ)
-    const fullName = order.fullName || order.info?.name || "";
-    const phone = order.phone || order.info?.phone || "";
-    const address = order.address || [order.info?.address, order.info?.ward, order.info?.district, order.info?.city].filter(Boolean).join(", ");
-    const email = order.email || "";
-    const paymentMethod = order.paymentMethod || "Thanh toán khi nhận hàng (COD)";
-    const total = order.total || 0;
-    // Lấy đúng mức giảm giá: ưu tiên order.voucher.discount, nếu không có thì order.discount, nếu vẫn không có thì lấy chênh lệch total-finalTotal
-    let discount = 0;
-    if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
-        discount = order.voucher.discount;
-    } else if (typeof order.discount === 'number' && order.discount > 0) {
-        discount = order.discount;
-    } else if (typeof order.finalTotal === 'number' && order.finalTotal < total) {
-        discount = total - order.finalTotal;
-    }
-    // Nếu finalTotal không hợp lệ (bằng total hoặc không nhỏ hơn total khi có discount), tự tính lại
-    let totalAfterDiscount = total - discount;
-    if (typeof order.finalTotal === 'number' && order.finalTotal < total && discount > 0) {
-        totalAfterDiscount = order.finalTotal;
-    }
+
     return (
         <div className="max-w-3xl mx-auto p-4">
             <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
