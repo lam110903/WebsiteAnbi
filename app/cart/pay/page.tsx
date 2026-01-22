@@ -11,6 +11,9 @@ interface SelectedVoucher {
     id: string;
     code: string;
     title?: string;
+    discount?: number;
+    discountType?: string;
+    discountValue?: number;
 }
 interface CheckoutForm {
     name: string;
@@ -139,6 +142,7 @@ function PayPage() {
         if (!voucher || !voucher.code) {
             setDiscount(0);
             setVoucherError('');
+            setVoucher(null);
             return;
         }
         // Gọi API để kiểm tra và áp dụng đúng mức giảm giá
@@ -147,22 +151,32 @@ function PayPage() {
             .then(data => {
                 if (data.success && data.voucher) {
                     const v = data.voucher;
+                    let discountValue = 0;
                     if (v.discountType === 'percent') {
-                        setDiscount(Math.round(total * v.discountValue / 100));
+                        discountValue = Math.round(total * v.discountValue / 100);
                     } else if (v.discountType === 'amount') {
-                        setDiscount(v.discountValue);
-                    } else {
-                        setDiscount(0);
+                        discountValue = v.discountValue;
                     }
+                    setDiscount(discountValue);
+                    setVoucher({
+                        id: v._id || v.id || '',
+                        code: v.code,
+                        title: v.title || '',
+                        discount: discountValue,
+                        discountType: v.discountType,
+                        discountValue: v.discountValue
+                    });
                     setVoucherError('');
                 } else {
                     setDiscount(0);
                     setVoucherError('Voucher không hợp lệ');
+                    setVoucher(null);
                 }
             })
             .catch(() => {
                 setDiscount(0);
                 setVoucherError('Không thể kiểm tra voucher');
+                setVoucher(null);
             });
     };
 
@@ -221,8 +235,9 @@ function PayPage() {
                             )}
                         </div>
                         {voucherError && <div className="text-xs text-red-500 mt-1">{voucherError}</div>}
-                        {voucher && voucher.code && discount > 0 && (
+                        {voucher && voucher.code && (
                             <div className="text-green-600 text-sm mt-1">
+                                Mã voucher: <b>{voucher.code}</b><br />
                                 Mức giảm của voucher: <b>-{discount.toLocaleString('vi-VN')}đ</b>
                             </div>
                         )}

@@ -26,10 +26,19 @@ export interface Order {
   _id: string;
   products: Product[];
   total: number;
-  info: OrderInfo;
+  finalTotal?: number;
+  info?: OrderInfo;
   submittedProducts?: Product[];
   voucher?: Voucher;
   discount?: number;
+  // Các trường trả về từ API
+  fullName?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  paymentMethod?: string;
+  vouchers?: Array<{ code: string; description?: string; discount?: number }>;
+  note?: string;
 }
 
 export function useOrder(orderId: string, token?: string) {

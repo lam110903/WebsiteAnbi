@@ -29,6 +29,9 @@ interface Order {
     products: OrderProduct[];
     total: number;
     status: string;
+    voucher?: { code?: string; discount?: number };
+    discount?: number;
+    finalTotal?: number;
 }
 
 function OrdersPage() {
@@ -203,7 +206,28 @@ function OrdersPage() {
                                                             ? order.products.map((p: OrderProduct) => `${p.name} (x${p.quantity})`).join(', ')
                                                             : ''}
                                                     </td>
-                                                    <td className="py-4 px-4 text-right text-gray-800 font-medium">{formatCurrency(order.total)}</td>
+                                                    <td className="py-4 px-4 text-right text-gray-800 font-medium">
+                                                        {/* Nếu có voucher, hiển thị tổng tiền đã trừ giảm giá và số tiền giảm */}
+                                                        {(() => {
+                                                            let discount = 0;
+                                                            if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
+                                                                discount = order.voucher.discount;
+                                                            } else if (typeof order.discount === 'number' && order.discount > 0) {
+                                                                discount = order.discount;
+                                                            } else if (typeof order.finalTotal === 'number' && order.finalTotal < order.total) {
+                                                                discount = order.total - order.finalTotal;
+                                                            }
+                                                            const totalAfterDiscount = order.total - discount;
+                                                            if (discount > 0) {
+                                                                return <>
+                                                                    <span className="line-through text-gray-400 mr-1">{formatCurrency(order.total)}</span>
+                                                                    <span className="text-red-600 font-bold">{formatCurrency(totalAfterDiscount)}</span>
+                                                                    <div className="text-green-700 text-xs font-semibold">- {formatCurrency(discount)} (voucher)</div>
+                                                                </>;
+                                                            }
+                                                            return <span>{formatCurrency(order.total)}</span>;
+                                                        })()}
+                                                    </td>
                                                     <td className="py-4 px-4 text-center">
                                                         <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusConfig[order.status]?.color || ''}`}>
                                                             {statusConfig[order.status]?.label || order.status}

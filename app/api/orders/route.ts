@@ -4,12 +4,31 @@ import Order from '@/lib/models/order';
 import Cart, { ICartItem } from '@/lib/models/cart';
 import { getAuthUser } from '@/lib/firebaseAdmin';
 
-// Lấy danh sách đơn hàng của user
+// Lấy danh sách đơn hàng của user hoặc admin
 export async function GET(req: NextRequest) {
   await dbConnect();
   const user = await getAuthUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const orders = await Order.find({ userId: user.uid }).sort({ date: -1 });
+  // Nếu là admin, trả về tất cả đơn hàng, có thể lọc theo type
+  const isAdmin = user && (user.role === 'admin' || user.email === 'admin@gmail.com');
+  const url = new URL(req.url);
+  const type = url.searchParams.get('type');
+  const all = url.searchParams.get('all');
+  const query: Record<string, unknown> = {};
+  if (!isAdmin) {
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    query.userId = user.uid;
+  }
+  if (isAdmin && all === 'true') {
+    // Admin lấy tất cả đơn hàng, không lọc
+    const orders = await Order.find({}).sort({ date: -1 });
+    return NextResponse.json({ orders });
+  }
+  // Lọc đơn hàng phần cứng nếu có type=hardware
+  if (type === 'hardware') {
+    // Lọc đơn hàng có ít nhất 1 sản phẩm có category là 'hardware'
+    query['products'] = { $elemMatch: { category: 'hardware' } };
+  }
+  const orders = await Order.find(query).sort({ date: -1 });
   return NextResponse.json({ orders });
 }
 
@@ -24,34 +43,69 @@ export async function POST(req: NextRequest) {
     info?: Record<string, unknown> | null;
     voucher?: Record<string, unknown> | null;
     discount?: number;
+    finalTotal?: number;
   };
   console.log('[API][Orders][POST] Incoming body:', JSON.stringify(body));
-  const { products, total, info, voucher, discount } = body;
+  const { products, total, info, voucher, discount, finalTotal } = body;
 
   // Ưu tiên lấy products từ payload gửi lên, chỉ fallback sang giỏ hàng server nếu không có products
   const serverCart = await Cart.findOne({ userId: user.uid }).lean();
-  let finalProducts: ICartItem[] = [];
-  if (Array.isArray(products) && products.length > 0) {
-    finalProducts = (products as Partial<ICartItem>[]).map(p => ({
-      _id: p._id as string,
-      name: p.name || '',
-      image: p.image || '',
-      stock: typeof p.stock === 'number' ? p.stock : 0,
-      quantity: typeof p.quantity === 'number' ? p.quantity : 1,
-      price: typeof p.price === 'number' ? p.price : 0,
-      originalPrice: typeof p.originalPrice === 'number' ? p.originalPrice : undefined
+  interface ProductWithCategory extends ICartItem {
+    category?: string;
+  }
+  let finalProducts: ProductWithCategory[] = [];
+  const getProductCategories = async (ids: string[]): Promise<{ _id: string; category?: string }[]> => {
+    if (!ids.length) return [];
+    const Product = (await import('@/lib/models/product')).default;
+    // Loại bỏ undefined
+    const validIds = ids.filter((id): id is string => typeof id === 'string');
+    const dbProducts = await Product.find({ _id: { $in: validIds } }).lean();
+    return dbProducts.map((p: { _id: string | { toString(): string }; category?: string | { toString(): string } }) => ({
+      _id: typeof p._id === 'string' ? p._id : p._id.toString(),
+      category: typeof p.category === 'string' ? p.category : p.category?.toString()
     }));
+  };
+  if (Array.isArray(products) && products.length > 0) {
+    const productIds = products.map((p: Partial<ICartItem>) => p._id).filter((id: unknown): id is string => typeof id === 'string');
+    const categories = await getProductCategories(productIds);
+    finalProducts = (products as Partial<ICartItem>[]).map((p: Partial<ICartItem>) => {
+      const found = categories.find((c) => c._id === p._id);
+      return {
+        _id: p._id as string,
+        name: p.name || '',
+        image: p.image || '',
+        stock: typeof p.stock === 'number' ? p.stock : 0,
+        quantity: typeof p.quantity === 'number' ? p.quantity : 1,
+        price: typeof p.price === 'number' ? p.price : 0,
+        originalPrice: typeof p.originalPrice === 'number' ? p.originalPrice : undefined,
+        category: found?.category
+      };
+    });
   } else if (serverCart && Array.isArray(serverCart.items)) {
-    finalProducts = serverCart.items as ICartItem[];
+    const productIds = serverCart.items.map((p: ICartItem) => p._id).filter((id: unknown): id is string => typeof id === 'string');
+    const categories = await getProductCategories(productIds);
+    finalProducts = (serverCart.items as ICartItem[]).map((p: ICartItem) => {
+      const found = categories.find((c) => c._id === p._id);
+      return {
+        ...p,
+        category: found?.category
+      };
+    });
   }
 
-  const computedTotal = finalProducts.reduce((acc: number, p: ICartItem) => acc + (Number(p.price || 0) * Number(p.quantity || 0)), 0);
-  const finalTotal = (typeof total === 'number' && total === computedTotal) ? total : computedTotal;
+  const computedTotal = finalProducts.reduce((acc: number, p) => acc + (Number(p.price || 0) * Number(p.quantity || 0)), 0);
+  // Nếu client gửi finalTotal (tổng tiền đã giảm), ưu tiên dùng, nếu không thì tự tính
+  const paidTotal = typeof finalTotal === 'number' ? finalTotal : (typeof total === 'number' && total === computedTotal) ? total : computedTotal;
 
+  // Nếu có voucher và discount, lưu discount vào voucher.discount để client lấy đúng mức giảm
+  if (voucher && typeof discount === 'number') {
+    voucher.discount = discount;
+  }
   const order = new Order({
     userId: user.uid,
     products: finalProducts,
-    total: finalTotal,
+    total: computedTotal,
+    finalTotal: paidTotal,
     info,
     voucher,
     discount,

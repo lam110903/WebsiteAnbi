@@ -73,15 +73,30 @@ function CheckoutPage() {
             </div>
         );
     }
-    const info = order.info || {};
+    // Lấy thông tin khách hàng từ các trường ngoài cùng của order (API trả về)
+    // Lấy thông tin khách hàng từ các trường mới trả về từ API (ưu tiên trường mới, fallback info cũ)
+    const fullName = order.fullName || order.info?.name || "";
+    const phone = order.phone || order.info?.phone || "";
+    const address = order.address || [order.info?.address, order.info?.ward, order.info?.district, order.info?.city].filter(Boolean).join(", ");
+    const email = order.email || "";
+    const paymentMethod = order.paymentMethod || "Thanh toán khi nhận hàng (COD)";
     const total = order.total || 0;
-    // products variable is only declared with useMemo above
-    // Tính giảm giá nếu có (ưu tiên lấy từ order.discount nếu có, fallback voucher.discount)
-    const discount = typeof order.discount === 'number' ? order.discount : (order.voucher && typeof order.voucher.discount === 'number' ? order.voucher.discount : 0);
-    const totalAfterDiscount = total - discount;
+    // Lấy đúng mức giảm giá: ưu tiên order.voucher.discount, nếu không có thì order.discount, nếu vẫn không có thì lấy chênh lệch total-finalTotal
+    let discount = 0;
+    if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
+        discount = order.voucher.discount;
+    } else if (typeof order.discount === 'number' && order.discount > 0) {
+        discount = order.discount;
+    } else if (typeof order.finalTotal === 'number' && order.finalTotal < total) {
+        discount = total - order.finalTotal;
+    }
+    // Nếu finalTotal không hợp lệ (bằng total hoặc không nhỏ hơn total khi có discount), tự tính lại
+    let totalAfterDiscount = total - discount;
+    if (typeof order.finalTotal === 'number' && order.finalTotal < total && discount > 0) {
+        totalAfterDiscount = order.finalTotal;
+    }
     return (
         <div className="max-w-3xl mx-auto p-4">
-
             <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
                 <h2 className="text-2xl font-semibold mb-4 text-green-700 text-center flex flex-col items-center justify-center gap-2">
                     <span className="mb-2">Cảm ơn bạn đã đặt hàng!</span>
@@ -106,18 +121,21 @@ function CheckoutPage() {
                 <div className="mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <h3 className="font-bold mb-2 text-gray-800 text-lg">Thông tin khách hàng</h3>
-                        <div className="mb-1"><span className="font-medium">Họ và tên:</span> {info.name}</div>
-                        <div className="mb-1"><span className="font-medium">Số điện thoại:</span> {info.phone}</div>
-                        <div className="mb-1"><span className="font-medium">Địa chỉ nhận hàng:</span> {info.address || `${info.ward || ''}, ${info.district || ''}, ${info.city || ''}`}</div>
-                        <div className="mb-1"><span className="font-medium">Phương thức thanh toán:</span> Thanh toán khi nhận hàng (COD)</div>
+                        <div className="mb-1"><span className="font-medium">Họ và tên:</span> {fullName}</div>
+                        <div className="mb-1"><span className="font-medium">Số điện thoại:</span> {phone}</div>
+                        <div className="mb-1"><span className="font-medium">Địa chỉ nhận hàng:</span> {address}</div>
+                        <div className="mb-1"><span className="font-medium">Email:</span> {email}</div>
+                        <div className="mb-1"><span className="font-medium">Phương thức thanh toán:</span> {paymentMethod}</div>
+                        {order.note && (
+                            <div className="mb-1"><span className="font-medium">Ghi chú:</span> {order.note}</div>
+                        )}
+                        {/* Voucher nếu có */}
                         {order.voucher && order.voucher.code && (
                             <div className="mt-2 p-2 bg-yellow-50 border border-yellow-300 rounded text-yellow-800 font-semibold text-sm">
                                 <div><span className="font-medium">Mã voucher:</span> {order.voucher.code}</div>
-                                {discount > 0 && (
-                                    <div className="mt-1 text-green-700 font-semibold">
-                                        Mức giảm giá: {formatCurrency(discount)}
-                                    </div>
-                                )}
+                                <div className="mt-1 text-green-700 font-semibold">
+                                    Mức giảm giá: {formatCurrency(discount)}
+                                </div>
                             </div>
                         )}
                     </div>

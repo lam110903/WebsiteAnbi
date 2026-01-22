@@ -45,6 +45,7 @@ const OrderSchema: Schema = new Schema({
     }
   ],
   total: Number,
+  finalTotal: Number,
   info: {
     name: String,
     phone: String,
@@ -60,6 +61,7 @@ const OrderSchema: Schema = new Schema({
     id: String,
     code: String,
     title: String,
+    discount: Number,
   },
   discount: Number,
   status: { type: String, default: 'pending' }

@@ -22,6 +22,12 @@ interface OrderProduct {
     originalPrice?: number;
 }
 
+interface Voucher {
+    code: string;
+    discount: number;
+    description?: string;
+}
+
 interface Order {
     _id: string;
     userId: string;
@@ -29,6 +35,15 @@ interface Order {
     products: OrderProduct[];
     total: number;
     status: keyof typeof statusConfig;
+    fullName?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    paymentMethod?: string;
+    vouchers?: Voucher[];
+    voucher?: { code?: string; discount?: number };
+    discount?: number;
+    finalTotal?: number;
 }
 
 function OrderDetailPage() {
@@ -90,18 +105,55 @@ function OrderDetailPage() {
                 {/* Thông tin khách hàng */}
                 <div className="mb-4 bg-white rounded-xl shadow p-4">
                     <div className="font-semibold text-gray-700 mb-1">Thông tin khách hàng</div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-600 space-y-1">
                         <div><b>Mã khách hàng:</b> {order.userId}</div>
-                        {/* Có thể bổ sung thêm thông tin nếu API trả về */}
+                        {order.fullName && <div><b>Họ tên:</b> {order.fullName}</div>}
+                        {order.address && <div><b>Địa chỉ:</b> {order.address}</div>}
+                        {order.phone && <div><b>Số điện thoại:</b> {order.phone}</div>}
+                        {order.email && <div><b>Email:</b> {order.email}</div>}
                     </div>
                 </div>
                 {/* Thông tin thanh toán */}
                 <div className="mb-4 bg-white rounded-xl shadow p-4">
                     <div className="font-semibold text-gray-700 mb-1">Thông tin thanh toán</div>
-                    <div className="text-sm text-gray-600">
-                        <div><b>Tổng tiền:</b> {formatCurrency(order.total)}</div>
+                    <div className="text-sm text-gray-600 space-y-1">
+                        {order.paymentMethod && <div><b>Phương thức thanh toán:</b> {order.paymentMethod}</div>}
+                        {/* Hiển thị tổng tiền đã trừ giảm giá nếu có voucher */}
+                        {(() => {
+                            let discount = 0;
+                            if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
+                                discount = order.voucher.discount;
+                            } else if (typeof order.discount === 'number' && order.discount > 0) {
+                                discount = order.discount;
+                            } else if (typeof order.finalTotal === 'number' && order.finalTotal < order.total) {
+                                discount = order.total - order.finalTotal;
+                            }
+                            const totalAfterDiscount = order.total - discount;
+                            if (discount > 0) {
+                                return <>
+                                    <span className="line-through text-gray-400 mr-1">{formatCurrency(order.total)}</span>
+                                    <span className="text-red-600 font-bold">{formatCurrency(totalAfterDiscount)}</span>
+                                    <span className="text-green-700 text-xs font-semibold ml-2">- {formatCurrency(discount)} (voucher)</span>
+                                </>;
+                            }
+                            return <span>{formatCurrency(order.total)}</span>;
+                        })()}
                         <div><b>Trạng thái:</b> <span className={`font-bold ${statusConfig[order.status]?.color || ''}`}>{statusConfig[order.status]?.label || order.status}</span></div>
                         <div><b>Ngày đặt:</b> {new Date(order.date).toLocaleString('vi-VN')}</div>
+                        {order.vouchers && order.vouchers.length > 0 && (
+                            <div>
+                                <b>Voucher giảm giá:</b>
+                                <ul className="list-disc ml-6">
+                                    {order.vouchers.map((voucher, idx) => (
+                                        <li key={voucher.code || idx}>
+                                            <span className="font-semibold text-blue-700">{voucher.code}</span>
+                                            {voucher.description && <span> - {voucher.description}</span>}
+                                            {voucher.discount && <span> (Giảm {formatCurrency(voucher.discount)})</span>}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                     </div>
                 </div>
                 {/* Danh sách sản phẩm */}
