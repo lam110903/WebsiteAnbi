@@ -139,23 +139,66 @@ function VoucherManagement() {
         setIsModalOpen(true);
     };
 
-    // Demo: Hàm sử dụng voucher (giả lập, thực tế sẽ gọi API)
-    const handleUseVoucher = (voucherId: string, account: string) => {
-        setVouchers(prev => prev.map(v => {
-            if (v.id !== voucherId) return v;
-            const used = v.usedAccounts || [];
-            // Nếu đã đủ số lượng tài khoản thì không cho thêm nữa
-            if (typeof v.maxAccounts === 'number' && used.length >= v.maxAccounts) {
-                alert('Voucher này đã đạt giới hạn số tài khoản sử dụng!');
-                return v;
-            }
-            // Nếu tài khoản đã dùng thì không thêm lại
-            if (used.includes(account)) {
-                alert('Tài khoản này đã sử dụng voucher này!');
-                return v;
-            }
-            return { ...v, usedAccounts: [...used, account] };
-        }));
+    // Hàm sử dụng voucher: cập nhật usedAccounts lên backend và reload lại danh sách
+    const handleUseVoucher = async (voucherId: string, account: string) => {
+        const voucher = vouchers.find(v => v.id === voucherId);
+        if (!voucher) return;
+        const used = voucher.usedAccounts || [];
+        // Kiểm tra trạng thái hoạt động
+        if (!voucher.isActive) {
+            alert('Voucher này đã bị ngưng hoạt động!');
+            return;
+        }
+        // Kiểm tra thời hạn
+        const now = new Date();
+        const start = new Date(`${voucher.startDate}T${voucher.startTime}`);
+        const end = new Date(`${voucher.endDate}T${voucher.endTime}`);
+        if (now < start) {
+            alert('Voucher này chưa đến thời gian sử dụng!');
+            return;
+        }
+        if (now > end) {
+            alert('Voucher này đã hết hạn!');
+            return;
+        }
+        // Nếu đã đủ số lượng tài khoản thì không cho thêm nữa
+        if (typeof voucher.maxAccounts === 'number' && used.length >= voucher.maxAccounts) {
+            alert('Voucher này đã đạt giới hạn số tài khoản sử dụng!');
+            return;
+        }
+        // Nếu tài khoản đã dùng thì không thêm lại
+        if (used.includes(account)) {
+            alert('Tài khoản này đã sử dụng voucher này!');
+            return;
+        }
+        // Gọi API cập nhật usedAccounts
+        const res = await fetch('/api/vouchers', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: voucherId,
+                usedAccounts: [...used, account]
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            // Reload lại danh sách voucher từ backend để luôn đồng bộ
+            fetch('/api/vouchers')
+                .then(res => res.json())
+                .then(data => {
+                    if (Array.isArray(data)) setVouchers(data as Voucher[]);
+                    else if (Array.isArray(data.data)) setVouchers(data.data.map((v: unknown) => {
+                        if (typeof v === 'object' && v !== null && '_id' in v) {
+                            const { _id, ...rest } = v as { _id: string } & Record<string, unknown>;
+                            return { ...rest, id: _id } as Voucher;
+                        }
+                        return v as Voucher;
+                    }));
+                    else setVouchers([]);
+                });
+        } else {
+            alert('Cập nhật lượt dùng voucher thất bại: ' + (data.error || 'Lỗi không xác định'));
+        }
     };
 
     // Xử lý Lưu (Thêm/Sửa)
@@ -333,6 +376,7 @@ function VoucherManagement() {
                                     <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Mã Voucher</th>
                                     <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Mức giảm</th>
                                     <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Số tài khoản đã dùng</th>
+                                    <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Số lượt dùng</th>
                                     <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Thời hạn</th>
                                     <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Trạng thái</th>
                                     <th className="px-6 py-4 text-xs font-black uppercase text-slate-400 tracking-wider">Hoạt động</th>
@@ -372,6 +416,10 @@ function VoucherManagement() {
                                                         if (acc) handleUseVoucher(v.id, acc);
                                                     }}
                                                 >Dùng thử</button>
+                                            </td>
+                                            <td className="px-6 py-4 text-center font-bold text-indigo-700 whitespace-nowrap">
+                                                {/* Số lượt dùng = số phần tử trong usedAccounts */}
+                                                {Array.isArray(v.usedAccounts) ? v.usedAccounts.length : 0}
                                             </td>
                                             <td className="px-6 py-4 text-sm text-slate-500 whitespace-nowrap">
                                                 {v.startDate} <br /> <span className="text-xs opacity-60">đến {v.endDate}</span>
@@ -683,7 +731,7 @@ function VoucherManagement() {
                                                     <span className="text-sm font-bold text-slate-700">{viewingVoucher.maxAccounts ? `${viewingVoucher.maxAccounts} người` : 'Vô hạn'}</span>
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <p className="text-xs text-slate-400 font-medium uppercase">Tài khoản đã dùng:</p>
+                                                    <p className="text-xs text-slate-400 font-medium uppercase">Tài khoản đã dùng ({getUsedAccounts(viewingVoucher).length}):</p>
                                                     <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1">
                                                         {getUsedAccounts(viewingVoucher).length > 0 ? (
                                                             getUsedAccounts(viewingVoucher).map((acc, idx) => (
@@ -695,6 +743,7 @@ function VoucherManagement() {
                                                             <span className="text-xs italic text-slate-300">Chưa có ai sử dụng</span>
                                                         )}
                                                     </div>
+                                                    <div className="text-xs text-slate-400 mt-2">Số lượt dùng: <span className="font-bold text-indigo-700">{Array.isArray(viewingVoucher.usedAccounts) ? viewingVoucher.usedAccounts.length : 0}</span></div>
                                                 </div>
                                             </div>
                                         </div>

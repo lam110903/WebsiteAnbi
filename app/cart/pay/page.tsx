@@ -151,6 +151,36 @@ function PayPage() {
             .then(data => {
                 if (data.success && data.voucher) {
                     const v = data.voucher;
+                    // Kiểm tra trạng thái hoạt động
+                    if (v.isActive === false) {
+                        setDiscount(0);
+                        setVoucherError('Voucher này đã bị ngưng hoạt động!');
+                        setVoucher(null);
+                        return;
+                    }
+                    // Kiểm tra thời hạn
+                    const now = new Date();
+                    const start = new Date(`${v.startDate}T${v.startTime}`);
+                    const end = new Date(`${v.endDate}T${v.endTime}`);
+                    if (now < start) {
+                        setDiscount(0);
+                        setVoucherError('Voucher này chưa đến thời gian sử dụng!');
+                        setVoucher(null);
+                        return;
+                    }
+                    if (now > end) {
+                        setDiscount(0);
+                        setVoucherError('Voucher này đã hết hạn!');
+                        setVoucher(null);
+                        return;
+                    }
+                    // Kiểm tra giới hạn số tài khoản đã dùng
+                    if (typeof v.maxAccounts === 'number' && Array.isArray(v.usedAccounts) && v.usedAccounts.length >= v.maxAccounts) {
+                        setDiscount(0);
+                        setVoucherError('Voucher này đã đạt giới hạn số người dùng!');
+                        setVoucher(null);
+                        return;
+                    }
                     let discountValue = 0;
                     if (v.discountType === 'percent') {
                         discountValue = Math.round(total * v.discountValue / 100);

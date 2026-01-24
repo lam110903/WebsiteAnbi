@@ -14,6 +14,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import Voucher from '@/lib/models/voucher';
+import type { Document } from 'mongoose';
+
+interface VoucherDoc extends Document {
+  usedAccounts?: string[];
+  toObject: () => Record<string, unknown> & { usedAccounts?: string[] };
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,12 +48,20 @@ export async function GET(req: NextRequest) {
       // Tìm voucher theo mã code
       const voucher = await Voucher.findOne({ code });
       if (!voucher) return NextResponse.json({ success: false, error: 'Voucher not found' }, { status: 404 });
-      // Trả về thông tin cần thiết cho frontend
-      return NextResponse.json({ success: true, voucher });
+      // Thêm số lượt dùng và danh sách tài khoản đã dùng
+      const usedAccounts = Array.isArray(voucher.usedAccounts) ? voucher.usedAccounts : [];
+      const usedCount = usedAccounts.length;
+      return NextResponse.json({ success: true, voucher: { ...voucher.toObject(), usedCount, usedAccounts } });
     }
     // Nếu không có code, trả về toàn bộ danh sách
     const data = await Voucher.find({}).sort({ createdAt: -1 });
-    return NextResponse.json({ success: true, data });
+    // Thêm số lượt dùng và danh sách tài khoản đã dùng cho từng voucher
+    const dataWithUsage = data.map((v: VoucherDoc) => {
+      const usedAccounts = Array.isArray(v.usedAccounts) ? v.usedAccounts : [];
+      const usedCount = usedAccounts.length;
+      return { ...v.toObject(), usedCount, usedAccounts };
+    });
+    return NextResponse.json({ success: true, data: dataWithUsage });
   } catch (error) {
     return NextResponse.json({ success: false, error: (error instanceof Error ? error.message : 'Unknown error') }, { status: 500 });
   }

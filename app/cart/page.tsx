@@ -43,6 +43,19 @@ function Cart() {
                 });
                 const data = await res.json();
                 setCartItems(data.cart || []);
+                // Tích chọn sản phẩm vừa mua nếu có
+                if (typeof window !== 'undefined') {
+                    const selected = localStorage.getItem('selectedCartItems');
+                    if (selected) {
+                        try {
+                            const ids = JSON.parse(selected);
+                            if (Array.isArray(ids) && ids.length > 0) {
+                                setSelectedItems(ids);
+                            }
+                        } catch { }
+                        localStorage.removeItem('selectedCartItems');
+                    }
+                }
             } catch {
                 setCartItems([]);
             } finally {
@@ -59,19 +72,21 @@ function Cart() {
         if (!user) return;
         if (quantity < 1) return;
         if (itemLoading) return;
-        // Lấy item mới nhất từ cartItems
         const item = cartItems.find(i => i._id === id);
         if (!item) return;
         setItemLoading(id);
         try {
             const token = await user.getIdToken();
+            let action = undefined;
+            if (quantity > item.quantity) action = 'increment';
+            else if (quantity < item.quantity) action = 'decrement';
             const res = await fetch('/api/cart', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ product: { ...item, quantity } }),
+                body: JSON.stringify({ product: { ...item }, action }),
             });
             const data = await res.json();
             setCartItems(data.cart || []);

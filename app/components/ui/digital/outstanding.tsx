@@ -143,14 +143,14 @@ function Outstanding() {
         }
         try {
             const token = await (user as User).getIdToken();
-            // Luôn thêm 1 sản phẩm mỗi lần click
+            // Khi nhấn Thêm vào giỏ hàng, chỉ set số lượng đúng bằng 1 (không cộng dồn)
             const res = await fetch('/api/cart', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ product: { ...product, quantity: 1, originalPrice: product.originalPrice, price: product.sellingPrice } }),
+                body: JSON.stringify({ product: { ...product, quantity: 1, originalPrice: product.originalPrice, price: product.sellingPrice }, action: 'set-one' }),
             });
             const data = await res.json();
             if (res.ok) {

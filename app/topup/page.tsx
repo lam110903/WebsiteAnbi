@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import { CreditCard, QrCode, Smartphone, Wallet, Ticket } from 'lucide-react';
+import useFirebaseAuth from '../hooks/useFirebaseAuth';
 
 interface PaymentMethod {
     id: string;
@@ -14,6 +15,7 @@ interface PaymentMethod {
 }
 
 function TopUpPage() {
+    const { user } = useFirebaseAuth();
     const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
     const [amount, setAmount] = useState<string>('');
 
@@ -56,17 +58,30 @@ function TopUpPage() {
         setAmount(''); // Reset amount when changing method
     };
 
-    const handleTopUp = () => {
+    const handleTopUp = async () => {
         if (!amount || parseFloat(amount) <= 0) {
             alert('Vui lòng nhập số tiền hợp lệ!');
             return;
         }
-        // Xử lý logic nạp tiền ở đây
-        console.log('Nạp tiền:', {
-            method: selectedMethod,
-            amount: parseFloat(amount)
-        });
-        alert(`Đang xử lý nạp ${amount} VND qua ${selectedMethod}`);
+        if (!user) {
+            alert('Bạn cần đăng nhập để nạp Dcoin!');
+            return;
+        }
+        try {
+            const res = await fetch('/api/topup/payos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: parseInt(amount, 10), userId: user.uid }),
+            });
+            const data = await res.json();
+            if (data.payUrl) {
+                window.location.href = data.payUrl;
+            } else {
+                alert(data.error || 'Không tạo được link thanh toán!');
+            }
+        } catch (err) {
+            alert('Có lỗi khi tạo giao dịch!');
+        }
     };
 
     const formatCurrency = (value: string) => {

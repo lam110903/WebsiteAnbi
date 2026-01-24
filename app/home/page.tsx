@@ -16,6 +16,7 @@ import Blogs from "../components/ui/Blogs";
 import ChatBot from "../components/ui/chatbot/ChatBot";
 import CategorySection from "../components/ui/CategorySection";
 import LuckyWheelButton from "../components/layout/Lucky";
+import Outstanding from "../components/ui/digital/outstanding";
 import { useEffect } from "react"; // Thêm dòng này
 
 // Cấu hình hiệu ứng mặc định cho các section
@@ -51,6 +52,10 @@ export default function Home() {
                 <SectionWrapper>
                     <CategorySection />
                 </SectionWrapper>
+
+                {/* <SectionWrapper>
+                    <Outstanding />
+                </SectionWrapper> */}
 
                 <SectionWrapper>
                     <Slidebarhandle />

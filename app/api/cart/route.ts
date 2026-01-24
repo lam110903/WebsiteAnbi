@@ -18,13 +18,19 @@ export async function POST(req: NextRequest) {
   await dbConnect();
   const user = await getAuthUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const { product } = await req.json();
+  const { product, action } = await req.json();
   let cart = await Cart.findOne({ userId: user.uid });
   if (!cart) cart = new Cart({ userId: user.uid, items: [] });
   const idx = cart.items.findIndex((item: { _id: string }) => item._id === product._id);
   if (idx >= 0) {
-    // Nếu đã có sản phẩm này, cập nhật đúng số lượng mới (không cộng dồn)
-    cart.items[idx].quantity = product.quantity || 1;
+    if (action === 'increment') {
+      cart.items[idx].quantity = (cart.items[idx].quantity || 1) + 1;
+    } else if (action === 'decrement') {
+      cart.items[idx].quantity = Math.max((cart.items[idx].quantity || 1) - 1, 1);
+    } else {
+      // Mặc định: cộng dồn số lượng
+      cart.items[idx].quantity = (cart.items[idx].quantity || 1) + (product.quantity || 1);
+    }
   } else {
     cart.items.push({ ...product, quantity: product.quantity || 1 });
   }

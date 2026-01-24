@@ -40,13 +40,13 @@ const tabsData: ITab[] = [
     },
     {
         id: 2,
-        title: "Tool Phần Mềm",
+        title: "Phần Mềm AI",
         icon: <Settings size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
-        headline: "Tool Phần Mềm Hỗ Trợ Thiết Kế & Phát Triển Nhanh Chóng",
+        headline: "Đột Phá Hiệu Suất Với Hệ Sinh Thái Công Cụ Thông Minh",
         content: [
-            "Tool dò mật khẩu WiFi hiệu quả, an toàn, bảo mật.",
-            "Tool dịch phim ảnh và video phụ đề chính xác, đa ngôn ngữ.",
-            "Tool tạo mã QR nhanh chóng và tiện lợi cho chiến dịch marketing.",
+            "Thiết kế chatbot riêng cho website bán hàng tư vấn sản phẩm.",
+            "Tự động hóa quy trình vận hành (Automation) giúp tiết kiệm 70% thời gian",
+            "Hệ thống tạo mã QR động, cá nhân hóa cho từng chiến dịch Marketing.",
             "Các công cụ AI tự động hóa quy trình làm việc."
         ],
         ctaText: "Xem ngay các Tool",
