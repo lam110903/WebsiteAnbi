@@ -1,13 +1,88 @@
 'use client'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Header from '@/app/components/layout/Header'
 import Footer from '@/app/components/layout/Footer'
+import { useSession } from 'next-auth/react'
 
-function confirmPage() {
-    return <div>
-        <Header />
-        confirmPage
-        <Footer />
-    </div>
+
+function getOrderCodeFromUrl() {
+    if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search)
+        return params.get('orderCode') || ''
+    }
+    return ''
 }
-export default confirmPage
+
+
+function ConfirmPage() {
+    const [amount, setAmount] = useState(0)
+    const [coin, setCoin] = useState(0)
+    const [user, setUser] = useState<{ balance: number; points: number } | null>(null)
+    const [status, setStatus] = useState<string>('pending')
+    const { data: session } = useSession()
+    const userId = session?.user?.id
+    const [loading, setLoading] = useState(true)
+    useEffect(() => {
+        let timeout: NodeJS.Timeout | undefined
+        const orderCode = getOrderCodeFromUrl()
+        if (!orderCode) {
+            setLoading(false)
+            return
+        }
+        const fetchTopup = () => {
+            fetch(`/api/topup/get-amount?orderCode=${orderCode}`)
+                .then(res => res.json())
+                .then(data => {
+                    setAmount(data.amount || 0)
+                    setCoin(Math.floor((data.amount || 0) / 1000))
+                    setStatus(data.status || 'pending')
+                    setLoading(false)
+                    if (data.status !== 'success') {
+                        timeout = setTimeout(fetchTopup, 4000)
+                    }
+                })
+                .catch(() => setLoading(false))
+        }
+        fetchTopup()
+        return () => { if (timeout) clearTimeout(timeout) }
+    }, [])
+    useEffect(() => {
+        if (!userId) return
+        fetch(`/api/user/${userId}`)
+            .then(res => res.json())
+            .then(data => setUser(data))
+    }, [userId])
+
+    return (
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <Header />
+            <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
+                <div style={{ textAlign: 'center', padding: 32, borderRadius: 12, boxShadow: '0 2px 16px #0001', background: '#f6fff6', maxWidth: 420 }}>
+                    <svg width="64" height="64" fill="none" viewBox="0 0 24 24" style={{ marginBottom: 16 }}>
+                        <circle cx="12" cy="12" r="12" fill="#e6ffed" />
+                        <path d="M7 13l3 3 7-7" stroke="#52c41a" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                    <h1 style={{ color: '#52c41a', fontSize: 28, marginBottom: 8 }}>
+                        {status === 'success' ? 'Nạp tiền thành công!' : 'Đang xử lý nạp tiền...'}
+                    </h1>
+                    {loading ? (
+                        <p style={{ color: '#333', marginBottom: 16 }}>Đang kiểm tra số tiền nạp...</p>
+                    ) : status === 'success' ? (
+                        <p style={{ color: '#333', marginBottom: 16 }}>Bạn đã nạp thành công <b>{amount.toLocaleString()} VND</b>.<br />Số coin nhận được: <b>{coin}</b> coin</p>
+                    ) : (
+                        <p style={{ color: '#333', marginBottom: 16 }}>Giao dịch đang được xử lý, vui lòng chờ vài giây...</p>
+                    )}
+                    {user && (
+                        <div style={{ color: '#333', marginBottom: 16 }}>
+                            Số dư mới: <b>{user.balance.toLocaleString()} VND</b><br />
+                            Tổng coin hiện có: <b>{user.points}</b>
+                        </div>
+                    )}
+                    <a href="/user/account" style={{ color: '#0070f3', textDecoration: 'underline', fontWeight: 500 }}>Xem tài khoản</a>
+                </div>
+            </main>
+            <Footer />
+        </div>
+    )
+}
+export default ConfirmPage

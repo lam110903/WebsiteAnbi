@@ -10,6 +10,7 @@ function formatCurrency(amount: number) {
 function CheckoutPage() {
     const searchParams = useSearchParams();
     const [orderId, setOrderId] = React.useState<string>("");
+    const [bankMethod, setBankMethod] = React.useState<boolean>(false);
     const { user } = useFirebaseAuth();
     const [token, setToken] = React.useState<string>("");
 
@@ -17,6 +18,9 @@ function CheckoutPage() {
     React.useEffect(() => {
         const paramId = searchParams ? (searchParams.get('orderId') || "") : "";
         setOrderId(paramId);
+        // Kiểm tra nếu có method=bank trên URL
+        const method = searchParams ? searchParams.get('method') : null;
+        setBankMethod(method === 'bank');
     }, [searchParams]);
 
     React.useEffect(() => {
@@ -63,7 +67,8 @@ function CheckoutPage() {
     const phone = order?.phone || order?.info?.phone || "";
     const address = order?.address || [order?.info?.address, order?.info?.ward, order?.info?.district, order?.info?.city].filter(Boolean).join(", ");
     const email = order?.email || "";
-    const paymentMethod = order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
+    let paymentMethod = order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
+    if (bankMethod) paymentMethod = "Chuyển khoản qua ngân hàng";
     const total = order?.total || 0;
     let discount = 0;
     if (order?.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {

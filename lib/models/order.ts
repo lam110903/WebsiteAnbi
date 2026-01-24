@@ -22,6 +22,7 @@ export interface IOrder extends Document {
 }
 
 const OrderSchema: Schema = new Schema({
+    orderCode: { type: Number, required: true, unique: true },
   userId: { type: String, required: true },
   date: { type: Date, default: Date.now },
   products: [

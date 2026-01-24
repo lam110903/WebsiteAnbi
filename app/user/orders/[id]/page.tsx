@@ -46,6 +46,23 @@ interface Order {
     finalTotal?: number;
 }
 
+// Mapping for payment methods (case-insensitive, covers variants)
+const isBankTransfer = (method?: string) => {
+    if (!method) return false;
+    const val = method.toLowerCase();
+    return val === 'bank' || val === 'chuyen-khoan' || val === 'chuyenkhoan' || val === 'banktransfer' || val === 'bank_transfer';
+};
+
+const paymentMethodMap: Record<string, string> = {
+    bank: 'Chuyển khoản qua ngân hàng',
+    cod: 'Thanh toán khi nhận hàng',
+    home: 'Thanh toán tại nhà',
+    momo: 'Ví MoMo',
+    vnpay: 'VNPay',
+    zalopay: 'ZaloPay',
+    // Add more as needed
+};
+
 function OrderDetailPage() {
     const params = useParams() ?? {};
     const orderId = typeof params.id === 'string' ? params.id : Array.isArray(params.id) ? params.id[0] : '';
@@ -117,7 +134,9 @@ function OrderDetailPage() {
                 <div className="mb-4 bg-white rounded-xl shadow p-4">
                     <div className="font-semibold text-gray-700 mb-1">Thông tin thanh toán</div>
                     <div className="text-sm text-gray-600 space-y-1">
-                        {order.paymentMethod && <div><b>Phương thức thanh toán:</b> {order.paymentMethod}</div>}
+                        {order.paymentMethod && (
+                            <div><b>Phương thức thanh toán:</b> {isBankTransfer(order.paymentMethod) ? 'Chuyển khoản qua ngân hàng' : (paymentMethodMap[order.paymentMethod] || order.paymentMethod)}</div>
+                        )}
                         {/* Hiển thị tổng tiền đã trừ giảm giá nếu có voucher */}
                         {(() => {
                             let discount = 0;

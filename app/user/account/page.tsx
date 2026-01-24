@@ -5,34 +5,60 @@ import Footer from "../../components/layout/Footer";
 import { User } from 'lucide-react';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 import SidebarUser from "../../components/ui/Slidebar user";
-import Image from 'next/image';
 
 function AccountPage() {
-    const { user, loading } = useFirebaseAuth();
-    const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
 
+    const { user, loading } = useFirebaseAuth();
+    // State cho form cá nhân
+    const [personal, setPersonal] = useState({
+        displayName: '',
+        phoneNumber: '',
+        birthday: '',
+        gender: '',
+        address: '',
+    });
+    const [saving, setSaving] = useState(false);
+    const [message, setMessage] = useState<string | null>(null);
+
+    // Nếu cần lấy webUserMeta, hãy bật lại đoạn này và sử dụng biến
+    // const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
+
+    // Lấy thông tin cá nhân nếu đã có (có thể lấy từ API nếu cần)
     useEffect(() => {
-        if (!user) return;
-        (async () => {
-            try {
-                const res = await fetch('/api/admin/users/list');
-                if (!res.ok) return setWebUserMeta(null);
-                const data = await res.json();
-                const match = (data.users || []).find((u: { id: string }) => u.id === user.uid);
-                if (match) {
-                    setWebUserMeta({
-                        balance: typeof match.balance === 'number' ? match.balance : 0,
-                        totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
-                        group: match.group || 'Member',
-                        points: typeof match.points === 'number' ? match.points : 0,
+        if (user) {
+            // Lấy thông tin cá nhân từ API
+            (async () => {
+                try {
+                    const res = await fetch(`/api/user/get-profile?uid=${user.uid}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        setPersonal({
+                            displayName: data.displayName || user.displayName || '',
+                            phoneNumber: data.phoneNumber || user.phoneNumber || '',
+                            birthday: data.birthday || '',
+                            gender: data.gender || '',
+                            address: data.address || '',
+                        });
+                    } else {
+                        setPersonal({
+                            displayName: user.displayName || '',
+                            phoneNumber: user.phoneNumber || '',
+                            birthday: '',
+                            gender: '',
+                            address: '',
+                        });
+                    }
+                } catch {
+                    setPersonal({
+                        displayName: user.displayName || '',
+                        phoneNumber: user.phoneNumber || '',
+                        birthday: '',
+                        gender: '',
+                        address: '',
                     });
-                } else {
-                    setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
                 }
-            } catch (e) {
-                console.error('Failed to fetch web user meta', e);
-            }
-        })();
+            })();
+        }
     }, [user]);
 
     if (loading) {
@@ -70,6 +96,42 @@ function AccountPage() {
         );
     }
 
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        setPersonal(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSaving(true);
+        setMessage(null);
+        try {
+            const res = await fetch('/api/user/update-profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...personal, uid: user.uid }),
+            });
+            if (!res.ok) throw new Error('Lưu thất bại');
+            // Lấy lại thông tin mới nhất từ API để cập nhật giao diện
+            const getRes = await fetch(`/api/user/get-profile?uid=${user.uid}`);
+            if (getRes.ok) {
+                const data = await getRes.json();
+                setPersonal({
+                    displayName: data.displayName || '',
+                    phoneNumber: data.phoneNumber || '',
+                    birthday: data.birthday || '',
+                    gender: data.gender || '',
+                    address: data.address || '',
+                });
+            }
+            setMessage('Lưu thành công!');
+        } catch {
+            setMessage('Có lỗi xảy ra, vui lòng thử lại.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-100">
             <Header />
@@ -84,81 +146,10 @@ function AccountPage() {
                     {/* Main Content */}
                     <div className="flex-1">
                         {/* Tổng quan Section */}
-                        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-                            <h2 className="text-xl font-bold text-gray-900 mb-6">Tổng quan</h2>
-
-                            {/* User Info Grid */}
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Tên đăng nhập</p>
-                                    <p className="font-medium text-gray-900">{user.displayName || user.email?.split('@')[0] || 'Chưa cập nhật'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Email</p>
-                                    <p className="font-medium text-gray-900">{user.email}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Họ và tên</p>
-                                    <p className="font-medium text-gray-900">{user.displayName || 'Chưa cập nhật'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Nhóm khách hàng</p>
-                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.group : 'Member'}</p>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Số dư</p>
-                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Đã tích lũy</p>
-                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.totalRecharged.toLocaleString() + 'đ' : '0đ'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Điểm tích lũy</p>
-                                    <p className="font-medium text-gray-900">{webUserMeta ? webUserMeta.points : 0}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 mb-1">Ngày tham gia</p>
-                                    <p className="font-medium text-gray-900">
-                                        {user.metadata?.creationTime
-                                            ? new Date(user.metadata.creationTime).toLocaleString('vi-VN')
-                                            : 'Không xác định'
-                                        }
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Avatar Section */}
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 pt-6 border-t border-gray-200">
-                                <div className="relative">
-                                    {user.photoURL ? (
-                                        <Image
-                                            src={user.photoURL}
-                                            alt={user.displayName || 'User'}
-                                            width={100}
-                                            height={100}
-                                            className="w-24 h-24 rounded-full object-cover"
-                                        />
-                                    ) : (
-                                        <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center">
-                                            <User size={40} className="text-gray-400" />
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="flex flex-col gap-2">
-                                    <button className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition font-medium">
-                                        Sửa ảnh đại diện
-                                    </button>
-                                    <p className="text-sm text-gray-500">Vui lòng chọn ảnh nhỏ hơn 5MB</p>
-                                    <p className="text-sm text-gray-500">Chọn hình ảnh phù hợp, không phản cảm</p>
-                                </div>
-                            </div>
-                        </div>
+                        {/* ...existing code... */}
 
                         {/* Cá nhân Section */}
-                        <div className="bg-white rounded-lg shadow-md p-6">
+                        <form className="bg-white rounded-lg shadow-md p-6" onSubmit={handleSubmit}>
                             <h2 className="text-xl font-bold text-gray-900 mb-6">Cá nhân</h2>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -166,7 +157,9 @@ function AccountPage() {
                                     <label className="block text-sm text-gray-500 mb-2">Họ và tên</label>
                                     <input
                                         type="text"
-                                        defaultValue={user.displayName || ''}
+                                        name="displayName"
+                                        value={personal.displayName}
+                                        onChange={handleChange}
                                         placeholder="Nhập họ và tên"
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
@@ -175,7 +168,9 @@ function AccountPage() {
                                     <label className="block text-sm text-gray-500 mb-2">Số điện thoại</label>
                                     <input
                                         type="tel"
-                                        defaultValue={user.phoneNumber || ''}
+                                        name="phoneNumber"
+                                        value={personal.phoneNumber}
+                                        onChange={handleChange}
                                         placeholder="Nhập số điện thoại"
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
@@ -184,12 +179,20 @@ function AccountPage() {
                                     <label className="block text-sm text-gray-500 mb-2">Ngày sinh</label>
                                     <input
                                         type="date"
+                                        name="birthday"
+                                        value={personal.birthday}
+                                        onChange={handleChange}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-sm text-gray-500 mb-2">Giới tính</label>
-                                    <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <select
+                                        name="gender"
+                                        value={personal.gender}
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    >
                                         <option value="">Chọn giới tính</option>
                                         <option value="male">Nam</option>
                                         <option value="female">Nữ</option>
@@ -200,18 +203,28 @@ function AccountPage() {
                                     <label className="block text-sm text-gray-500 mb-2">Địa chỉ</label>
                                     <input
                                         type="text"
+                                        name="address"
+                                        value={personal.address}
+                                        onChange={handleChange}
                                         placeholder="Nhập địa chỉ"
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
                                 </div>
                             </div>
 
-                            <div className="mt-6 flex justify-end">
-                                <button className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium">
-                                    Lưu thay đổi
+                            <div className="mt-6 flex flex-col items-end gap-2">
+                                {message && (
+                                    <span className={message.includes('thành công') ? 'text-green-600' : 'text-red-600'}>{message}</span>
+                                )}
+                                <button
+                                    type="submit"
+                                    className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium disabled:opacity-60"
+                                    disabled={saving}
+                                >
+                                    {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
                                 </button>
                             </div>
-                        </div>
+                        </form>
                     </div>
                 </div>
             </div>

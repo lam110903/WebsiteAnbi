@@ -9,9 +9,11 @@ import useFirebaseAuth from "@/app/hooks/useFirebaseAuth";
 
 
 const statusConfig: { [key: string]: { label: string; color: string } } = {
-    completed: { label: 'Hoàn thành', color: 'bg-green-100 text-green-700' },
     pending: { label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-700' },
-    shipping: { label: 'Đang giao', color: 'bg-blue-100 text-blue-700' },
+    confirmed: { label: 'Đã xác nhận', color: 'bg-blue-100 text-blue-700' },
+    shipping: { label: 'Đang vận chuyển', color: 'bg-purple-100 text-purple-700' },
+    delivered: { label: 'Đã giao hàng', color: 'bg-indigo-100 text-indigo-700' },
+    paid: { label: 'Đã thanh toán', color: 'bg-green-100 text-green-700' },
     cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
 };
 
@@ -43,6 +45,7 @@ function OrdersPage() {
         maxPrice: '',
         fromDate: '',
         toDate: '',
+        status: '', // Thêm trạng thái
     });
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
@@ -52,20 +55,36 @@ function OrdersPage() {
     useEffect(() => {
         if (!user) return;
         setLoading(true);
-        user.getIdToken().then(token => {
-            fetch('/api/orders', {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            })
-                .then(res => res.json())
-                .then(data => {
-                    setOrders(data.orders || []);
-                    setLoading(false);
-                    // Log danh sách đơn hàng và userId để debug
-                    console.log('User:', user.uid);
-                    console.log('Orders:', data.orders);
+        user.getIdToken().then(async (token) => {
+            try {
+                const res = await fetch('/api/orders', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
                 });
+                if (!res.ok) {
+                    throw new Error('Không thể lấy danh sách đơn hàng.');
+                }
+                let data;
+                try {
+                    data = await res.json();
+                } catch {
+                    throw new Error('Lỗi khi đọc dữ liệu đơn hàng.');
+                }
+                setOrders(data.orders || []);
+                // Log danh sách đơn hàng và userId để debug
+                console.log('User:', user.uid);
+                console.log('Orders:', data.orders);
+            } catch (error) {
+                setOrders([]);
+                let message = 'Đã xảy ra lỗi khi lấy đơn hàng.';
+                if (typeof error === 'object' && error !== null && 'message' in error) {
+                    message = String((error as { message?: string }).message) || message;
+                }
+                alert(message);
+            } finally {
+                setLoading(false);
+            }
         });
     }, [user]);
 
@@ -76,6 +95,21 @@ function OrdersPage() {
         if (filters.maxPrice && order.total > Number(filters.maxPrice)) return false;
         if (filters.fromDate && new Date(order.date) < new Date(filters.fromDate)) return false;
         if (filters.toDate && new Date(order.date) > new Date(filters.toDate + ' 23:59:59')) return false;
+        if (filters.status) {
+            const filterKey = filters.status.trim().toLowerCase();
+            const orderStatusRaw = (order.status || '').toString().trim();
+
+            // Try to normalize the order status into a config key:
+            // 1) if orderStatusRaw matches any key in statusConfig (case-insensitive)
+            // 2) else if it matches any label in statusConfig (case-insensitive) -> use that key
+            // 3) else fall back to the raw lowercased status
+            const matchingKey = Object.keys(statusConfig).find(k => k.toLowerCase() === orderStatusRaw.toLowerCase());
+            const matchingLabelKey = Object.entries(statusConfig).find(([, v]) => v.label.trim().toLowerCase() === orderStatusRaw.toLowerCase())?.[0];
+
+            const normalizedKey = (matchingKey || matchingLabelKey || orderStatusRaw).toString().trim().toLowerCase();
+
+            if (normalizedKey !== filterKey) return false;
+        }
         return true;
     });
 
@@ -84,7 +118,7 @@ function OrdersPage() {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const paginatedOrders = filteredOrders.slice(startIndex, startIndex + itemsPerPage);
 
-    const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFilters({ ...filters, [e.target.name]: e.target.value });
         setCurrentPage(1);
     };
@@ -169,6 +203,17 @@ function OrdersPage() {
                                         />
                                     </div>
                                 </div>
+                                <select
+                                    name="status"
+                                    value={filters.status}
+                                    onChange={handleFilterChange}
+                                    className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"
+                                >
+                                    <option value="">Tất cả trạng thái</option>
+                                    {Object.entries(statusConfig).map(([key, val]) => (
+                                        <option key={key} value={key}>{val.label}</option>
+                                    ))}
+                                </select>
                                 <button
                                     onClick={handleFilter}
                                     className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition flex items-center gap-2 self-end"

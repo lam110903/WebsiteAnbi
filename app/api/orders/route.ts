@@ -29,7 +29,15 @@ export async function GET(req: NextRequest) {
     query['products'] = { $elemMatch: { category: 'hardware' } };
   }
   const orders = await Order.find(query).sort({ date: -1 });
-  return NextResponse.json({ orders });
+  // Chuẩn hóa trả về: luôn trả về paymentMethod nếu có, ưu tiên order.paymentMethod, fallback info.delivery
+  const mappedOrders = orders.map(order => {
+    const paymentMethod = order.paymentMethod || (order.info && order.info.delivery) || '';
+    return {
+      ...order.toObject(),
+      paymentMethod,
+    };
+  });
+  return NextResponse.json({ orders: mappedOrders });
 }
 
 // Tạo đơn hàng mới
@@ -44,9 +52,10 @@ export async function POST(req: NextRequest) {
     voucher?: Record<string, unknown> | null;
     discount?: number;
     finalTotal?: number;
+    paymentMethod?: string;
   };
   console.log('[API][Orders][POST] Incoming body:', JSON.stringify(body));
-  const { products, total, info, voucher, discount, finalTotal } = body;
+  const { products, total, info, voucher, discount, finalTotal, paymentMethod } = body;
 
   // Ưu tiên lấy products từ payload gửi lên, chỉ fallback sang giỏ hàng server nếu không có products
   const serverCart = await Cart.findOne({ userId: user.uid }).lean();
@@ -101,6 +110,10 @@ export async function POST(req: NextRequest) {
   if (voucher && typeof discount === 'number') {
     voucher.discount = discount;
   }
+  // Sinh orderCode là số nguyên dương duy nhất (timestamp + random)
+  let orderCode = Date.now();
+  // Đảm bảo không trùng lặp (tối thiểu 6 chữ số, tối đa 15 chữ số)
+  orderCode = Number(String(orderCode) + String(Math.floor(Math.random() * 1000)).padStart(3, '0'));
   const order = new Order({
     userId: user.uid,
     products: finalProducts,
@@ -109,7 +122,9 @@ export async function POST(req: NextRequest) {
     info,
     voucher,
     discount,
-    status: 'pending'
+    status: 'pending',
+    paymentMethod: paymentMethod || (info && typeof info === 'object' && 'delivery' in info ? (info as Record<string, unknown>).delivery : undefined),
+    orderCode
   });
   await order.save();
   console.log('[API][Orders][POST] Saved order _id:', order._id, 'products count:', (order.products || []).length);

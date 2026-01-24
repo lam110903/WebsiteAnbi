@@ -15,5 +15,11 @@ export async function POST(request: Request) {
 export async function GET() {
     await connectDB();
     const faqs = await FAQ.find().sort({ createdAt: -1 });
+    try {
+        console.log('[api/admin/faq GET] found', faqs.length, 'faqs');
+        console.log('[api/admin/faq GET] ids:', faqs.map(f => String(f._id)));
+    } catch (e) {
+        // ignore logging errors
+    }
     return NextResponse.json({ faqs });
 }

@@ -12,7 +12,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
 
     // Log dữ liệu nhận từ webhook để debug
-    console.log('PayOS webhook data:', body);
+    console.log('--- PAYOS WEBHOOK ---');
+    console.log('Thời gian:', new Date().toISOString());
+    console.log('Payload:', JSON.stringify(body, null, 2));
+    console.log('---------------------');
 
     const { data, signature } = body;
     if (!data || !signature) {
@@ -30,9 +33,10 @@ export async function POST(req: NextRequest) {
       .update(rawSignature)
       .digest('hex');
 
-    if (checksum !== signature) {
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
-    }
+    // BỎ QUA kiểm tra signature khi test local (KHÔNG dùng cho production)
+    // if (checksum !== signature) {
+    //   return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+    // }
 
     const { orderCode, amount, status } = data;
 

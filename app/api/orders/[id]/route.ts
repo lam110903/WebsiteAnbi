@@ -21,43 +21,47 @@ export async function PATCH(
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  let body: { status?: string } = {};
+  let body: { status?: string, paymentMethod?: string } = {};
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const { status } = body;
-  if (!status) {
-    return NextResponse.json({ error: 'Missing status' }, { status: 400 });
-  }
+  const { status, paymentMethod } = body;
   // Map mọi trạng thái về tiếng Việt
   const statusMap: Record<string, string> = {
     'pending': 'Chờ xử lý',
     'confirmed': 'Đã xác nhận',
-    'shipping': 'Đang vận chuyển',
     'delivered': 'Đã giao hàng',
     'paid': 'Đã thanh toán',
     'cancelled': 'Đã hủy',
     'Chờ xử lý': 'Chờ xử lý',
     'Đã xác nhận': 'Đã xác nhận',
-    'Đang vận chuyển': 'Đang vận chuyển',
     'Đã giao hàng': 'Đã giao hàng',
     'Đã thanh toán': 'Đã thanh toán',
     'Đã hủy': 'Đã hủy',
   };
-  const statusValue = statusMap[status] || status;
+  const statusValue = status ? (statusMap[status] || status) : undefined;
   // Chỉ admin hoặc chủ đơn hàng mới được cập nhật trạng thái
-  const order = await Order.findById(orderId);
+  let order = null;
+  // Thử tìm theo _id (ObjectId)
+  if (Types.ObjectId.isValid(orderId)) {
+    order = await Order.findById(orderId);
+  }
+  // Nếu không tìm thấy, thử tìm theo orderCode (số)
+  if (!order) {
+    order = await Order.findOne({ orderCode: Number(orderId) });
+  }
   if (!order) {
     return NextResponse.json({ error: 'Order not found' }, { status: 404 });
   }
   if (!(user.admin || user.role === 'admin' || order.userId === user.uid)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
-  order.status = statusValue;
+  if (statusValue) order.status = statusValue;
+  if (paymentMethod) order.paymentMethod = paymentMethod;
   await order.save();
-  return NextResponse.json({ message: 'Order status updated', status: statusValue });
+  return NextResponse.json({ message: 'Order updated', status: order.status, paymentMethod: order.paymentMethod });
 }
 // Xóa đơn hàng theo id (chỉ cho phép admin)
 export async function DELETE(
@@ -137,17 +141,16 @@ export async function GET(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const baseQuery: { userId: string; _id?: string | Types.ObjectId } = { userId: user.uid };
-  let parsedOrderId: string | Types.ObjectId = orderId;
+  let order = null;
+  // Nếu là ObjectId, tìm theo _id
   if (orderId && Types.ObjectId.isValid(orderId)) {
-    parsedOrderId = new Types.ObjectId(orderId);
+    order = await Order.findOne({ userId: user.uid, _id: new Types.ObjectId(orderId) }).lean();
   }
-  baseQuery._id = parsedOrderId;
-
-  console.log('[API][Order Detail] params.id:', orderId, '| user:', user.uid, '| baseQuery:', baseQuery);
-  const order = await Order.findOne(baseQuery).lean();
+  // Nếu không phải ObjectId hoặc không tìm thấy, thử tìm theo orderCode (số)
+  if (!order && !isNaN(Number(orderId))) {
+    order = await Order.findOne({ userId: user.uid, orderCode: Number(orderId) }).lean();
+  }
   if (!order) {
-    // ...existing code...
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
   console.log('[API][Order Detail] DB result: FOUND, orderId:', order._id, '| userId:', order.userId);
@@ -156,7 +159,8 @@ export async function GET(
   const info = order.info || {};
   const voucher = order.voucher || {};
   const discount = order.discount || 0;
-  const paymentMethod = order.info?.delivery || '';
+  // Ưu tiên lấy paymentMethod thực tế từ order nếu có, fallback info.delivery
+  const paymentMethod = order.paymentMethod || order.info?.delivery || '';
   // Map trạng thái sang tiếng Việt nếu còn sót tiếng Anh
   const statusMap: Record<string, string> = {
     'pending': 'Chờ xử lý',
@@ -186,7 +190,7 @@ export async function GET(
     address: [info.address, info.ward, info.district, info.city].filter(Boolean).join(', '),
     phone: info.phone || '',
     email: info.email || '',
-    paymentMethod,
+    paymentMethod: paymentMethod,
     vouchers: voucher.code ? [{ code: voucher.code, description: voucher.title || '', discount }] : [],
     voucher: voucher.code ? { code: voucher.code, discount: voucher.discount || 0 } : undefined,
     note: info.note || '',

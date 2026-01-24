@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       amount: Number(amount),
       description,
       returnUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/topup/confirm`,
-      cancelUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/topup`,
+      cancelUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/topup/cancel`,
     })
     return NextResponse.json({ payUrl: paymentLink.checkoutUrl })
   } catch (err) {

@@ -30,43 +30,31 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
 
-    // Đóng modal khi user đăng nhập thành công
+    // Đóng modal khi user đăng nhập thành công và fetch web user meta
     useEffect(() => {
-        if (user) {
-            setShowLoginModal(false);
-            // fetch web user meta when a firebase user is available
-            (async () => {
-                try {
-                    const res = await fetch('/api/admin/users/list');
-                    if (!res.ok) return setWebUserMeta(null);
-                    const data = await res.json();
-                    const match = (data.users || []).find((u: { id: string; balance?: number; totalRecharged?: number; group?: string; points?: number }) => u.id === user.uid);
-                    if (match) {
-                        setWebUserMeta({
-                            balance: typeof match.balance === 'number' ? match.balance : 0,
-                            totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
-                            group: match.group || 'Member',
-                            points: typeof match.points === 'number' ? match.points : 0,
-                        });
-                    } else {
-                        setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
-                    }
-                } catch (e) {
-                    console.error('Fetch webUserMeta failed', e);
+        if (!user) return;
+        setShowLoginModal(false);
+        (async () => {
+            try {
+                const res = await fetch('/api/admin/users/list');
+                if (!res.ok) return setWebUserMeta(null);
+                const data = await res.json();
+                const userMatch = (data.users || []).find((u: { id: string; balance?: number; totalRecharged?: number; group?: string; points?: number }) => u.id === user.uid);
+                if (userMatch) {
+                    setWebUserMeta({
+                        balance: typeof userMatch.balance === 'number' ? userMatch.balance : 0,
+                        totalRecharged: typeof userMatch.totalRecharged === 'number' ? userMatch.totalRecharged : 0,
+                        group: userMatch.group || 'Member',
+                        points: typeof userMatch.points === 'number' ? userMatch.points : 0,
+                    });
+                } else {
+                    setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
                 }
-            })();
-        }
+            } catch (err) {
+                console.error('Fetch webUserMeta failed', err);
+            }
+        })();
     }, [user]);
-
-    // Đóng modal khi nhấn Escape
-    useEffect(() => {
-        if (!showLoginModal) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setShowLoginModal(false);
-        };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [showLoginModal]);
 
     // Đóng dropdown khi click ra ngoài
     useEffect(() => {
@@ -176,12 +164,35 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                                 <Wallet size={16} />
                                                 <span className="text-sm">Số dư tài khoản</span>
                                             </div>
-                                            <div className="flex items-center gap-1">
-                                                <span className="text-sm font-bold text-blue-600">{webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}</span>
-                                                <button onClick={() => {
-                                                    setShowDropdown(false);
-                                                    router.push('../topup');
-                                                }} className="ml-1 w-5 h-5 flex items-center justify-center bg-blue-500 text-white rounded-full text-xs font-bold hover:bg-blue-600 transition">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-bold text-blue-600">
+                                                    {webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}
+                                                </span>
+                                                <button
+                                                    className="w-6 h-6 flex items-center justify-center bg-blue-500 text-white rounded-full text-xs font-bold hover:bg-blue-600 transition active:scale-95"
+                                                    onClick={() => {
+                                                        // Sau khi nạp thành công, reload lại thông tin user để cập nhật số dư
+                                                        (async () => {
+                                                            try {
+                                                                const res = await fetch('/api/admin/users/list');
+                                                                if (!res.ok) return;
+                                                                const data = await res.json();
+                                                                const match = (data.users || []).find((u: { id: string; balance?: number; totalRecharged?: number; group?: string; points?: number }) => u.id === user?.uid);
+                                                                if (match) {
+                                                                    setWebUserMeta({
+                                                                        balance: typeof match.balance === 'number' ? match.balance : 0,
+                                                                        totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
+                                                                        group: match.group || 'Member',
+                                                                        points: typeof match.points === 'number' ? match.points : 0,
+                                                                    });
+                                                                }
+                                                            } catch (e) {
+                                                                console.error('Reload balance failed', e);
+                                                            }
+                                                        })();
+                                                        router.push('../topup');
+                                                    }}
+                                                >
                                                     +
                                                 </button>
                                             </div>
@@ -315,8 +326,34 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                     <span className="text-sm">Số dư tài khoản</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-sm font-bold text-blue-600">{webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}</span>
-                                    <button className="w-6 h-6 flex items-center justify-center bg-blue-500 text-white rounded-full text-xs font-bold hover:bg-blue-600 transition active:scale-95">
+                                    <span className="text-sm font-bold text-blue-600">
+                                        {webUserMeta ? webUserMeta.balance.toLocaleString() + 'đ' : '0đ'}
+                                    </span>
+                                    <button
+                                        className="w-6 h-6 flex items-center justify-center bg-blue-500 text-white rounded-full text-xs font-bold hover:bg-blue-600 transition active:scale-95"
+                                        onClick={() => {
+                                            // Sau khi nạp thành công, reload lại thông tin user để cập nhật số dư
+                                            (async () => {
+                                                try {
+                                                    const res = await fetch('/api/admin/users/list');
+                                                    if (!res.ok) return;
+                                                    const data = await res.json();
+                                                    const userMatch = (data.users || []).find((u: { id: string; balance?: number; totalRecharged?: number; group?: string; points?: number }) => u.id === user?.uid);
+                                                    if (userMatch) {
+                                                        setWebUserMeta({
+                                                            balance: typeof userMatch.balance === 'number' ? userMatch.balance : 0,
+                                                            totalRecharged: typeof userMatch.totalRecharged === 'number' ? userMatch.totalRecharged : 0,
+                                                            group: userMatch.group || 'Member',
+                                                            points: typeof userMatch.points === 'number' ? userMatch.points : 0,
+                                                        });
+                                                    }
+                                                } catch (err) {
+                                                    console.error('Reload balance failed', err);
+                                                }
+                                            })();
+                                            router.push('../topup');
+                                        }}
+                                    >
                                         +
                                     </button>
                                 </div>

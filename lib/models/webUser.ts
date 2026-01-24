@@ -17,6 +17,7 @@ const WebUserSchema: Schema = new Schema({
   totalRecharged: { type: Number, default: 0 },
   group: { type: String, default: 'Member' },
   points: { type: Number, default: 0 },
+  photoURL: { type: String, default: '' },
 }, { timestamps: true });
 
 export default mongoose.models.WebUser || mongoose.model<IWebUser>('WebUser', WebUserSchema);

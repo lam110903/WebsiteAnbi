@@ -81,6 +81,10 @@ function PayPage() {
         });
         setCart([]);
     };
+
+    // PayOS payment state
+    const [payosLoading, setPayosLoading] = useState(false);
+    const [payosError, setPayosError] = useState('');
     const [showProductList, setShowProductList] = useState(false);
     const [showVoucherModal, setShowVoucherModal] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState<string>('');
@@ -95,7 +99,15 @@ function PayPage() {
                 const res = await fetch('/api/cart', {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                const data = await res.json();
+                let data = { cart: [] };
+                if (res.ok) {
+                    const text = await res.text();
+                    if (text) {
+                        try {
+                            data = JSON.parse(text);
+                        } catch { }
+                    }
+                }
                 if (Array.isArray(data.cart)) {
                     setCart(data.cart);
                 }
@@ -520,7 +532,8 @@ function PayPage() {
                                     info: form,
                                     voucher,
                                     discount,
-                                    products: cart
+                                    products: cart,
+                                    paymentMethod
                                 };
                                 console.log('[Pay] submitting order payload:', payload);
                                 const res = await fetch('/api/orders', {
@@ -545,7 +558,66 @@ function PayPage() {
                             }
                             return;
                         }
-                        // Các phương thức khác xử lý riêng nếu cần
+                        // PayOS QR Bank
+                        if (paymentMethod === 'bank') {
+                            setPayosLoading(true);
+                            setPayosError('');
+                            try {
+                                if (!user) {
+                                    setPayosError('Bạn cần đăng nhập để đặt hàng.');
+                                    setPayosLoading(false);
+                                    return;
+                                }
+                                // Tạo đơn hàng trên backend để lấy mã đơn hàng
+                                const token = await user.getIdToken();
+                                const payload = {
+                                    info: form,
+                                    voucher,
+                                    discount,
+                                    products: cart,
+                                    paymentMethod
+                                };
+                                const orderRes = await fetch('/api/orders', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Authorization': `Bearer ${token}`
+                                    },
+                                    body: JSON.stringify(payload)
+                                });
+                                const orderData = await orderRes.json();
+                                if (!orderRes.ok || !orderData.order || !orderData.order._id) {
+                                    setPayosError(orderData.error || 'Không thể tạo đơn hàng');
+                                    setPayosLoading(false);
+                                    return;
+                                }
+                                const orderCode = orderData.order.orderCode;
+                                // Gửi thông tin đơn hàng lên PayOS API route với orderCode dạng số
+                                const payosRes = await fetch('/api/payos', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        amount: finalTotal,
+                                        orderCode: orderCode,
+                                        description: `Thanh toán ${orderCode}`
+                                    })
+                                });
+                                const payosData = await payosRes.json();
+                                if (payosRes.ok && payosData.payUrl) {
+                                    // Xóa sạch cart ở client sau khi đặt hàng thành công
+                                    await clearCartOnServer();
+                                    // Chuyển hướng sang trang thanh toán PayOS
+                                    window.location.href = payosData.payUrl;
+                                } else {
+                                    setPayosError(payosData.error || 'Không thể tạo link thanh toán PayOS');
+                                }
+                            } catch (err) {
+                                setPayosError('Lỗi kết nối PayOS. Vui lòng thử lại.');
+                            } finally {
+                                setPayosLoading(false);
+                            }
+                            return;
+                        }
                     }}
                     className="bg-white rounded-xl shadow p-6 md:p-8 sticky top-4 z-30"
                     style={{ position: 'sticky', top: '1rem', zIndex: 30 }}
@@ -608,12 +680,15 @@ function PayPage() {
                                         <button
                                             type="submit"
                                             className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-bold py-3 px-6 rounded-2xl text-base transition-all duration-300 shadow-[0_4px_15px_rgba(220,38,38,0.3)] active:scale-95 flex items-center justify-center gap-2"
-                                            disabled={cart.length === 0}
+                                            disabled={cart.length === 0 || payosLoading}
                                         >
-                                            <span>Thanh toán</span>
+                                            <span>{payosLoading ? 'Đang tạo QR...' : 'Thanh toán'}</span>
                                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                                             </svg>
+                                            {payosError && (
+                                                <div className="text-red-500 text-sm mt-2 text-center">{payosError}</div>
+                                            )}
                                         </button>
                                     </div>
                                 </div>
