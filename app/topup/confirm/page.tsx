@@ -37,6 +37,11 @@ function ConfirmPage() {
                     setCoin(Math.floor((data.amount || 0) / 1000))
                     setStatus(data.status || 'pending')
                     setLoading(false)
+                    if (data.status === 'success' && userId) {
+                        fetch(`/api/user/${userId}`)
+                            .then(res => res.json())
+                            .then(data => setUser(data))
+                    }
                     if (data.status !== 'success') {
                         timeout = setTimeout(fetchTopup, 4000)
                     }
@@ -45,12 +50,6 @@ function ConfirmPage() {
         }
         fetchTopup()
         return () => { if (timeout) clearTimeout(timeout) }
-    }, [])
-    useEffect(() => {
-        if (!userId) return
-        fetch(`/api/user/${userId}`)
-            .then(res => res.json())
-            .then(data => setUser(data))
     }, [userId])
 
     return (

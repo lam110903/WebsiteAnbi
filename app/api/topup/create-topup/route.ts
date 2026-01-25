@@ -11,6 +11,8 @@ export async function POST(req: NextRequest) {
   }
   // Đảm bảo amount là số hợp lệ
   const validAmount = Number(amount) || 0
+  // Log thông tin tạo đơn nạp
+  console.log('API create-topup:', { orderCode, userId, amount: validAmount, status })
   const topup = await Topup.create({ orderCode, userId, amount: validAmount, status })
   let user = null
   if (status === 'success') {

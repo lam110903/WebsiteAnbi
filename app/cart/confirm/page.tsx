@@ -114,14 +114,35 @@ function ConfirmPage() {
     }, []);
 
     useEffect(() => {
-        const checkoutItems = localStorage.getItem('checkoutItems');
-        let items: CartItem[] = [];
-        try {
-            items = checkoutItems ? JSON.parse(checkoutItems) : [];
-        } catch { }
-        setCart(items);
-        setTotal(items.reduce((acc, item) => acc + item.price * item.quantity, 0));
-    }, []);
+        // Lấy danh sách id sản phẩm đã chọn từ query string
+        const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const selected = searchParams ? searchParams.get('selected') : null;
+        const selectedIds = selected ? selected.split(',') : [];
+        // Nếu không có selectedIds thì không fetch
+        if (!user || selectedIds.length === 0) {
+            setCart([]);
+            setTotal(0);
+            return;
+        }
+        // Fetch giỏ hàng từ API và lọc theo selectedIds
+        const fetchCart = async () => {
+            try {
+                const token = await user.getIdToken();
+                const res = await fetch('/api/cart', {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+                const allItems: CartItem[] = data.cart || [];
+                const filtered = allItems.filter(item => selectedIds.includes(item._id));
+                setCart(filtered);
+                setTotal(filtered.reduce((acc, item) => acc + item.price * item.quantity, 0));
+            } catch {
+                setCart([]);
+                setTotal(0);
+            }
+        };
+        fetchCart();
+    }, [user]); // Đảm bảo dependency luôn là mảng cố định
 
     const handleChange = async (
         e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -301,7 +322,9 @@ function ConfirmPage() {
                             !phoneError &&
                             !addressError
                         ) {
-                            window.location.href = '/cart/pay';
+                            // Lấy danh sách id sản phẩm đã chọn
+                            const selectedIds = cart.map(item => item._id).join(',');
+                            window.location.href = `/cart/pay?selected=${selectedIds}`;
                         }
                     }}
                 >

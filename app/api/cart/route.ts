@@ -1,3 +1,15 @@
+// PUT: Cập nhật toàn bộ giỏ hàng (danh sách sản phẩm đã chọn)
+export async function PUT(req: NextRequest) {
+  await dbConnect();
+  const user = await getAuthUser(req);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { items } = await req.json();
+  let cart = await Cart.findOne({ userId: user.uid });
+  if (!cart) cart = new Cart({ userId: user.uid, items: [] });
+  cart.items = Array.isArray(items) ? items : [];
+  await cart.save();
+  return NextResponse.json({ success: true, cart: cart.items });
+}
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Cart from '../../../lib/models/cart';

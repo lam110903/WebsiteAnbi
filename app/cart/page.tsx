@@ -169,12 +169,11 @@ function Cart() {
 
     // Đặt hàng nhanh các sản phẩm đã chọn (chuyển sang trang xác nhận với danh sách đã chọn)
     const handleQuickOrder = () => {
-        // Lấy thông tin sản phẩm đã chọn
-        const selectedProducts = cartItems.filter(i => selectedItems.includes(i._id));
-        // Lưu vào localStorage để trang xác nhận lấy ra
-        localStorage.setItem('checkoutItems', JSON.stringify(selectedProducts));
-        // Chuyển sang trang xác nhận
-        router.push('/cart/confirm');
+        // Truyền danh sách id sản phẩm đã chọn qua query string
+        if (selectedItems.length === 0) return;
+        const params = new URLSearchParams();
+        params.set('selected', selectedItems.join(','));
+        router.push(`/cart/confirm?${params.toString()}`);
     };
 
     return (

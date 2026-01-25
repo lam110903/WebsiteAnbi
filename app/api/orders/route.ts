@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
     voucher,
     discount,
     status: 'pending',
-    paymentMethod: paymentMethod || (info && typeof info === 'object' && 'delivery' in info ? (info as Record<string, unknown>).delivery : undefined),
+    paymentMethod: typeof paymentMethod === 'string' ? paymentMethod : '',
     orderCode
   });
   await order.save();

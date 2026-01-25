@@ -42,10 +42,12 @@ export async function POST(req: NextRequest) {
 
     const topup = await Topup.findOne({ orderCode });
     if (!topup) {
+      console.error('WEBHOOK: Không tìm thấy đơn nạp', { orderCode });
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
     if (topup.status === 'success') {
+      console.log('WEBHOOK: Đơn nạp đã xử lý thành công trước đó', { orderCode });
       return NextResponse.json({ message: 'Already processed' });
     }
 
@@ -53,6 +55,7 @@ export async function POST(req: NextRequest) {
       topup.status = 'success';
       topup.payosData = data;
       await topup.save();
+      console.log('WEBHOOK: Đã cập nhật trạng thái Topup thành công', { orderCode, status: 'success' });
 
       const user = await User.findOne({ uid: topup.userId });
       if (user) {
@@ -62,10 +65,14 @@ export async function POST(req: NextRequest) {
         user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
         user.points = (user.points || 0) + dcoin;
         await user.save();
+        console.log('WEBHOOK: Đã cộng tiền cho user', { uid: user.uid, balance: user.balance, points: user.points });
+      } else {
+        console.error('WEBHOOK: Không tìm thấy user để cộng tiền', { uid: topup.userId });
       }
     } else {
       topup.status = 'failed';
       await topup.save();
+      console.log('WEBHOOK: Đã cập nhật trạng thái Topup thất bại', { orderCode, status });
     }
 
     return NextResponse.json({ message: 'ok' });

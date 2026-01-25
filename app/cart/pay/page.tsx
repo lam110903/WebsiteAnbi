@@ -66,20 +66,34 @@ function PayPage() {
     const [discount, setDiscount] = useState(0);
     const [voucherError, setVoucherError] = useState('');
 
-    // Hàm xóa các sản phẩm đã đặt hàng khỏi giỏ hàng
-    // Xóa toàn bộ giỏ hàng server sau khi đặt hàng thành công
+    // Hàm xóa các sản phẩm đã đặt hàng khỏi giỏ hàng (chỉ xóa sản phẩm đã thanh toán, giữ lại sản phẩm khác)
     const clearCartOnServer = async () => {
-        if (!user) return;
+        if (!user || selectedIds.length === 0) return;
         const token = await user.getIdToken();
-        await fetch('/api/cart', {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ all: true })
-        });
-        setCart([]);
+        try {
+            // Gọi API để xóa từng sản phẩm đã chọn khỏi giỏ hàng
+            for (const id of selectedIds) {
+                await fetch('/api/cart', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ productId: id })
+                });
+            }
+        } catch (err) {
+            // Có thể log lỗi nếu cần
+        }
+        // Sau khi xóa, cập nhật lại cart chỉ giữ các sản phẩm chưa thanh toán
+        setCart(prev => prev.filter(item => !selectedIds.includes(item._id)));
+        // Nếu có lưu cart ở localStorage thì cũng cần cập nhật lại (nếu dùng)
+        // const savedCart = localStorage.getItem('cart');
+        // if (savedCart) {
+        //     const cartArr = JSON.parse(savedCart);
+        //     const newCart = cartArr.filter((item: CartItem) => !selectedIds.includes(item._id));
+        //     localStorage.setItem('cart', JSON.stringify(newCart));
+        // }
     };
 
     // PayOS payment state
@@ -90,33 +104,37 @@ function PayPage() {
     const [paymentMethod, setPaymentMethod] = useState<string>('');
     const [paymentError, setPaymentError] = useState<string>('');
 
-    // Luôn lấy cart mới nhất từ server khi vào trang thanh toán
+    // Lấy sản phẩm đã chọn từ query string (?selected=...) và fetch từ API
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
     useEffect(() => {
-        if (!user) return;
-        const fetchServerCart = async () => {
+        // Lấy danh sách id sản phẩm đã chọn từ query string
+        const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const selected = searchParams ? searchParams.get('selected') : null;
+        const ids = selected ? selected.split(',') : [];
+        setSelectedIds(ids);
+    }, []);
+
+    useEffect(() => {
+        if (!user || selectedIds.length === 0) {
+            setCart([]);
+            return;
+        }
+        const fetchCart = async () => {
             try {
                 const token = await user.getIdToken();
                 const res = await fetch('/api/cart', {
-                    headers: { Authorization: `Bearer ${token}` }
+                    headers: { Authorization: `Bearer ${token}` },
                 });
-                let data = { cart: [] };
-                if (res.ok) {
-                    const text = await res.text();
-                    if (text) {
-                        try {
-                            data = JSON.parse(text);
-                        } catch { }
-                    }
-                }
-                if (Array.isArray(data.cart)) {
-                    setCart(data.cart);
-                }
-            } catch (err) {
-                console.error('Lỗi khi lấy giỏ hàng từ server:', err);
+                const data = await res.json();
+                const allItems = data.cart || [];
+                const filtered = allItems.filter((item: CartItem) => selectedIds.includes(item._id));
+                setCart(filtered);
+            } catch {
+                setCart([]);
             }
         };
-        fetchServerCart();
-    }, [user]);
+        fetchCart();
+    }, [user, selectedIds]);
 
     // Tổng tiền hàng là tổng giá gốc
     const total = cart.reduce((acc, item) => acc + (item.originalPrice ? item.originalPrice * item.quantity : item.price * item.quantity), 0);
@@ -517,25 +535,27 @@ function PayPage() {
                         } else {
                             setPaymentError('');
                         }
+                        // Xác định paymentMethod chuẩn hóa để gửi lên API
+                        let paymentMethodToSend = paymentMethod;
+                        if (paymentMethod === 'cod') paymentMethodToSend = 'cod';
+                        else if (paymentMethod === 'bank') paymentMethodToSend = 'bank';
+                        else if (paymentMethod === 'momo') paymentMethodToSend = 'momo';
+                        // Có thể mở rộng thêm các loại khác nếu có
+
                         if (paymentMethod === 'cod') {
                             if (!user) {
                                 setPaymentError('Bạn cần đăng nhập để đặt hàng.');
                                 return;
                             }
-                            // Debug: log token và user
-                            console.log('user', user);
                             const token = await user.getIdToken();
-                            console.log('token', token);
                             try {
-                                // Gửi info (form) và products (cart) để backend lưu đúng sản phẩm đã đặt
                                 const payload = {
                                     info: form,
                                     voucher,
                                     discount,
                                     products: cart,
-                                    paymentMethod
+                                    paymentMethod: paymentMethodToSend
                                 };
-                                console.log('[Pay] submitting order payload:', payload);
                                 const res = await fetch('/api/orders', {
                                     method: 'POST',
                                     headers: {
@@ -546,9 +566,7 @@ function PayPage() {
                                 });
                                 const data = await res.json();
                                 if (data.success && data.order && data.order._id) {
-                                    // Xóa sạch cart ở client sau khi đặt hàng thành công
                                     await clearCartOnServer();
-                                    console.log('[Pay] redirecting to checkout with orderId:', data.order._id);
                                     window.location.href = `/cart/checkout?orderId=${data.order._id}`;
                                 } else {
                                     setPaymentError('Đặt hàng thất bại: ' + (data.error || 'Lỗi không xác định'));
@@ -568,14 +586,13 @@ function PayPage() {
                                     setPayosLoading(false);
                                     return;
                                 }
-                                // Tạo đơn hàng trên backend để lấy mã đơn hàng
                                 const token = await user.getIdToken();
                                 const payload = {
                                     info: form,
                                     voucher,
                                     discount,
                                     products: cart,
-                                    paymentMethod
+                                    paymentMethod: paymentMethodToSend
                                 };
                                 const orderRes = await fetch('/api/orders', {
                                     method: 'POST',
@@ -592,7 +609,6 @@ function PayPage() {
                                     return;
                                 }
                                 const orderCode = orderData.order.orderCode;
-                                // Gửi thông tin đơn hàng lên PayOS API route với orderCode dạng số
                                 const payosRes = await fetch('/api/payos', {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
@@ -604,9 +620,7 @@ function PayPage() {
                                 });
                                 const payosData = await payosRes.json();
                                 if (payosRes.ok && payosData.payUrl) {
-                                    // Xóa sạch cart ở client sau khi đặt hàng thành công
                                     await clearCartOnServer();
-                                    // Chuyển hướng sang trang thanh toán PayOS
                                     window.location.href = payosData.payUrl;
                                 } else {
                                     setPayosError(payosData.error || 'Không thể tạo link thanh toán PayOS');

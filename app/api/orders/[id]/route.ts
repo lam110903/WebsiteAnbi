@@ -159,8 +159,6 @@ export async function GET(
   const info = order.info || {};
   const voucher = order.voucher || {};
   const discount = order.discount || 0;
-  // Ưu tiên lấy paymentMethod thực tế từ order nếu có, fallback info.delivery
-  const paymentMethod = order.paymentMethod || order.info?.delivery || '';
   // Map trạng thái sang tiếng Việt nếu còn sót tiếng Anh
   const statusMap: Record<string, string> = {
     'pending': 'Chờ xử lý',
@@ -177,6 +175,22 @@ export async function GET(
     'Đã hủy': 'Đã hủy',
   };
   const statusVi = statusMap[order.status] || order.status;
+  // Ưu tiên lấy paymentMethod thực tế từ order nếu có, fallback info.delivery
+  let paymentMethod = order.paymentMethod || order.info?.delivery || '';
+  // Chuẩn hóa paymentMethod cho chuyển khoản
+  const isBankTransfer = (m?: string) => {
+    if (!m) return false;
+    const val = m.toLowerCase();
+    return val === 'bank' || val === 'chuyen-khoan' || val === 'chuyenkhoan' || val === 'banktransfer' || val === 'bank_transfer';
+  };
+  const paidStatus = ['Đã thanh toán', 'Đã xác nhận', 'Đã giao hàng', 'Hoàn thành'];
+  if (isBankTransfer(paymentMethod)) {
+    if (paidStatus.includes(statusVi)) {
+      paymentMethod = 'bank_paid';
+    } else {
+      paymentMethod = 'bank_pending';
+    }
+  }
   // Gộp dữ liệu trả về
   const responseOrder = {
     _id: order._id,

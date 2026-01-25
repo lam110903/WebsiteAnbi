@@ -24,10 +24,10 @@ function TopUpPage() {
         { value: 200000, label: '+200K' },
         { value: 300000, label: '+300K', featured: true },
         { value: 500000, label: '+500K' },
-        { value: 1000000, label: '+1,000K' },
-        { value: 2000000, label: '+2,000K' },
-        { value: 3000000, label: '+3,000K' },
-        { value: 5000000, label: '+5,000K' },
+        { value: 1000000, label: '+1,000,000K' },
+        { value: 2000000, label: '+2,000,000K' },
+        { value: 3000000, label: '+3,000,000K' },
+        { value: 5000000, label: '+5,000,000K' },
     ];
 
     const paymentMethods: PaymentMethod[] = [
@@ -68,10 +68,12 @@ function TopUpPage() {
             return;
         }
         try {
+            // Tạo orderCode duy nhất ở client
+            const orderCode = Date.now();
             const res = await fetch('/api/topup/payos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: parseInt(amount, 10), userId: user.uid }),
+                body: JSON.stringify({ amount: parseInt(amount, 10), userId: user.uid, orderCode }),
             });
             const data = await res.json();
             if (data.payUrl) {
