@@ -10,12 +10,16 @@ import { motion } from "framer-motion";
 // Dữ liệu các giải pháp công nghệ
 const solutions = [
     { title: "Thiết kế Website", desc: "Giao diện độc bản, tối ưu UI/UX và chuẩn SEO giúp tăng tỷ lệ chuyển đổi thương hiệu.", icon: "🌐" },
+    { title: "Triển khai Chatbot AI", desc: "Tích hợp chatbot thông minh, tự động hóa chăm sóc khách hàng và tăng trải nghiệm tương tác.", icon: "🤖" },
+    { title: "Dịch vụ Mạng Xã Hội", desc: "Xây dựng, quản lý và phát triển thương hiệu trên các nền tảng mạng xã hội phổ biến.", icon: "📱" },
+    { title: "Marketing Đa Kênh", desc: "Giải pháp marketing tổng thể: quảng cáo, SEO, email, social media giúp tăng trưởng doanh số.", icon: "📣" },
     { title: "Hệ thống ERP", desc: "Giải pháp quản trị nguồn lực tổng thể, tích hợp mọi quy trình từ tài chính đến vận hành.", icon: "🚀" },
     { title: "Phần mềm CRM", desc: "Quản lý quan hệ khách hàng chuyên sâu, tối ưu hóa phễu bán hàng và chăm sóc tự động.", icon: "👥" },
     { title: "Giải pháp HRM", desc: "Số hóa quản trị nhân sự: Từ tuyển dụng, đào tạo đến tính lương và đánh giá KPI.", icon: "👔" },
     { title: "Hệ thống DMS", desc: "Quản lý hệ thống phân phối, giám sát lộ trình sales và kiểm soát tồn kho thực tế.", icon: "📦" },
     { title: "Nền tảng LMS", desc: "Hệ thống quản lý đào tạo trực tuyến, chuẩn hóa tri thức nội bộ cho doanh nghiệp.", icon: "🎓" },
     { title: "Quản lý PMS", desc: "Phần mềm quản lý dự án giúp theo dõi tiến độ, nguồn lực và hiệu suất làm việc nhóm.", icon: "📊" },
+    { title: "Linh kiện & Thiết bị", desc: "Cung cấp linh kiện, thiết bị phần cứng chất lượng cao phục vụ sản xuất và vận hành.", icon: "🛠️" },
     { title: "Phần cứng & IoT", desc: "Cung cấp hạ tầng thiết bị thông minh, kết nối vạn vật giúp tối ưu hóa sản xuất.", icon: "🔌" },
 ];
 
@@ -148,7 +152,7 @@ function About() {
                             className="text-center mb-16"
                         >
                             <h2 className="text-4xl md:text-5xl font-black text-gray-900 mb-4">
-                                Giải Pháp <span className="text-red-500 text-outline">Toàn Diện</span>
+                                Giải Pháp <span className="text-orange-500 text-outline">Toàn Diện</span>
                             </h2>
                             <p className="text-gray-500 max-w-3xl mx-auto text-lg font-light leading-relaxed">
                                 Chúng tôi đồng hành cùng doanh nghiệp trong mọi khía cạnh của cuộc cách mạng số, từ hạ tầng phần cứng đến các hệ thống quản trị chuyên sâu.
@@ -169,7 +173,7 @@ function About() {
                                     whileHover={{ y: -12, backgroundColor: "#fff" }}
                                     className="p-8 bg-white/50 backdrop-blur-sm rounded-[2rem] border border-gray-100 hover:shadow-2xl transition-all duration-300 group"
                                 >
-                                    <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:bg-red-500 group-hover:text-white transition-colors duration-300">
+                                    <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:bg-orange-500 group-hover:text-white transition-colors duration-300">
                                         {item.icon}
                                     </div>
                                     <h4 className="text-xl font-bold text-gray-900 mb-3 uppercase tracking-tight">
@@ -198,7 +202,7 @@ function About() {
                                     className="text-3xl md:text-4xl font-bold text-white mb-6 leading-tight"
                                 >
                                     SỨ MỆNH NÂNG TẦM <br />
-                                    <span className="text-red-500 uppercase">Doanh nghiệp Việt</span>
+                                    <span className="text-orange-500 uppercase">Doanh nghiệp Việt</span>
                                 </motion.h3>
                                 <motion.p
                                     className="text-gray-400 text-lg leading-relaxed font-light"

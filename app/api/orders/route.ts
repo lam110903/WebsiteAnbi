@@ -7,29 +7,20 @@ import { getAuthUser } from '@/lib/firebaseAdmin';
 // Lấy danh sách đơn hàng của user hoặc admin
 export async function GET(req: NextRequest) {
   await dbConnect();
-  const user = await getAuthUser(req);
-  // Nếu là admin, trả về tất cả đơn hàng, có thể lọc theo type
-  const isAdmin = user && (user.role === 'admin' || user.email === 'admin@gmail.com');
   const url = new URL(req.url);
   const type = url.searchParams.get('type');
   const all = url.searchParams.get('all');
   const query: Record<string, unknown> = {};
-  if (!isAdmin) {
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    query.userId = user.uid;
-  }
-  if (isAdmin && all === 'true') {
-    // Admin lấy tất cả đơn hàng, không lọc
+  // Nếu có all=true, public lấy tất cả đơn hàng
+  if (all === 'true') {
     const orders = await Order.find({}).sort({ date: -1 });
     return NextResponse.json({ orders });
   }
   // Lọc đơn hàng phần cứng nếu có type=hardware
   if (type === 'hardware') {
-    // Lọc đơn hàng có ít nhất 1 sản phẩm có category là 'hardware'
     query['products'] = { $elemMatch: { category: 'hardware' } };
   }
   const orders = await Order.find(query).sort({ date: -1 });
-  // Chuẩn hóa trả về: luôn trả về paymentMethod nếu có, ưu tiên order.paymentMethod, fallback info.delivery
   const mappedOrders = orders.map(order => {
     const paymentMethod = order.paymentMethod || (order.info && order.info.delivery) || '';
     return {

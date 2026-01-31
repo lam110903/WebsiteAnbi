@@ -31,6 +31,11 @@ const ProductGrid: React.FC<ProductGridProps> = ({
     addToCart,
     openProductDetail
 }) => {
+    // Thanh tìm kiếm sản phẩm
+    const [searchTerm, setSearchTerm] = React.useState('');
+    const filteredProducts = products.filter(p =>
+        p.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
     const [addingToCart, setAddingToCart] = React.useState<string | null>(null);
     const [cartToast, setCartToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -155,7 +160,23 @@ const ProductGrid: React.FC<ProductGridProps> = ({
     };
 
     return (
-        <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
+        <section className="max-w-screen-2xl mx-auto px-2 sm:px-4 md:px-6 lg:px-10 py-6 sm:py-8 md:py-10">
+            {/* Thanh tìm kiếm hiện đại */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
+                <div className="relative w-full sm:w-96 max-w-full">
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        placeholder="Tìm sản phẩm..."
+                        className="w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl border border-gray-200 shadow focus:outline-none focus:ring-2 focus:ring-orange-400 text-base transition-all bg-white"
+                        style={{ boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
+                    />
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-orange-500">
+                        <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-search"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                    </span>
+                </div>
+            </div>
             {/* Toast notification for favorite */}
             {favoriteToast && (
                 <div
@@ -168,10 +189,10 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             )}
             <div className="mb-8">
                 <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
-                    {categoryName ? `Danh mục: ${categoryName}` : 'Tất cả sản phẩm linh kiện'}
+                    {categoryName ? `Danh mục: ${categoryName}` : 'Sản phẩm linh kiện'}
                 </h2>
                 <p className="text-gray-500 font-medium">
-                    Tổng {products.length} sản phẩm
+                    Tổng {filteredProducts.length} sản phẩm
                 </p>
             </div>
 
@@ -179,20 +200,22 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                 <div className="flex items-center justify-center py-16">
                     <Loader className="w-10 h-10 text-orange-500 animate-spin" />
                 </div>
-            ) : products.length === 0 ? (
+            ) : filteredProducts.length === 0 ? (
                 <div className="text-center py-16 text-gray-500">
-                    <p className="text-lg">Không có sản phẩm</p>
+                    <p className="text-lg">Không có sản phẩm phù hợp</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                    {products.map((product) => (
+                <div
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+                >
+                    {filteredProducts.map((product) => (
                         <div
                             key={product._id}
-                            className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col cursor-pointer"
+                            className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col cursor-pointer min-h-[340px] sm:min-h-[360px] md:min-h-[380px]"
                         >
                             {/* Hình ảnh */}
                             <div
-                                className="relative overflow-hidden bg-gray-100 h-48"
+                                className="relative overflow-hidden bg-gray-100 h-36 sm:h-44 md:h-48"
                                 onClick={() => openProductDetail(product)}
                             >
                                 <Image
@@ -215,7 +238,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                             </div>
 
                             {/* Nội dung */}
-                            <div className="p-4 flex flex-col flex-1">
+                            <div className="p-3 sm:p-4 flex flex-col flex-1">
                                 <div className="flex items-start justify-between gap-2">
                                     <h3
                                         onClick={() => openProductDetail(product)}

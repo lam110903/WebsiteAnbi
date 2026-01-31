@@ -147,7 +147,16 @@ function SideWebsite() {
     React.useEffect(() => {
         setLoading(true);
         fetch('/api/web-products/discount')
-            .then(res => res.json())
+            .then(async (res) => {
+                if (!res.ok) throw new Error('Network response was not ok');
+                const text = await res.text();
+                if (!text) return [];
+                try {
+                    return JSON.parse(text);
+                } catch {
+                    return [];
+                }
+            })
             .then((data) => {
                 type ProductApi = {
                     _id: string;
@@ -160,28 +169,33 @@ function SideWebsite() {
                     isDiscount?: boolean;
                     link?: string;
                 };
-                const mapped = data.map((prod: ProductApi & { categories?: Array<{ name: string; _id: string }> }) => {
-                    let categoryName = '';
-                    if (prod.category && typeof prod.category === 'object' && !Array.isArray(prod.category) && 'name' in prod.category && typeof prod.category.name === 'string') {
-                        categoryName = prod.category.name;
-                    } else if (typeof prod.category === 'string' && prod.category.trim() !== '' && Array.isArray(prod.categories)) {
-                        // Nếu category là id, tìm name từ mảng categories
-                        const found = prod.categories.find(cat => cat._id === prod.category);
-                        if (found && found.name) categoryName = found.name;
-                    }
-                    return {
-                        id: prod._id,
-                        title: prod.name,
-                        price: prod.sellingPrice ? prod.sellingPrice.toLocaleString('vi-VN') + '₫' : '',
-                        originalPrice: prod.originalPrice ? prod.originalPrice.toLocaleString('vi-VN') + '₫' : '',
-                        description: stripHtml(prod.description || ''),
-                        image: prod.image,
-                        category: categoryName,
-                        isDiscount: prod.isDiscount,
-                        link: prod.link,
-                    };
-                });
+                const mapped = (Array.isArray(data) ? data : [])
+                    .filter((prod: ProductApi) => prod.isDiscount)
+                    .map((prod: ProductApi & { categories?: Array<{ name: string; _id: string }> }) => {
+                        let categoryName = '';
+                        if (prod.category && typeof prod.category === 'object' && !Array.isArray(prod.category) && 'name' in prod.category && typeof prod.category.name === 'string') {
+                            categoryName = prod.category.name;
+                        } else if (typeof prod.category === 'string' && prod.category.trim() !== '' && Array.isArray(prod.categories)) {
+                            // Nếu category là id, tìm name từ mảng categories
+                            const found = prod.categories.find(cat => cat._id === prod.category);
+                            if (found && found.name) categoryName = found.name;
+                        }
+                        return {
+                            id: prod._id,
+                            title: prod.name,
+                            price: prod.sellingPrice ? prod.sellingPrice.toLocaleString('vi-VN') + '₫' : '',
+                            originalPrice: prod.originalPrice ? prod.originalPrice.toLocaleString('vi-VN') + '₫' : '',
+                            description: stripHtml(prod.description || ''),
+                            image: prod.image || '',
+                            category: categoryName,
+                            isDiscount: !!prod.isDiscount,
+                            link: prod.link || '',
+                        };
+                    });
                 setProducts(mapped);
+            })
+            .catch((err) => {
+                setProducts([]);
             })
             .finally(() => setLoading(false));
     }, []);

@@ -102,55 +102,60 @@ const Blogs = () => {
                             📝 Chưa có bài viết nổi bật nào được đăng.
                         </div>
                     ) : (
-                        /* Lưới Bài viết */
-                        // Thêm gap lớn hơn và tối ưu hiển thị trên các kích thước màn hình
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-                            {blogs.map((blog) => (
-                                // Sử dụng Link từ next/link để cải thiện hiệu suất
-                                <Link
-                                    key={blog._id}
-                                    href={`/news/${blog.slug}`}
-                                    // Thẻ bài viết: nền trắng, bo tròn lớn hơn (rounded-2xl), đổ bóng nhẹ (shadow-lg), hiệu ứng hover tinh tế
-                                    className="block bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group border border-gray-100 transform hover:-translate-y-1"
+                        // Slider ngang tự động cuộn nếu có nhiều bài viết nổi bật
+                        <div className="relative">
+                            <div className="overflow-x-hidden">
+                                <div
+                                    className="flex flex-nowrap gap-5 md:gap-6 animate-marquee"
+                                    style={{
+                                        animation: blogs.length > 3 ? 'marquee 10s linear infinite' : 'none',
+                                    }}
                                 >
-                                    {/* Hình ảnh */}
-                                    <div className="relative w-full h-40 md:h-48">
-                                        <Image
-                                            src={blog.thumbnail}
-                                            alt={blog.title}
-                                            fill
-                                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                            // Hiệu ứng zoom nhẹ khi hover
-                                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                                            priority={blog === blogs[0]} // Ưu tiên tải hình ảnh đầu tiên
-                                        />
-                                        {/* Tag 'Nổi bật' ở góc trên */}
-                                        <span className="absolute top-3 right-3 bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-                                            Nổi bật
-                                        </span>
-                                    </div>
-
-                                    {/* Nội dung bài viết */}
-                                    <div className="p-3 md:p-4">
-                                        {/* Tiêu đề: font đậm, cỡ chữ lớn hơn, màu xám tối (gray-900), hiệu ứng đổi màu khi hover */}
-                                        <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-blue-600 line-clamp-2 transition-colors duration-300">
-                                            {blog.title}
-                                        </h3>
-                                        {/* Mô tả: màu xám nhạt hơn (gray-500) */}
-                                        <p className="text-gray-500 text-sm mt-2 line-clamp-3">
-                                            {blog.description}
-                                        </p>
-
-                                        {/* Ngày tạo */}
-                                        <div className="flex items-center mt-3 pt-3 border-t border-gray-100">
-                                            <span className="text-xs text-gray-400 font-medium flex items-center">
-                                                <svg className="w-3.5 h-3.5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                                {formatDate(blog.createdAt)}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </Link>
-                            ))}
+                                    {/* Lặp lại 2 lần để tạo hiệu ứng vòng lặp mượt mà */}
+                                    {[...blogs, ...blogs].map((blog, idx) => (
+                                        <Link
+                                            key={blog._id + '-' + idx}
+                                            href={`/news/${blog.slug}`}
+                                            className="min-w-[320px] max-w-[400px] w-full bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group border border-gray-100 transform hover:-translate-y-1"
+                                            style={{ flex: '0 0 33.3333%' }}
+                                        >
+                                            <div className="relative w-full h-40 md:h-48">
+                                                <Image
+                                                    src={blog.thumbnail}
+                                                    alt={blog.title}
+                                                    fill
+                                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                                    priority={idx === 0}
+                                                />
+                                                <span className="absolute top-3 right-3 bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+                                                    Nổi bật
+                                                </span>
+                                            </div>
+                                            <div className="p-3 md:p-4">
+                                                <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-blue-600 line-clamp-2 transition-colors duration-300">
+                                                    {blog.title}
+                                                </h3>
+                                                <p className="text-gray-500 text-sm mt-2 line-clamp-3">
+                                                    {blog.description}
+                                                </p>
+                                                <div className="flex items-center mt-3 pt-3 border-t border-gray-100">
+                                                    <span className="text-xs text-gray-400 font-medium flex items-center">
+                                                        <svg className="w-3.5 h-3.5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                                        {formatDate(blog.createdAt)}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            </div>
+                            <style jsx>{`
+                                @keyframes marquee {
+                                    0% { transform: translateX(0); }
+                                    100% { transform: translateX(-50%); }
+                                }
+                            `}</style>
                         </div>
                     )}
 

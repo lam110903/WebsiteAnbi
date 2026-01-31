@@ -330,7 +330,7 @@ function Outstanding() {
                         <div
                             key={p._id}
                             onClick={() => handleProductClick(p)}
-                            className="group bg-white rounded-lg sm:rounded-xl p-2 sm:p-3 flex-shrink-0 w-[calc(50%-4px)] sm:w-[calc(33.333%-8px)] md:w-[calc(25%-12px)] lg:w-[calc(20%-12.8px)] relative flex flex-col hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                            className="group bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 flex-shrink-0 w-[calc(80vw-16px)] xs:w-[calc(60vw-16px)] sm:w-[calc(40vw-16px)] md:w-[calc(28vw-16px)] lg:w-[calc(22vw-16px)] xl:w-[calc(18vw-16px)] 2xl:w-[320px] min-w-[220px] max-w-xs relative flex flex-col hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer"
                         >
                             {/* Badges */}
                             <div className="absolute top-1 sm:top-2 left-1 sm:left-2 right-1 sm:right-2 flex justify-between items-start z-10">
@@ -369,7 +369,7 @@ function Outstanding() {
                             )}
 
                             {/* Image */}
-                            <div className="relative mt-4 sm:mt-6 h-20 sm:h-24 md:h-28 bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg overflow-hidden group-hover:scale-105 transition-transform duration-300">
+                            <div className="relative mt-4 sm:mt-6 h-28 sm:h-32 md:h-36 bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg overflow-hidden group-hover:scale-105 transition-transform duration-300">
                                 <Image
                                     src={p.image}
                                     alt={p.name}
@@ -380,17 +380,17 @@ function Outstanding() {
 
                             {/* Info */}
                             <div className="mt-2 sm:mt-3 flex-1 flex flex-col">
-                                <h4 className="text-[10px] sm:text-xs font-bold text-gray-800 line-clamp-2 h-6 sm:h-8 mb-1 sm:mb-2 group-hover:text-blue-600 transition-colors leading-tight">
+                                <h4 className="text-xs sm:text-sm md:text-base font-bold text-gray-800 line-clamp-2 h-8 sm:h-10 mb-1 sm:mb-2 group-hover:text-blue-600 transition-colors leading-tight">
                                     {p.name}
                                 </h4>
 
                                 {/* Price */}
                                 <div className="flex flex-col gap-0.5 sm:gap-1 mb-1 sm:mb-2">
-                                    <span className="text-red-600 font-black text-sm sm:text-base md:text-lg">
+                                    <span className="text-red-600 font-black text-base sm:text-lg md:text-xl">
                                         {p.sellingPrice.toLocaleString('vi-VN')}₫
                                     </span>
                                     {p.originalPrice > p.sellingPrice && (
-                                        <span className="text-gray-400 text-[9px] sm:text-[10px] md:text-[11px] line-through">
+                                        <span className="text-gray-400 text-xs sm:text-sm md:text-base line-through">
                                             {p.originalPrice.toLocaleString('vi-VN')}₫
                                         </span>
                                     )}
@@ -399,18 +399,17 @@ function Outstanding() {
                                 {/* Rating and Favorite */}
                                 <div className="flex items-center justify-between mb-1 sm:mb-2 pt-1 sm:pt-2 border-t border-gray-100">
                                     <div className="flex items-center gap-1">
-                                        <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-yellow-400 text-yellow-400" />
+                                        <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-yellow-400 text-yellow-400" />
                                         {(() => {
                                             const stats = reviewStats[p._id] || reviewStats[p.name] || { count: 0, avg: p.rating || 0 };
                                             return (
                                                 <>
-                                                    <span className="text-[9px] sm:text-[10px] font-semibold text-gray-600">{(stats.avg || p.rating || 0).toFixed(1)}</span>
-                                                    <span className="text-[9px] sm:text-[10px] text-gray-400 ml-1">({stats.count})</span>
+                                                    <span className="text-xs sm:text-sm font-semibold text-gray-600">{(stats.avg || p.rating || 0).toFixed(1)}</span>
+                                                    <span className="text-xs sm:text-sm text-gray-400 ml-1">({stats.count})</span>
                                                 </>
                                             );
                                         })()}
                                     </div>
-
                                 </div>
 
                                 {/* Add to Cart Button */}

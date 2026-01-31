@@ -15,6 +15,8 @@ import {
     MessageCircleMore,
     ClipboardPenLine,
     Eye,
+    ChartNoAxesCombined,
+    CircleDollarSign,
 
 } from 'lucide-react';
 
@@ -33,6 +35,8 @@ const EventPage = lazy(() => import("../../event/page"));
 const CommentsPage = lazy(() => import("../../comment/page"));
 const EvaluatePage = lazy(() => import("../../evaluate/page"));
 const AccessPage = lazy(() => import("../../access/page"));
+const StatisticalPage = lazy(() => import("../../statistical/page"));
+const TopUpPage = lazy(() => import("../../topup/page"));
 
 export default function Sidebar() {
     // State xác định mục đang chọn
@@ -131,6 +135,11 @@ export default function Sidebar() {
             label: "Quản lý Truy cập",
         },
         {
+            key: "statistical",
+            icon: ChartNoAxesCombined,
+            label: "Quản lý Thống kê",
+        },
+        {
             key: "interface-management",
             icon: LayoutDashboard,
             label: "Quản lý giao diện",
@@ -203,6 +212,11 @@ export default function Sidebar() {
             key: "evaluate",
             icon: ClipboardPenLine,
             label: "Quản lý đánh giá",
+        },
+        {
+            key: "topup-manage",
+            icon: CircleDollarSign,
+            label: "Quản lý đơn nạp",
         }
 
     ];
@@ -218,6 +232,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <AccessPage />
+                    </Suspense>
+                );
+            case "statistical":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <StatisticalPage />
                     </Suspense>
                 );
             case "interface-management":
@@ -308,6 +328,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <EvaluatePage />
+                    </Suspense>
+                );
+            case "topup-manage":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <TopUpPage />
                     </Suspense>
                 );
             case "cai-dat":

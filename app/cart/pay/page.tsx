@@ -82,7 +82,7 @@ function PayPage() {
                     body: JSON.stringify({ productId: id })
                 });
             }
-        } catch (err) {
+        } catch {
             // Có thể log lỗi nếu cần
         }
         // Sau khi xóa, cập nhật lại cart chỉ giữ các sản phẩm chưa thanh toán
@@ -190,19 +190,29 @@ function PayPage() {
                     }
                     // Kiểm tra thời hạn
                     const now = new Date();
-                    const start = new Date(`${v.startDate}T${v.startTime}`);
-                    const end = new Date(`${v.endDate}T${v.endTime}`);
-                    if (now < start) {
-                        setDiscount(0);
-                        setVoucherError('Voucher này chưa đến thời gian sử dụng!');
-                        setVoucher(null);
-                        return;
-                    }
-                    if (now > end) {
-                        setDiscount(0);
-                        setVoucherError('Voucher này đã hết hạn!');
-                        setVoucher(null);
-                        return;
+                    if (v.startDate && v.startTime && v.endDate && v.endTime) {
+                        const start = new Date(`${v.startDate}T${v.startTime}`);
+                        const end = new Date(`${v.endDate}T${v.endTime}`);
+                        if (now < start) {
+                            setDiscount(0);
+                            setVoucherError('Voucher này chưa đến thời gian sử dụng!');
+                            setVoucher(null);
+                            return;
+                        }
+                        if (now > end) {
+                            setDiscount(0);
+                            setVoucherError('Voucher này đã hết hạn!');
+                            setVoucher(null);
+                            return;
+                        }
+                    } else if (v.endDate && v.endTime) {
+                        const end = new Date(`${v.endDate}T${v.endTime}`);
+                        if (now > end) {
+                            setDiscount(0);
+                            setVoucherError('Voucher này đã hết hạn!');
+                            setVoucher(null);
+                            return;
+                        }
                     }
                     // Kiểm tra giới hạn số tài khoản đã dùng
                     if (typeof v.maxAccounts === 'number' && Array.isArray(v.usedAccounts) && v.usedAccounts.length >= v.maxAccounts) {
@@ -318,15 +328,48 @@ function PayPage() {
                         {showVoucherModal && (
                             <VoucherModal
                                 onSelect={(voucherObj: { id: string; code: string; title?: string }) => {
-                                    setVoucher(voucherObj);
                                     setShowVoucherModal(false);
-                                    // Tự động lấy thông tin giảm giá từ API và áp dụng
                                     if (voucherObj && voucherObj.code) {
                                         fetch(`/api/vouchers?code=${voucherObj.code}`)
                                             .then(res => res.json())
                                             .then(data => {
                                                 if (data.success && data.voucher) {
                                                     const v = data.voucher;
+                                                    // Kiểm tra trạng thái hoạt động
+                                                    if (v.isActive === false) {
+                                                        setDiscount(0);
+                                                        setVoucherError('Voucher này đã bị ngưng hoạt động!');
+                                                        setVoucher(null);
+                                                        return;
+                                                    }
+                                                    // Kiểm tra thời hạn
+                                                    const now = new Date();
+                                                    if (v.startDate && v.startTime && v.endDate && v.endTime) {
+                                                        const start = new Date(`${v.startDate}T${v.startTime}`);
+                                                        const end = new Date(`${v.endDate}T${v.endTime}`);
+                                                        if (now < start) {
+                                                            setDiscount(0);
+                                                            setVoucherError('Voucher này chưa đến thời gian sử dụng!');
+                                                            setVoucher(null);
+                                                            return;
+                                                        }
+                                                        if (now > end) {
+                                                            setDiscount(0);
+                                                            setVoucherError('Voucher này đã hết hạn!');
+                                                            setVoucher(null);
+                                                            return;
+                                                        }
+                                                    } else if (v.endDate && v.endTime) {
+                                                        const end = new Date(`${v.endDate}T${v.endTime}`);
+                                                        if (now > end) {
+                                                            setDiscount(0);
+                                                            setVoucherError('Voucher này đã hết hạn!');
+                                                            setVoucher(null);
+                                                            return;
+                                                        }
+                                                    }
+                                                    // Nếu hợp lệ thì áp dụng
+                                                    setVoucher(voucherObj);
                                                     if (v.discountType === 'percent') {
                                                         setDiscount(Math.round(payTotal * v.discountValue / 100));
                                                     } else if (v.discountType === 'amount') {
@@ -338,11 +381,13 @@ function PayPage() {
                                                 } else {
                                                     setDiscount(0);
                                                     setVoucherError('Voucher không hợp lệ');
+                                                    setVoucher(null);
                                                 }
                                             })
                                             .catch(() => {
                                                 setDiscount(0);
                                                 setVoucherError('Không thể kiểm tra voucher');
+                                                setVoucher(null);
                                             });
                                     } else {
                                         setDiscount(0);
@@ -374,6 +419,7 @@ function PayPage() {
                                 <div key={idx} className="py-4 flex items-center gap-4 group">
                                     {/* Thumbnail sản phẩm - Nếu không có ảnh dùng placeholder */}
                                     <div className="relative w-16 h-16 flex-shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
                                             src={item.image || 'https://via.placeholder.com/150'}
                                             alt={item.name}
@@ -480,6 +526,7 @@ function PayPage() {
           w-14 h-14 rounded-xl flex items-center justify-center transition-colors duration-300
           ${paymentMethod === option.id ? 'bg-white shadow-sm' : 'bg-gray-100'}
         `}>
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img
                                                 src={option.icon}
                                                 alt={option.title}
@@ -647,7 +694,7 @@ function PayPage() {
                             />
                             <span className="text-sm text-gray-700 leading-snug">
                                 Bằng việc Đặt hàng, bạn đồng ý với
-                                <a href="#" className="text-blue-600 hover:underline mx-1 font-medium">
+                                <a href="/tos" className="text-blue-600 hover:underline mx-1 font-medium">
                                     Điều khoản sử dụng
                                 </a>
                                 của Anbi.

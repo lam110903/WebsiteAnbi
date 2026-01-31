@@ -38,7 +38,20 @@ export default function useFirebaseAuth() {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    return await signInWithGoogleAndSave();
+    const user = await signInWithGoogleAndSave();
+    // Đồng bộ email về WebUser trên backend
+    if (user && user.uid && user.email) {
+      try {
+        await fetch('/api/update-user-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: user.uid, email: user.email })
+        });
+      } catch (e) {
+        console.error('Lỗi đồng bộ email về WebUser:', e);
+      }
+    }
+    return user;
   }, []);
 
   const signOut = useCallback(async () => {
