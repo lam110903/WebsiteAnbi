@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { Search, ChevronLeft, ChevronRight, User, Mail } from 'lucide-react';
+import Image from 'next/image';
+import { Search, ChevronLeft, ChevronRight, User, Mail, Eye } from 'lucide-react';
 
 // Định nghĩa kiểu dữ liệu User (giữ nguyên)
 type User = {
@@ -14,6 +15,16 @@ type User = {
     points?: number; // Điểm tích lũy
 };
 
+// Kiểu dữ liệu cho chi tiết cá nhân
+type UserProfile = {
+    displayName?: string;
+    phoneNumber?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    address?: string;
+    photoURL?: string;
+};
+
 // Số lượng người dùng trên mỗi trang
 const ITEMS_PER_PAGE = 10;
 
@@ -21,6 +32,7 @@ export default function UserPage() {
     // 1. STATE QUẢN LÝ DỮ LIỆU
     const [allUsers, setAllUsers] = useState<User[]>([]); // Toàn bộ dữ liệu user
     const [topUpTarget, setTopUpTarget] = useState<(User & { isDeduct?: boolean }) | null>(null);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null); // User được chọn xem chi tiết
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState(""); // State cho ô tìm kiếm
     const [currentPage, setCurrentPage] = useState(1); // State cho trang hiện tại
@@ -160,7 +172,7 @@ export default function UserPage() {
             });
 
             if (!res.ok) throw new Error('Transaction failed');
-            const data = await res.json();
+            await res.json();
 
             // Cập nhật giao diện (optimistic) -- backend nên trả về user cập nhật
             setAllUsers(prev => prev.map(u => {
@@ -320,6 +332,14 @@ export default function UserPage() {
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                                             <div className="flex items-center gap-2">
                                                 <button
+                                                    onClick={() => setSelectedUser(user)}
+                                                    className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition inline-flex items-center gap-1"
+                                                    title="Xem chi tiết"
+                                                >
+                                                    <Eye size={14} />
+                                                    Chi tiết
+                                                </button>
+                                                <button
                                                     onClick={() => setTopUpTarget(user)}
                                                     className="px-3 py-1 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition"
                                                 >
@@ -348,6 +368,14 @@ export default function UserPage() {
                         onClose={() => setTopUpTarget(null)}
                         onConfirm={(amount) => handleTopUp(topUpTarget.id, amount, topUpTarget.isDeduct)}
                         isDeduct={topUpTarget.isDeduct}
+                    />
+                )}
+
+                {/* USER DETAIL MODAL */}
+                {selectedUser && (
+                    <UserDetailModal
+                        user={selectedUser}
+                        onClose={() => setSelectedUser(null)}
                     />
                 )}
 
@@ -422,6 +450,144 @@ function TopUpModal({
                             }`}
                     >
                         {processing ? 'Đang xử lý...' : (isDeduct ? 'Xác nhận trừ' : 'Xác nhận nạp')}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Component Modal xem chi tiết user
+function UserDetailModal({
+    user,
+    onClose,
+}: {
+    user: User;
+    onClose: () => void;
+}) {
+    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                setLoading(true);
+                const res = await fetch(`/api/user/${user.id}/profile`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.success && data.profile) {
+                        setProfile(data.profile);
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to fetch user profile:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchProfile();
+    }, [user.id]);
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/40" onClick={onClose}></div>
+            <div className="relative bg-white rounded-xl shadow-xl w-full max-w-2xl mx-4 p-6 z-10 max-h-[80vh] overflow-y-auto">
+                <h3 className="text-2xl font-bold mb-6 text-gray-900">Chi tiết người dùng</h3>
+
+                {loading ? (
+                    <div className="text-center py-8 text-gray-500">
+                        <div className="animate-spin inline-block w-6 h-6 border-4 border-t-4 border-blue-600 border-t-transparent rounded-full"></div>
+                        <p className="mt-2">Đang tải thông tin...</p>
+                    </div>
+                ) : (
+                    <div className="space-y-6">
+                        {/* Thông tin cơ bản */}
+                        <div className="bg-blue-50 rounded-lg p-4">
+                            <h4 className="font-bold text-lg text-gray-900 mb-4">Thông tin tài khoản</h4>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-sm text-gray-500">Email</label>
+                                    <p className="font-medium text-gray-900">{user.email}</p>
+                                </div>
+                                <div>
+                                    <label className="text-sm text-gray-500">Tên đăng nhập</label>
+                                    <p className="font-medium text-gray-900">{user.name}</p>
+                                </div>
+                                <div>
+                                    <label className="text-sm text-gray-500">Nhóm khách hàng</label>
+                                    <p className="font-medium text-gray-900">{user.group || '-'}</p>
+                                </div>
+                                <div>
+                                    <label className="text-sm text-gray-500">Điểm tích lũy</label>
+                                    <p className="font-medium text-gray-900">{user.points || 0}</p>
+                                </div>
+                                <div>
+                                    <label className="text-sm text-gray-500">Số dư hiện tại</label>
+                                    <p className="font-medium text-green-600">{typeof user.balance === 'number' ? user.balance.toLocaleString() + ' đ' : '-'}</p>
+                                </div>
+                                <div>
+                                    <label className="text-sm text-gray-500">Tổng đã nạp</label>
+                                    <p className="font-medium text-blue-600">{typeof user.totalRecharged === 'number' ? user.totalRecharged.toLocaleString() + ' đ' : '-'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Thông tin cá nhân */}
+                        {profile && (
+                            <div className="bg-gray-50 rounded-lg p-4">
+                                <h4 className="font-bold text-lg text-gray-900 mb-4">Thông tin cá nhân</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="text-sm text-gray-500">Họ và tên</label>
+                                        <p className="font-medium text-gray-900">{profile.displayName || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm text-gray-500">Số điện thoại</label>
+                                        <p className="font-medium text-gray-900">{profile.phoneNumber || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm text-gray-500">Ngày sinh</label>
+                                        <p className="font-medium text-gray-900">{profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString('vi-VN') : '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm text-gray-500">Giới tính</label>
+                                        <p className="font-medium text-gray-900">
+                                            {profile.gender ? (profile.gender === 'male' ? 'Nam' : profile.gender === 'female' ? 'Nữ' : 'Khác') : '-'}
+                                        </p>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <label className="text-sm text-gray-500">Địa chỉ</label>
+                                        <p className="font-medium text-gray-900">{profile.address || '-'}</p>
+                                    </div>
+                                </div>
+
+                                {/* Avatar */}
+                                {profile.photoURL && (
+                                    <div className="mt-4">
+                                        <label className="text-sm text-gray-500">Ảnh đại diện</label>
+                                        <div className="mt-2">
+                                            <Image
+                                                src={profile.photoURL}
+                                                alt="Avatar"
+                                                width={96}
+                                                height={96}
+                                                className="w-24 h-24 rounded-full object-cover border-2 border-gray-300"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                <div className="mt-6 flex justify-end">
+                    <button
+                        onClick={onClose}
+                        className="px-4 py-2 rounded-lg bg-gray-200 text-gray-800 hover:bg-gray-300 transition"
+                    >
+                        Đóng
                     </button>
                 </div>
             </div>

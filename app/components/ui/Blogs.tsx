@@ -35,7 +35,8 @@ const Blogs = () => {
                 const res = await fetch("/api/blogs?isPublished=true&limit=20");
 
                 if (!res.ok) {
-                    throw new Error(`HTTP Error: ${res.status}`);
+                    const errorData = await res.json().catch(() => ({}));
+                    throw new Error(`HTTP Error: ${res.status} - ${errorData.error || 'Unknown error'}`);
                 }
 
                 const data = await res.json();
@@ -56,7 +57,8 @@ const Blogs = () => {
                     setBlogs([]);
                 }
             } catch (e) {
-                console.error("Lỗi khi tải bài viết nổi bật:", e);
+                const errorMessage = e instanceof Error ? e.message : String(e);
+                console.error("Lỗi khi tải bài viết nổi bật:", errorMessage);
                 setError(true);
                 setBlogs([]);
             } finally {

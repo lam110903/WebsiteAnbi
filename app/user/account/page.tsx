@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import { User } from 'lucide-react';
@@ -13,8 +13,215 @@ function AccountPage() {
     const [avatarUploading, setAvatarUploading] = useState(false);
     const [avatarError, setAvatarError] = useState<string | null>(null);
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+
+    // Personal info state
+    const [displayName, setDisplayName] = useState('');
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [dateOfBirth, setDateOfBirth] = useState('');
+    const [gender, setGender] = useState('');
+    const [address, setAddress] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
+    // Field validation errors
+    const [errors, setErrors] = useState<{
+        displayName?: string;
+        phoneNumber?: string;
+        dateOfBirth?: string;
+        gender?: string;
+        address?: string;
+    }>({});
+
+    // Validation functions
+    const validateDisplayName = (value: string) => {
+        if (!value || value.trim() === '') {
+            return 'Họ và tên không được để trống';
+        }
+        if (value.trim().length < 2) {
+            return 'Họ và tên phải có ít nhất 2 ký tự';
+        }
+        if (value.trim().length > 50) {
+            return 'Họ và tên không được vượt quá 50 ký tự';
+        }
+        return '';
+    };
+
+    const validatePhoneNumber = (value: string) => {
+        if (!value) return '';
+        const phoneRegex = /^(0)[0-9]{9}$/;
+        if (!phoneRegex.test(value.replace(/\s/g, ''))) {
+            return 'Số điện thoại phải bắt đầu với 0 và có 10 chữ số';
+        }
+        return '';
+    };
+
+    const validateDateOfBirth = (value: string) => {
+        if (!value) return '';
+        const birthDate = new Date(value);
+        const today = new Date();
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+            age--;
+        }
+
+        if (birthDate > today) {
+            return 'Ngày sinh không được trong tương lai';
+        }
+        if (age < 18) {
+            return 'Bạn phải từ 18 tuổi trở lên';
+        }
+        if (age > 120) {
+            return 'Ngày sinh không hợp lệ';
+        }
+        return '';
+    };
+
+    const validateGender = (value: string) => {
+        if (!value) {
+            return 'Vui lòng chọn giới tính';
+        }
+        return '';
+    };
+
+    const validateAddress = (value: string) => {
+        if (!value || value.trim() === '') {
+            return 'Địa chỉ không được để trống';
+        }
+        if (value.trim().length < 5) {
+            return 'Địa chỉ phải có ít nhất 5 ký tự';
+        }
+        if (value.trim().length > 200) {
+            return 'Địa chỉ không được vượt quá 200 ký tự';
+        }
+        return '';
+    };
+
+    // Update errors when fields change
+    const handleDisplayNameChange = (value: string) => {
+        setDisplayName(value);
+        setErrors(prev => ({
+            ...prev,
+            displayName: validateDisplayName(value)
+        }));
+    };
+
+    const handlePhoneNumberChange = (value: string) => {
+        setPhoneNumber(value);
+        setErrors(prev => ({
+            ...prev,
+            phoneNumber: validatePhoneNumber(value)
+        }));
+    };
+
+    const handleDateOfBirthChange = (value: string) => {
+        setDateOfBirth(value);
+        setErrors(prev => ({
+            ...prev,
+            dateOfBirth: validateDateOfBirth(value)
+        }));
+    };
+
+    const handleGenderChange = (value: string) => {
+        setGender(value);
+        setErrors(prev => ({
+            ...prev,
+            gender: validateGender(value)
+        }));
+    };
+
+    const handleAddressChange = (value: string) => {
+        setAddress(value);
+        setErrors(prev => ({
+            ...prev,
+            address: validateAddress(value)
+        }));
+    };
+
+    // Check if form is valid
+    const isFormValid = () => {
+        return (
+            displayName.trim() !== '' &&
+            !errors.displayName &&
+            !errors.phoneNumber &&
+            !errors.dateOfBirth &&
+            !errors.gender &&
+            !errors.address
+        );
+    };
+
+    // Function to reload user data from database
+    const reloadUserData = async () => {
+        if (!user) return;
+        try {
+            const res = await fetch(`/api/user/${user.uid}/profile`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.success && data.profile) {
+                    setDisplayName(data.profile.displayName || '');
+                    setPhoneNumber(data.profile.phoneNumber || '');
+                    setDateOfBirth(data.profile.dateOfBirth || '');
+                    setGender(data.profile.gender || '');
+                    setAddress(data.profile.address || '');
+                }
+            }
+        } catch (e) {
+            console.error('Failed to reload profile', e);
+        }
+    };
+
+    // Function to load avatar from database
+    const loadAvatarFromDatabase = useCallback(async () => {
+        if (!user) return;
+        try {
+            console.log('Loading avatar from database for uid:', user.uid);
+            const res = await fetch(`/api/user/${user.uid}?t=${Date.now()}`, {
+                method: 'GET',
+                cache: 'no-store',
+            });
+            const data = await res.json();
+            console.log('Avatar load response:', data);
+            if (data.success && data.photoURL && data.photoURL.trim() !== '') {
+                console.log('Setting avatar URL:', data.photoURL);
+                setAvatarUrl(data.photoURL);
+            } else {
+                console.log('No valid photoURL in response, current state:', { photoURL: data.photoURL, success: data.success });
+            }
+        } catch (err) {
+            console.error('Failed to load avatar from database:', err);
+        }
+    }, [user]);
+
     useEffect(() => {
         if (user?.photoURL) setAvatarUrl(user.photoURL);
+        if (user?.displayName) setDisplayName(user.displayName);
+        if (user?.phoneNumber) setPhoneNumber(user.phoneNumber);
+        // Load avatar from database on mount
+        loadAvatarFromDatabase();
+    }, [user, loadAvatarFromDatabase]);
+
+    // Load existing personal info from database
+    useEffect(() => {
+        if (!user) return;
+        (async () => {
+            try {
+                const res = await fetch(`/api/user/${user.uid}/profile`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.success && data.profile) {
+                        setDisplayName(data.profile.displayName || user.displayName || '');
+                        setPhoneNumber(data.profile.phoneNumber || user.phoneNumber || '');
+                        setDateOfBirth(data.profile.dateOfBirth || '');
+                        setGender(data.profile.gender || '');
+                        setAddress(data.profile.address || '');
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load profile', e);
+            }
+        })();
     }, [user]);
 
     useEffect(() => {
@@ -136,7 +343,7 @@ function AccountPage() {
                                 </div>
                             </div>
 
-                            {/* Avatar Section */}
+                            {/* Avatar Section - Display Only */}
                             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 pt-6 border-t border-gray-200">
                                 <div className="relative">
                                     {avatarUrl ? (
@@ -154,76 +361,7 @@ function AccountPage() {
                                     )}
                                 </div>
                                 <div className="flex flex-col gap-2">
-                                    <form
-                                        onSubmit={async (e) => {
-                                            e.preventDefault();
-                                            setAvatarError(null);
-                                            const fileInput = (e.target as HTMLFormElement).elements.namedItem('avatar') as HTMLInputElement;
-                                            if (!fileInput?.files || fileInput.files.length === 0) {
-                                                setAvatarError('Vui lòng chọn ảnh');
-                                                return;
-                                            }
-                                            const file = fileInput.files[0];
-                                            if (file.size > 5 * 1024 * 1024) {
-                                                setAvatarError('Ảnh vượt quá 5MB');
-                                                return;
-                                            }
-                                            setAvatarUploading(true);
-                                            try {
-                                                // Upload to Cloudinary
-                                                const formData = new FormData();
-                                                formData.append('file', file);
-                                                const uploadRes = await fetch('/api/upload', {
-                                                    method: 'POST',
-                                                    body: formData,
-                                                });
-                                                const uploadData = await uploadRes.json();
-                                                if (!uploadData.success) {
-                                                    setAvatarError(uploadData.error || 'Lỗi upload ảnh');
-                                                    setAvatarUploading(false);
-                                                    return;
-                                                }
-                                                const url = uploadData.url;
-                                                setAvatarUrl(url);
-                                                // Lưu vào database
-                                                const saveRes = await fetch(`/api/user/${user.uid}/avatar`, {
-                                                    method: 'PUT',
-                                                    headers: { 'Content-Type': 'application/json' },
-                                                    body: JSON.stringify({ photoURL: url }),
-                                                });
-                                                const saveData = await saveRes.json();
-                                                if (!saveData.success) {
-                                                    setAvatarError(saveData.error || 'Lỗi lưu avatar');
-                                                }
-                                            } catch (err) {
-                                                setAvatarError('Lỗi không xác định');
-                                            } finally {
-                                                setAvatarUploading(false);
-                                            }
-                                        }}
-                                        className="flex flex-col gap-2"
-                                    >
-                                        <label className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition font-medium cursor-pointer">
-                                            Sửa ảnh đại diện
-                                            <input
-                                                type="file"
-                                                name="avatar"
-                                                accept="image/*"
-                                                className="hidden"
-                                                disabled={avatarUploading}
-                                            />
-                                        </label>
-                                        <button
-                                            type="submit"
-                                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium mt-2"
-                                            disabled={avatarUploading}
-                                        >
-                                            {avatarUploading ? 'Đang tải...' : 'Lưu ảnh'}
-                                        </button>
-                                    </form>
-                                    <p className="text-sm text-gray-500">Vui lòng chọn ảnh nhỏ hơn 5MB</p>
-                                    <p className="text-sm text-gray-500">Chọn hình ảnh phù hợp, không phản cảm</p>
-                                    {avatarError && <p className="text-sm text-red-500">{avatarError}</p>}
+                                    <h3 className="text-sm font-medium text-gray-700">Ảnh đại diện</h3>
                                 </div>
                             </div>
                         </div>
@@ -232,56 +370,167 @@ function AccountPage() {
                         <div className="bg-white rounded-lg shadow-md p-6">
                             <h2 className="text-xl font-bold text-gray-900 mb-6">Cá nhân</h2>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm text-gray-500 mb-2">Họ và tên</label>
-                                    <input
-                                        type="text"
-                                        defaultValue={user.displayName || ''}
-                                        placeholder="Nhập họ và tên"
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm text-gray-500 mb-2">Số điện thoại</label>
-                                    <input
-                                        type="tel"
-                                        defaultValue={user.phoneNumber || ''}
-                                        placeholder="Nhập số điện thoại"
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm text-gray-500 mb-2">Ngày sinh</label>
-                                    <input
-                                        type="date"
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm text-gray-500 mb-2">Giới tính</label>
-                                    <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                        <option value="">Chọn giới tính</option>
-                                        <option value="male">Nam</option>
-                                        <option value="female">Nữ</option>
-                                        <option value="other">Khác</option>
-                                    </select>
-                                </div>
-                                <div className="md:col-span-2">
-                                    <label className="block text-sm text-gray-500 mb-2">Địa chỉ</label>
-                                    <input
-                                        type="text"
-                                        placeholder="Nhập địa chỉ"
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            </div>
+                            <form
+                                onSubmit={async (e) => {
+                                    e.preventDefault();
+                                    setSaveError(null);
+                                    setSaveSuccess(null);
+                                    setIsSaving(true);
 
-                            <div className="mt-6 flex justify-end">
-                                <button className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium">
-                                    Lưu thay đổi
-                                </button>
-                            </div>
+                                    try {
+                                        // Validate before submit
+                                        if (!displayName || displayName.trim() === '') {
+                                            setSaveError('Họ và tên không được để trống');
+                                            setIsSaving(false);
+                                            return;
+                                        }
+
+                                        console.log('Submitting profile update:', {
+                                            displayName,
+                                            phoneNumber,
+                                            dateOfBirth,
+                                            gender,
+                                            address,
+                                            uid: user.uid,
+                                        });
+
+                                        const token = await user.getIdToken()
+                                        console.log('Token obtained, user.uid:', user.uid)
+
+                                        const res = await fetch(`/api/user/${user.uid}/profile`, {
+                                            method: 'PUT',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'Authorization': `Bearer ${token}`
+                                            },
+                                            body: JSON.stringify({
+                                                displayName,
+                                                phoneNumber,
+                                                dateOfBirth,
+                                                gender,
+                                                address,
+                                            }),
+                                        });
+
+                                        const data = await res.json();
+                                        console.log('Response from profile update:', { status: res.status, data });
+
+                                        if (!data.success) {
+                                            setSaveError(data.error || 'Lỗi lưu thông tin');
+                                            return;
+                                        }
+
+                                        setSaveSuccess('Thông tin đã được lưu thành công!');
+                                        // Reload data from database
+                                        await reloadUserData();
+                                        setTimeout(() => setSaveSuccess(null), 3000);
+                                    } catch (err) {
+                                        console.error('Error saving profile:', err);
+                                        setSaveError('Lỗi không xác định khi lưu thông tin');
+                                    } finally {
+                                        setIsSaving(false);
+                                    }
+                                }}
+                                className="space-y-6"
+                            >
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm text-gray-500 mb-2">Họ và tên <span className="text-red-500">*</span></label>
+                                        <input
+                                            type="text"
+                                            value={displayName}
+                                            onChange={(e) => handleDisplayNameChange(e.target.value)}
+                                            placeholder="Nhập họ và tên"
+                                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${errors.displayName ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'
+                                                }`}
+                                        />
+                                        {errors.displayName && (
+                                            <p className="text-sm text-red-500 mt-1">{errors.displayName}</p>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm text-gray-500 mb-2">Số điện thoại</label>
+                                        <input
+                                            type="tel"
+                                            value={phoneNumber}
+                                            onChange={(e) => handlePhoneNumberChange(e.target.value)}
+                                            placeholder="0xxxxxxxxx"
+                                            maxLength={10}
+                                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${errors.phoneNumber ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'
+                                                }`}
+                                        />
+                                        {errors.phoneNumber && (
+                                            <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm text-gray-500 mb-2">Ngày sinh</label>
+                                        <input
+                                            type="date"
+                                            value={dateOfBirth}
+                                            onChange={(e) => handleDateOfBirthChange(e.target.value)}
+                                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${errors.dateOfBirth ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'
+                                                }`}
+                                        />
+                                        {errors.dateOfBirth && (
+                                            <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth}</p>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm text-gray-500 mb-2">Giới tính <span className="text-red-500">*</span></label>
+                                        <select
+                                            value={gender}
+                                            onChange={(e) => handleGenderChange(e.target.value)}
+                                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${errors.gender ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'
+                                                }`}
+                                        >
+                                            <option value="">Chọn giới tính</option>
+                                            <option value="male">Nam</option>
+                                            <option value="female">Nữ</option>
+                                            <option value="other">Khác</option>
+                                        </select>
+                                        {errors.gender && (
+                                            <p className="text-sm text-red-500 mt-1">{errors.gender}</p>
+                                        )}
+                                    </div>
+                                    <div className="md:col-span-2">
+                                        <label className="block text-sm text-gray-500 mb-2">Địa chỉ <span className="text-red-500">*</span></label>
+                                        <input
+                                            type="text"
+                                            value={address}
+                                            onChange={(e) => handleAddressChange(e.target.value)}
+                                            placeholder="Nhập địa chỉ"
+                                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${errors.address ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'
+                                                }`}
+                                        />
+                                        {errors.address && (
+                                            <p className="text-sm text-red-500 mt-1">{errors.address}</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {saveError && (
+                                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                                        <p className="text-sm text-red-700">{saveError}</p>
+                                    </div>
+                                )}
+
+                                {saveSuccess && (
+                                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                                        <p className="text-sm text-green-700">{saveSuccess}</p>
+                                    </div>
+                                )}
+
+                                <div className="flex justify-end">
+                                    <button
+                                        type="submit"
+                                        disabled={isSaving || !isFormValid()}
+                                        className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                    >
+                                        {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                                    </button>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>

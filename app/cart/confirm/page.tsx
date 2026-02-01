@@ -52,6 +52,9 @@ function ConfirmPage() {
     const [nameError, setNameError] = useState('');
     const [phoneError, setPhoneError] = useState('');
     const [addressError, setAddressError] = useState('');
+    const [cityError, setCityError] = useState('');
+    const [districtError, setDistrictError] = useState('');
+    const [wardError, setWardError] = useState('');
 
     // Validation functions
     const isValidName = (name: string) => {
@@ -79,6 +82,18 @@ function ConfirmPage() {
             if (!value.trim()) setAddressError('Địa chỉ không được để trống');
             else if (value.trim().length < 8) setAddressError('Địa chỉ phải từ 8 ký tự trở lên');
             else setAddressError('');
+        }
+        if (name === 'city') {
+            if (!value.trim()) setCityError('Vui lòng chọn tỉnh/thành phố');
+            else setCityError('');
+        }
+        if (name === 'district') {
+            if (!value.trim()) setDistrictError('Vui lòng chọn quận/huyện');
+            else setDistrictError('');
+        }
+        if (name === 'ward') {
+            if (!value.trim()) setWardError('Vui lòng chọn phường/xã');
+            else setWardError('');
         }
         if (name === 'note') {
             if (!value.trim()) setAddressError('Địa chỉ không được để trống');
@@ -240,24 +255,33 @@ function ConfirmPage() {
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <select name="city" value={form.city} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none">
-                                    <option value="">Chọn tỉnh/thành phố</option>
-                                    {provinceOptions.map((p) => (
-                                        <option key={p.code} value={p.name}>{p.name}</option>
-                                    ))}
-                                </select>
-                                <select name="district" value={form.district} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none" disabled={!form.city}>
-                                    <option value="">Chọn quận/huyện</option>
-                                    {districtOptions.map((d) => (
-                                        <option key={d.code} value={d.name}>{d.name}</option>
-                                    ))}
-                                </select>
-                                <select name="ward" value={form.ward} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none" disabled={!form.district}>
-                                    <option value="">Chọn phường/xã</option>
-                                    {wardOptions.map((w) => (
-                                        <option key={w.code} value={w.name}>{w.name}</option>
-                                    ))}
-                                </select>
+                                <div className="flex flex-col">
+                                    <select name="city" value={form.city} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none">
+                                        <option value="">Chọn tỉnh/thành phố</option>
+                                        {provinceOptions.map((p) => (
+                                            <option key={p.code} value={p.name}>{p.name}</option>
+                                        ))}
+                                    </select>
+                                    {cityError && <span className="text-xs text-red-500 mt-1">{cityError}</span>}
+                                </div>
+                                <div className="flex flex-col">
+                                    <select name="district" value={form.district} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none" disabled={!form.city}>
+                                        <option value="">Chọn quận/huyện</option>
+                                        {districtOptions.map((d) => (
+                                            <option key={d.code} value={d.name}>{d.name}</option>
+                                        ))}
+                                    </select>
+                                    {districtError && <span className="text-xs text-red-500 mt-1">{districtError}</span>}
+                                </div>
+                                <div className="flex flex-col">
+                                    <select name="ward" value={form.ward} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none" disabled={!form.district}>
+                                        <option value="">Chọn phường/xã</option>
+                                        {wardOptions.map((w) => (
+                                            <option key={w.code} value={w.name}>{w.name}</option>
+                                        ))}
+                                    </select>
+                                    {wardError && <span className="text-xs text-red-500 mt-1">{wardError}</span>}
+                                </div>
                             </div>
                             <div className="flex flex-col">
                                 <input name="address" value={form.address} onChange={handleChange} placeholder="Số nhà, tên đường..." className="border border-gray-200 rounded-lg px-4 py-2 w-full focus:ring-2 focus:ring-orange-400 outline-none" />
@@ -307,9 +331,15 @@ function ConfirmPage() {
                         cart.length === 0 ||
                         !form.name.trim() ||
                         !form.phone.trim() ||
+                        !form.city.trim() ||
+                        !form.district.trim() ||
+                        !form.ward.trim() ||
                         !form.address.trim() ||
                         !!nameError ||
                         !!phoneError ||
+                        !!cityError ||
+                        !!districtError ||
+                        !!wardError ||
                         !!addressError
                     }
                     onClick={() => {
@@ -317,9 +347,15 @@ function ConfirmPage() {
                             cart.length > 0 &&
                             form.name.trim() &&
                             form.phone.trim() &&
+                            form.city.trim() &&
+                            form.district.trim() &&
+                            form.ward.trim() &&
                             form.address.trim() &&
                             !nameError &&
                             !phoneError &&
+                            !cityError &&
+                            !districtError &&
+                            !wardError &&
                             !addressError
                         ) {
                             // Lấy danh sách id sản phẩm đã chọn

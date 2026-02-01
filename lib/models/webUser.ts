@@ -8,6 +8,12 @@ export interface IWebUser extends Document {
   group: string;
   points: number;
   coins?: number; // Alias for points
+  displayName?: string;
+  phoneNumber?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  address?: string;
+  photoURL?: string;
 }
 
 const WebUserSchema: Schema = new Schema({
@@ -18,6 +24,11 @@ const WebUserSchema: Schema = new Schema({
   group: { type: String, default: 'Member' },
   points: { type: Number, default: 0 },
   photoURL: { type: String, default: '' },
+  displayName: { type: String, default: '' },
+  phoneNumber: { type: String, default: '' },
+  dateOfBirth: { type: String, default: '' },
+  gender: { type: String, default: '' },
+  address: { type: String, default: '' },
 }, { timestamps: true });
 
 export default mongoose.models.WebUser || mongoose.model<IWebUser>('WebUser', WebUserSchema);

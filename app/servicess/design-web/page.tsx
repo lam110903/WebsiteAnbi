@@ -3,6 +3,7 @@ import Header from "@/app/components/layout/Header";
 import { useState, useRef, TouchEvent, MouseEvent, useEffect } from "react";
 import { Search, Grid3X3, Tag, ChevronDown, ChevronLeft, ChevronRight, Images, Layers, Eye, ExternalLink } from "lucide-react";
 import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
+import AboutPageWeb from "@/app/components/ui/design-web/About";
 // Interface cho WebCategory từ API
 interface WebCategory {
     _id: string;
@@ -522,6 +523,8 @@ function DesignWebPage() {
                 .description-html p { margin-bottom: 0.75rem; }
                 .description-html iframe { max-width: 100%; }
             `}</style>
+            <AboutPageWeb />
+
 
             {/* Filter Section - Thanh lọc giao diện */}
             <div className="bg-white border-b border-gray-200 py-4">

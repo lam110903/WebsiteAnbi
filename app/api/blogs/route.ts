@@ -51,9 +51,10 @@ export async function GET(request: NextRequest) {
             },
         });
     } catch (error) {
-        console.error('Error fetching blogs:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.error('Error fetching blogs:', errorMessage, error);
         return NextResponse.json(
-            { success: false, error: 'Lỗi khi lấy danh sách bài viết' },
+            { success: false, error: `Lỗi khi lấy danh sách bài viết: ${errorMessage}` },
             { status: 500 }
         );
     }
