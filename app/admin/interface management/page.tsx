@@ -149,8 +149,8 @@ function InterfaceManagementPage() {
             showModal('Vui lòng chọn file ảnh trước khi upload.');
             return;
         }
-        if (banners.length >= 3) {
-            showModal('Chỉ được phép tối đa 3 ảnh Banner.');
+        if (banners.length >= 5) {
+            showModal('Chỉ được phép tối đa 5 ảnh Banner.');
             return;
         }
         setUploading(true);
@@ -447,17 +447,17 @@ function InterfaceManagementPage() {
                     <div className="flex justify-between items-center mb-6 border-b pb-4">
                         <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
                             <Image className="w-5 h-5 text-purple-500" />
-                            Banner Trang chủ (<span className="font-bold text-indigo-600">{banners.length}/3</span>)
+                            Banner Trang chủ (<span className="font-bold text-indigo-600">{banners.length}/5</span>)
                         </h2>
-                        <input type="file" accept="image/*" onChange={handleFileChange} disabled={uploading || banners.length >= 3} />
+                        <input type="file" accept="image/*" onChange={handleFileChange} disabled={uploading || banners.length >= 5} />
                         <button
                             onClick={() => {
                                 console.log('Trạng thái:', { uploading, bannersLength: banners.length, selectedFile });
                                 handleUploadBanner();
                             }}
-                            disabled={uploading || banners.length >= 3 || !selectedFile}
+                            disabled={uploading || banners.length >= 5 || !selectedFile}
                             className={`flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 ml-2
-                                ${uploading || banners.length >= 3 || !selectedFile
+                                ${uploading || banners.length >= 5 || !selectedFile
                                     ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                                     : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md hover:shadow-lg'}`}
                         >
@@ -465,9 +465,9 @@ function InterfaceManagementPage() {
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
                         {banners.length === 0 ? (
-                            <div className="lg:col-span-3 p-10 text-center text-gray-500 border-2 border-dashed border-gray-300 rounded-lg">
+                            <div className="lg:col-span-5 p-10 text-center text-gray-500 border-2 border-dashed border-gray-300 rounded-lg">
                                 <Image className="w-8 h-8 mx-auto mb-2" />
                                 <p>Chưa có banner nào được tải lên. Nhấn **Thêm Ảnh Banner** để bắt đầu.</p>
                             </div>

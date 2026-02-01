@@ -1,112 +1,11 @@
-// Cập nhật trạng thái đơn hàng
-export async function PATCH(
-  req: NextRequest,
-  context: { params: { id: string } }
-) {
-  await dbConnect();
-  const user = await getAuthUser(req);
-  let params = context.params;
-  if (
-    params &&
-    typeof params === 'object' &&
-    'then' in params &&
-    typeof (params as unknown as { then?: unknown }).then === 'function'
-  ) {
-    params = await (params as unknown as Promise<{ id: string }>);
-  }
-  const orderId = params?.id;
-  if (!orderId) {
-    return NextResponse.json({ error: 'Missing orderId in params' }, { status: 400 });
-  }
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  let body: { status?: string, paymentMethod?: string } = {};
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
-  const { status, paymentMethod } = body;
-  // Map mọi trạng thái về tiếng Việt
-  const statusMap: Record<string, string> = {
-    'pending': 'Chờ xử lý',
-    'confirmed': 'Đã xác nhận',
-    'delivered': 'Đã giao hàng',
-    'paid': 'Đã thanh toán',
-    'cancelled': 'Đã hủy',
-    'Chờ xử lý': 'Chờ xử lý',
-    'Đã xác nhận': 'Đã xác nhận',
-    'Đã giao hàng': 'Đã giao hàng',
-    'Đã thanh toán': 'Đã thanh toán',
-    'Đã hủy': 'Đã hủy',
-  };
-  const statusValue = status ? (statusMap[status] || status) : undefined;
-  // Chỉ admin hoặc chủ đơn hàng mới được cập nhật trạng thái
-  let order = null;
-  // Thử tìm theo _id (ObjectId)
-  if (Types.ObjectId.isValid(orderId)) {
-    order = await Order.findById(orderId);
-  }
-  // Nếu không tìm thấy, thử tìm theo orderCode (số)
-  if (!order) {
-    order = await Order.findOne({ orderCode: Number(orderId) });
-  }
-  if (!order) {
-    return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-  }
-  if (!(user.admin || user.role === 'admin' || order.userId === user.uid)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  if (statusValue) order.status = statusValue;
-  if (paymentMethod) order.paymentMethod = paymentMethod;
-  await order.save();
-  return NextResponse.json({ message: 'Order updated', status: order.status, paymentMethod: order.paymentMethod });
-}
-// Xóa đơn hàng theo id (chỉ cho phép admin)
-export async function DELETE(
-  req: NextRequest,
-  context: { params: { id: string } }
-) {
-  await dbConnect();
-  const user = await getAuthUser(req);
-  let params = context.params;
-  if (
-    params &&
-    typeof params === 'object' &&
-    'then' in params &&
-    typeof (params as unknown as { then?: unknown }).then === 'function'
-  ) {
-    params = await (params as unknown as Promise<{ id: string }>);
-  }
-  const orderId = params?.id;
-
-  if (!orderId) {
-    return NextResponse.json({ error: 'Missing orderId in params' }, { status: 400 });
-  }
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  // Bỏ kiểm tra quyền admin, cho phép mọi user truy cập trang admin xóa đơn hàng
-  try {
-    const deleted = await Order.findByIdAndDelete(orderId);
-    if (!deleted) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-    }
-    return NextResponse.json({ message: 'Order deleted successfully' });
-  } catch (err) {
-    return NextResponse.json({ error: 'Failed to delete order', details: String(err) }, { status: 500 });
-  }
-}
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/lib/models/order';
 import { getAuthUser } from '@/lib/firebaseAdmin';
 import { Types } from 'mongoose';
+import { normalizePaymentMethod } from '@/lib/paymentMethodUtils';
 
 // Lấy chi tiết đơn hàng theo id
-// ...existing code...
-
 export async function GET(
   req: NextRequest,
   context: { params: { id: string } }
@@ -176,21 +75,10 @@ export async function GET(
   };
   const statusVi = statusMap[order.status] || order.status;
   // Ưu tiên lấy paymentMethod thực tế từ order nếu có, fallback info.delivery
-  let paymentMethod = order.paymentMethod || order.info?.delivery || '';
-  // Chuẩn hóa paymentMethod cho chuyển khoản
-  const isBankTransfer = (m?: string) => {
-    if (!m) return false;
-    const val = m.toLowerCase();
-    return val === 'bank' || val === 'chuyen-khoan' || val === 'chuyenkhoan' || val === 'banktransfer' || val === 'bank_transfer';
-  };
-  const paidStatus = ['Đã thanh toán', 'Đã xác nhận', 'Đã giao hàng', 'Hoàn thành'];
-  if (isBankTransfer(paymentMethod)) {
-    if (paidStatus.includes(statusVi)) {
-      paymentMethod = 'bank_paid';
-    } else {
-      paymentMethod = 'bank_pending';
-    }
-  }
+  const paymentMethodRaw = order.paymentMethod || order.info?.delivery || '';
+  // Chuẩn hóa paymentMethod sử dụng utility function
+  const paymentMethod = normalizePaymentMethod(paymentMethodRaw);
+  
   // Gộp dữ liệu trả về
   const responseOrder = {
     _id: order._id,
@@ -210,4 +98,109 @@ export async function GET(
     note: info.note || '',
   };
   return NextResponse.json({ order: responseOrder });
+}
+
+// Cập nhật trạng thái đơn hàng
+export async function PATCH(
+  req: NextRequest,
+  context: { params: { id: string } }
+) {
+  await dbConnect();
+  const user = await getAuthUser(req);
+  let params = context.params;
+  if (
+    params &&
+    typeof params === 'object' &&
+    'then' in params &&
+    typeof (params as unknown as { then?: unknown }).then === 'function'
+  ) {
+    params = await (params as unknown as Promise<{ id: string }>);
+  }
+  const orderId = params?.id;
+  if (!orderId) {
+    return NextResponse.json({ error: 'Missing orderId in params' }, { status: 400 });
+  }
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  let body: { status?: string, paymentMethod?: string } = {};
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const { status, paymentMethod } = body;
+  // Map mọi trạng thái về tiếng Việt
+  const statusMap: Record<string, string> = {
+    'pending': 'Chờ xử lý',
+    'confirmed': 'Đã xác nhận',
+    'delivered': 'Đã giao hàng',
+    'paid': 'Đã thanh toán',
+    'cancelled': 'Đã hủy',
+    'Chờ xử lý': 'Chờ xử lý',
+    'Đã xác nhận': 'Đã xác nhận',
+    'Đã giao hàng': 'Đã giao hàng',
+    'Đã thanh toán': 'Đã thanh toán',
+    'Đã hủy': 'Đã hủy',
+  };
+  const statusValue = status ? (statusMap[status] || status) : undefined;
+  // Chỉ admin hoặc chủ đơn hàng mới được cập nhật trạng thái
+  let order = null;
+  // Thử tìm theo _id (ObjectId)
+  if (Types.ObjectId.isValid(orderId)) {
+    order = await Order.findById(orderId);
+  }
+  // Nếu không tìm thấy, thử tìm theo orderCode (số)
+  if (!order) {
+    order = await Order.findOne({ orderCode: Number(orderId) });
+  }
+  if (!order) {
+    return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  }
+  if (!(user.admin || user.role === 'admin' || order.userId === user.uid)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  if (statusValue) order.status = statusValue;
+  if (paymentMethod) {
+    // Normalize payment method before saving
+    order.paymentMethod = normalizePaymentMethod(paymentMethod);
+  }
+  await order.save();
+  return NextResponse.json({ message: 'Order updated', status: order.status, paymentMethod: order.paymentMethod });
+}
+
+// Xóa đơn hàng theo id (chỉ cho phép admin)
+export async function DELETE(
+  req: NextRequest,
+  context: { params: { id: string } }
+) {
+  await dbConnect();
+  const user = await getAuthUser(req);
+  let params = context.params;
+  if (
+    params &&
+    typeof params === 'object' &&
+    'then' in params &&
+    typeof (params as unknown as { then?: unknown }).then === 'function'
+  ) {
+    params = await (params as unknown as Promise<{ id: string }>);
+  }
+  const orderId = params?.id;
+
+  if (!orderId) {
+    return NextResponse.json({ error: 'Missing orderId in params' }, { status: 400 });
+  }
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  // Bỏ kiểm tra quyền admin, cho phép mọi user truy cập trang admin xóa đơn hàng
+  try {
+    const deleted = await Order.findByIdAndDelete(orderId);
+    if (!deleted) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+    return NextResponse.json({ message: 'Order deleted successfully' });
+  } catch (err) {
+    return NextResponse.json({ error: 'Failed to delete order', details: String(err) }, { status: 500 });
+  }
 }

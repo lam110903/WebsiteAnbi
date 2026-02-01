@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
+import { deleteFromCloudinary } from '@/lib/cloudinaryDelete';
 
 export const runtime = 'nodejs';
 
@@ -69,12 +70,22 @@ export async function DELETE(req: NextRequest) {
         if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
         const logos = mongoose.connection.db.collection('logos');
 
+        // Lấy logo trước khi xóa để có được URL ảnh
+        const logo = await logos.findOne({
+            _id: new mongoose.mongo.ObjectId(id)
+        });
+
         const result = await logos.deleteOne({
             _id: new mongoose.mongo.ObjectId(id)
         });
 
         if (result.deletedCount === 0) {
             return NextResponse.json({ error: 'Không tìm thấy logo' }, { status: 404 });
+        }
+
+        // Nếu tìm thấy logo và có URL, xóa khỏi Cloudinary
+        if (logo && logo.url) {
+            await deleteFromCloudinary(logo.url);
         }
 
         // Cập nhật lại thứ tự sau khi xóa

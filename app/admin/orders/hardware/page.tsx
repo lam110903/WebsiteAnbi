@@ -3,6 +3,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import HardwareOrderDetailModal from "@/app/admin/components/hardware/detail";
 import useFirebaseAuth from "@/app/hooks/useFirebaseAuth";
 import { format } from "date-fns";
+import { generateOrderPDF } from "@/lib/pdfExportService";
 
 
 interface Voucher {
@@ -370,20 +371,9 @@ export default function HardwareOrdersPage() {
               await handleAction(selectedOrder._id, "delete");
               setShowDeleteConfirm(false);
             }}
-            onExportPDF={async () => {
+            onExportPDF={() => {
               if (!selectedOrder) return;
-              const detailNode = document.getElementById('order-detail-pdf');
-              if (!detailNode) return;
-              const html2pdf = (await import('html2pdf.js')).default;
-              html2pdf()
-                .set({
-                  margin: 10,
-                  filename: `order_${selectedOrder._id.slice(-6)}.pdf`,
-                  html2canvas: { scale: 2 },
-                  jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                })
-                .from(detailNode)
-                .save();
+              generateOrderPDF(selectedOrder);
             }}
             showDeleteConfirm={showDeleteConfirm}
             setShowDeleteConfirm={setShowDeleteConfirm}

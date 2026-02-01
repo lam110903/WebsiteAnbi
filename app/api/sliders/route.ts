@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
+import { deleteFromCloudinary } from '@/lib/cloudinaryDelete';
 
 export const runtime = 'nodejs';
 
@@ -69,12 +70,22 @@ export async function DELETE(req: NextRequest) {
         if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
         const sliders = mongoose.connection.db.collection('sliders');
 
+        // Lấy slider trước khi xóa để có được URL ảnh
+        const slider = await sliders.findOne({
+            _id: new mongoose.mongo.ObjectId(id)
+        });
+
         const result = await sliders.deleteOne({
             _id: new mongoose.mongo.ObjectId(id)
         });
 
         if (result.deletedCount === 0) {
             return NextResponse.json({ error: 'Không tìm thấy slider' }, { status: 404 });
+        }
+
+        // Nếu tìm thấy slider và có URL, xóa khỏi Cloudinary
+        if (slider && slider.url) {
+            await deleteFromCloudinary(slider.url);
         }
 
         // Cập nhật lại thứ tự sau khi xóa

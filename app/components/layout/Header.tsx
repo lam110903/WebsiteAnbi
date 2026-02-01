@@ -121,7 +121,7 @@ function Header() {
             ],
             products: [
                 { href: "/product/linh-kien", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
-                { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
+                // { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
             ]
         },
         en: {

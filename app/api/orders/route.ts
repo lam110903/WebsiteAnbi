@@ -3,6 +3,7 @@ import dbConnect from '@/lib/mongodb';
 import Order from '@/lib/models/order';
 import Cart, { ICartItem } from '@/lib/models/cart';
 import { getAuthUser } from '@/lib/firebaseAdmin';
+import { normalizePaymentMethod } from '@/lib/paymentMethodUtils';
 
 // Lấy danh sách đơn hàng của user hoặc admin
 export async function GET(req: NextRequest) {
@@ -22,7 +23,8 @@ export async function GET(req: NextRequest) {
   }
   const orders = await Order.find(query).sort({ date: -1 });
   const mappedOrders = orders.map(order => {
-    const paymentMethod = order.paymentMethod || (order.info && order.info.delivery) || '';
+    const paymentMethodRaw = order.paymentMethod || (order.info && order.info.delivery) || '';
+    const paymentMethod = normalizePaymentMethod(paymentMethodRaw);
     return {
       ...order.toObject(),
       paymentMethod,
@@ -114,7 +116,7 @@ export async function POST(req: NextRequest) {
     voucher,
     discount,
     status: 'pending',
-    paymentMethod: typeof paymentMethod === 'string' ? paymentMethod : '',
+    paymentMethod: normalizePaymentMethod(typeof paymentMethod === 'string' ? paymentMethod : ''),
     orderCode
   });
   await order.save();

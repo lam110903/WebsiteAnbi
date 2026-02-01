@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { getPaymentMethodLabel } from './paymentMethodUtils';
 
 interface WebConsultationEmailData {
     customerName: string;
@@ -237,6 +238,8 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
 
         // Format orderId as short code (e.g. #B3FB7C)
         const shortOrderId = data.orderId ? `#${data.orderId.slice(-6).toUpperCase()}` : '';
+        // Use normalized payment method label
+        const paymentMethodLabel = getPaymentMethodLabel(data.paymentMethod);
 
         const htmlContent = `
 <!DOCTYPE html>
@@ -273,7 +276,7 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
             <div class="info-row"><span class="info-label">Họ tên:</span> <span class="info-value">${data.fullName}</span></div>
             <div class="info-row"><span class="info-label">Số điện thoại:</span> <span class="info-value">${data.phone}</span></div>
             <div class="info-row"><span class="info-label">Địa chỉ:</span> <span class="info-value">${data.address}</span></div>
-            <div class="info-row"><span class="info-label">Phương thức thanh toán:</span> <span class="info-value">${data.paymentMethod}</span></div>
+            <div class="info-row"><span class="info-label">Phương thức thanh toán:</span> <span class="info-value">${paymentMethodLabel}</span></div>
             <div class="info-row"><span class="info-label">Ngày đặt:</span> <span class="info-value">${data.createdAt ? new Date(data.createdAt).toLocaleString('vi-VN') : ''}</span></div>
             ${data.note ? `<div class="info-row"><span class="info-label">Ghi chú:</span> <span class="info-value">${data.note}</span></div>` : ''}
             <div class="section-title" style="margin-top:24px;">Sản phẩm</div>
@@ -301,7 +304,7 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
             `Họ tên: ${data.fullName}`,
             `Số điện thoại: ${data.phone}`,
             `Địa chỉ: ${data.address}`,
-            `Phương thức thanh toán: ${data.paymentMethod}`,
+            `Phương thức thanh toán: ${paymentMethodLabel}`,
             `Ngày đặt: ${data.createdAt ? new Date(data.createdAt).toLocaleString('vi-VN') : ''}`,
             data.note ? `Ghi chú: ${data.note}` : '',
             '',

@@ -1,3 +1,9 @@
+import { NextResponse } from 'next/server';
+import connectDB from '@/lib/mongodb';
+import { deleteFromCloudinary } from '@/lib/cloudinaryDelete';
+
+export const runtime = 'nodejs';
+
 export async function DELETE(req: Request) {
   try {
     await connectDB();
@@ -7,8 +13,18 @@ export async function DELETE(req: Request) {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    
+    // Lấy banner trước khi xóa để có được URL ảnh
+    const banner = await banners.findOne({ _id: new mongoose.mongo.ObjectId(id) });
+    
+    // Xóa khỏi database
     const result = await banners.deleteOne({ _id: new mongoose.mongo.ObjectId(id) });
+    
     if (result.deletedCount === 1) {
+      // Nếu tìm thấy banner và có URL, xóa khỏi Cloudinary
+      if (banner && banner.url) {
+        await deleteFromCloudinary(banner.url);
+      }
       return NextResponse.json({ success: true });
     } else {
       return NextResponse.json({ error: 'Banner not found or already deleted' }, { status: 404 });
@@ -17,10 +33,6 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
 }
-import { NextResponse } from 'next/server';
-import connectDB from '@/lib/mongodb';
-
-export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   try {

@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
-import { User } from 'lucide-react';
+import { User, BadgeQuestionMark, Award, TrendingUp, Users, Zap, Crown, CheckCircle, X } from 'lucide-react';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 import SidebarUser from "../../components/ui/Slidebar user";
 import Image from 'next/image';
@@ -10,8 +10,6 @@ import Image from 'next/image';
 function AccountPage() {
     const { user, loading } = useFirebaseAuth();
     const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
-    const [avatarUploading, setAvatarUploading] = useState(false);
-    const [avatarError, setAvatarError] = useState<string | null>(null);
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
     // Personal info state
@@ -32,6 +30,9 @@ function AccountPage() {
         gender?: string;
         address?: string;
     }>({});
+
+    // Rank modal state
+    const [showRankModal, setShowRankModal] = useState(false);
 
     // Validation functions
     const validateDisplayName = (value: string) => {
@@ -298,7 +299,15 @@ function AccountPage() {
                     <div className="flex-1">
                         {/* Tổng quan Section */}
                         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-                            <h2 className="text-xl font-bold text-gray-900 mb-6">Tổng quan</h2>
+                            <div className="flex items-center justify-between mb-6">
+                                <h2 className="text-xl font-bold text-gray-900">Tổng quan</h2>
+                                <button
+                                    onClick={() => setShowRankModal(true)}
+                                    className="p-2 hover:bg-gray-100 rounded-lg transition"
+                                >
+                                    <BadgeQuestionMark size={20} className="text-gray-500" />
+                                </button>
+                            </div>
 
                             {/* User Info Grid */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
@@ -361,7 +370,7 @@ function AccountPage() {
                                     )}
                                 </div>
                                 <div className="flex flex-col gap-2">
-                                    <h3 className="text-sm font-medium text-gray-700">Ảnh đại diện</h3>
+                                    <h3 className="text-sm font-medium text-gray-700">Ảnh đại diện của bạn</h3>
                                 </div>
                             </div>
                         </div>

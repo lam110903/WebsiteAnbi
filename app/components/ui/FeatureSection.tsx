@@ -2,7 +2,7 @@
 import React from "react";
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import { Code, Settings, HardDrive, Zap, CheckCircle } from 'lucide-react'; // 💡 Import Lucide Icons
+import { Code, Settings, HardDrive, Zap, CheckCircle, BarChart3 } from 'lucide-react'; // 💡 Import Lucide Icons
 
 // 1. ĐỊNH NGHĨA INTERFACE CHO TAB
 interface ITab {
@@ -40,6 +40,22 @@ const tabsData: ITab[] = [
     },
     {
         id: 2,
+        title: "Phần mềm Quản trị",
+        icon: <BarChart3 size={24} />, // 💡 Icon Quản trị doanh nghiệp
+        headline: "Hệ thống Quản trị Doanh Nghiệp - Tối ưu Quy trình Kinh doanh",
+        content: [
+            "Quản lý toàn bộ quy trình kinh doanh: bán hàng, mua hàng, kho hàng và tài chính.",
+            "Tự động hóa báo cáo doanh thu, tồn kho, và lợi nhuận theo thời gian thực.",
+            "Hệ thống CRM tích hợp giúp quản lý khách hàng, dự án và hợp đồng hiệu quả.",
+            "Phân tích dữ liệu và dashboard trực quan hỗ trợ quyết định kinh doanh."
+        ],
+        ctaText: "Tìm hiểu giải pháp ERP",
+        ctaLink: "/servicess/design-software",
+        imageSrc: { phone: "/images/mockup/phone-erp.png", tablet: "/images/mockup/tablet-erp.png" },
+        imageAlt: "Giao diện hệ thống quản trị doanh nghiệp trên máy tính"
+    },
+    {
+        id: 3,
         title: "Phần Mềm AI",
         icon: <Settings size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
         headline: "Đột Phá Hiệu Suất Với Hệ Sinh Thái Công Cụ Thông Minh",
@@ -55,7 +71,7 @@ const tabsData: ITab[] = [
         imageAlt: "Giao diện ứng dụng phần mềm trên thiết bị di động"
     },
     {
-        id: 3,
+        id: 4,
         title: "Phần Cứng",
         icon: <HardDrive size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
         headline: "Tool Phần cứng chính hãng - Hiệu năng cao cho công việc và giải trí",
@@ -71,7 +87,7 @@ const tabsData: ITab[] = [
         imageAlt: "Thiết bị phần cứng máy tính và phụ kiện"
     },
     {
-        id: 4,
+        id: 5,
         title: "Tối ưu Marketing",
         icon: <Zap size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
         headline: "Công cụ Marketing hiệu quả, tăng tỷ lệ chuyển đổi bán hàng",
@@ -85,7 +101,7 @@ const tabsData: ITab[] = [
         ctaLink: "/marketing-tools",
         imageSrc: { phone: "/images/mockup/phone-marketing.png", tablet: "/images/mockup/tablet-marketing.png" },
         imageAlt: "Biểu đồ marketing và công cụ quảng cáo trên thiết bị"
-    }
+    },
 ];
 
 // 3. HÀM TÌM KIẾM TAB (Đã thêm type)
@@ -126,7 +142,7 @@ export default function FeatureSection() {
                         </span>
                     </h2>
                     <p className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg lg:text-xl text-gray-500 max-w-2xl mx-auto px-4">
-                        Giải pháp toàn diện từ Website, Phần mềm, Phần cứng đến Marketing.
+                        Giải pháp toàn diện từ Website, Phần mềm quản trị doanh nghiệp, Phần cứng đến Marketing.
                     </p>
                 </div>
 
@@ -145,26 +161,25 @@ export default function FeatureSection() {
                         </div>
                     )}
 
-                    {/* 💡 1. TABS MENU: Modern Pill Style */}
-                    <div className="relative p-1 sm:p-1.5 bg-gradient-to-r from-gray-100 to-gray-50 rounded-xl sm:rounded-2xl mb-6 sm:mb-8 md:mb-10 overflow-x-auto scrollbar-hide z-10">
-                        <div className="flex gap-1 sm:gap-2 min-w-max">
+                    {/* 💡 1. TABS MENU: Modern Pill Style - Full Content Display */}
+                    <div className="relative p-2 sm:p-2.5 md:p-3 bg-gradient-to-r from-gray-100 to-gray-50 rounded-xl sm:rounded-2xl md:rounded-3xl mb-8 sm:mb-10 md:mb-12 overflow-x-auto md:overflow-visible scrollbar-hide z-10 [-webkit-overflow-scrolling:touch]">
+                        <div className="flex flex-wrap md:flex-nowrap gap-2 sm:gap-2.5 md:gap-3 justify-start">
                             {tabsData.map((t) => (
                                 <button
                                     key={t.id}
                                     onClick={() => setActive(t.id)}
                                     className={`
-                                        group relative flex items-center gap-1.5 sm:gap-2 md:gap-3 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3.5 rounded-lg sm:rounded-xl transition-all duration-300 font-medium text-xs sm:text-sm md:text-base whitespace-nowrap
+                                        group relative flex items-center gap-1.5 px-2.5 py-2 sm:px-4 sm:py-2.5 md:px-6 md:py-3 rounded-lg sm:rounded-xl md:rounded-2xl transition-all duration-300 font-medium text-xs sm:text-sm md:text-base whitespace-normal flex-shrink-0 min-w-fit
                                         ${active === t.id
-                                            ? "bg-gradient-to-r from-orange-400 via-orange-400 to-orange-500 text-white shadow-lg shadow-orange-500/25 scale-[1.02]"
+                                            ? "bg-gradient-to-r from-orange-400 via-orange-400 to-orange-500 text-white shadow-lg shadow-orange-500/25 scale-[1.01]"
                                             : "text-gray-600 hover:text-gray-900 hover:bg-white/80 hover:shadow-md"
                                         }
                                     `}
                                 >
-                                    <div className={`transition-transform duration-300 [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 ${active === t.id ? "scale-110" : "text-orange-500 group-hover:scale-110"}`}>
+                                    <div className={`transition-transform duration-300 flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 md:[&>svg]:w-6 md:[&>svg]:h-6 ${active === t.id ? "scale-110" : "text-orange-500 group-hover:scale-110"}`}>
                                         {t.icon}
                                     </div>
-                                    <span className="hidden md:inline font-semibold">{t.title}</span>
-                                    <span className="md:hidden font-semibold">{t.title.split(' ').slice(0, 2).join(' ')}</span>
+                                    <span className="font-semibold">{t.title}</span>
                                 </button>
                             ))}
                         </div>
@@ -304,7 +319,7 @@ const ContentDisplay = ({ currentTab }: { currentTab: ITab }) => {
                         alt={currentTab.imageAlt}
                         width={900}
                         height={600}
-                        className="mx-auto object-contain w-[220px] sm:w-[360px] md:w-[520px] lg:w-[680px] xl:w-[820px] h-auto rounded-2xl shadow-2xl ring-1 ring-black/5 transition-transform duration-500 hover:scale-[1.02] rotate-0 sm:-rotate-2 sm:translate-x-1"
+                        className="mx-auto object-contain w-[340px] sm:w-[540px] md:w-[760px] lg:w-[920px] xl:w-[1080px] h-auto rounded-2xl shadow-2xl ring-1 ring-black/5 transition-transform duration-500 hover:scale-[1.02] rotate-0 sm:-rotate-2 sm:translate-x-1"
                         unoptimized
                     />
                 </div>

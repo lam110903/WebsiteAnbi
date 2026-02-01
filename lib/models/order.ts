@@ -19,6 +19,7 @@ export interface IOrder extends Document {
   }>;
   total: number;
   status: string;
+  paymentMethod?: string;
 }
 
 const OrderSchema: Schema = new Schema({
@@ -65,7 +66,8 @@ const OrderSchema: Schema = new Schema({
     discount: Number,
   },
   discount: Number,
-  status: { type: String, default: 'pending' }
+  status: { type: String, default: 'pending' },
+  paymentMethod: { type: String, default: '' }
 });
 
 export default mongoose.models.Order || mongoose.model<IOrder>('Order', OrderSchema);

@@ -5,6 +5,7 @@ import Header from "@/app/components/layout/Header";
 import Footer from "@/app/components/layout/Footer";
 import useFirebaseAuth from "@/app/hooks/useFirebaseAuth";
 import Image from "next/image";
+import { getPaymentMethodLabelWithStatus } from "@/lib/paymentMethodUtils";
 
 const statusConfig = {
     completed: { label: "Hoàn thành", color: "bg-green-100 text-green-700" },
@@ -49,23 +50,8 @@ interface Order {
 
 // Mapping for payment methods (case-insensitive, covers variants and special cases)
 const getPaymentMethodLabel = (raw?: string): string => {
-    if (!raw) return '';
-    const method = raw.toLowerCase().trim();
-    if (method === 'bank_paid') return 'Chuyển khoản QR/Số TK (Đã thanh toán)';
-    if (method === 'bank_pending') return 'Chuyển khoản QR/Số TK (Chờ thanh toán)';
-    if ([
-        'bank', 'banktransfer', 'bank_transfer', 'chuyen-khoan', 'chuyenkhoan'
-    ].includes(method)) return 'Chuyển khoản QR/Số TK';
-    const paymentMethodMap: Record<string, string> = {
-        bank: 'Chuyển khoản QR/Số TK',
-        cod: 'Thanh toán khi nhận hàng',
-        home: 'Thanh toán khi nhận hàng',
-        momo: 'Ví MoMo',
-        vnpay: 'VNPay',
-        zalopay: 'ZaloPay',
-    };
-    if (paymentMethodMap[method]) return paymentMethodMap[method];
-    return raw.trim().charAt(0).toUpperCase() + raw.trim().slice(1);
+    // Use centralized utility - it handles all variations
+    return getPaymentMethodLabelWithStatus(raw, '') || '';
 };
 
 function OrderDetailPage() {
