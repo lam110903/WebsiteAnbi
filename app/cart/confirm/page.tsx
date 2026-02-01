@@ -95,11 +95,6 @@ function ConfirmPage() {
             if (!value.trim()) setWardError('Vui lòng chọn phường/xã');
             else setWardError('');
         }
-        if (name === 'note') {
-            if (!value.trim()) setAddressError('Địa chỉ không được để trống');
-            else if (value.trim().length < 8) setAddressError('Địa chỉ phải từ 8 ký tự trở lên');
-            else setAddressError('');
-        }
     };
 
     useEffect(() => {
@@ -107,7 +102,10 @@ function ConfirmPage() {
         const saved = localStorage.getItem('checkoutForm');
         if (saved) {
             try {
-                setForm(JSON.parse(saved));
+                const parsed = JSON.parse(saved);
+                // Reset note to empty (don't load old notes)
+                parsed.note = '';
+                setForm(parsed);
             } catch { }
         }
     }, []);
@@ -286,6 +284,7 @@ function ConfirmPage() {
                             <div className="flex flex-col">
                                 <input name="address" value={form.address} onChange={handleChange} placeholder="Số nhà, tên đường..." className="border border-gray-200 rounded-lg px-4 py-2 w-full focus:ring-2 focus:ring-orange-400 outline-none" />
                                 {addressError && <span className="text-xs text-red-500 mt-1">{addressError}</span>}
+                                {!form.address.trim() && <span className="text-xs text-red-500 mt-1">⚠️ Địa chỉ không được để trống - Vui lòng nhập số nhà, tên đường</span>}
                             </div>
                         </div>
                         <div className="flex flex-col mt-4">

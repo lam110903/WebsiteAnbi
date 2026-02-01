@@ -45,6 +45,7 @@ interface Order {
     voucher?: { code?: string; discount?: number };
     discount?: number;
     finalTotal?: number;
+    note?: string;
 }
 
 
@@ -150,6 +151,11 @@ function OrderDetailPage() {
                                         </li>
                                     ))}
                                 </ul>
+                            </div>
+                        )}
+                        {order.note && (
+                            <div>
+                                <b>Ghi chú:</b> {order.note}
                             </div>
                         )}
                     </div>
