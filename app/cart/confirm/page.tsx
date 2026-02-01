@@ -86,14 +86,33 @@ function ConfirmPage() {
         if (name === 'city') {
             if (!value.trim()) setCityError('Vui lòng chọn tỉnh/thành phố');
             else setCityError('');
+            // Reset district and ward if city changes
+            if (value.trim()) {
+                setDistrictError('');
+                setWardError('');
+            }
         }
         if (name === 'district') {
-            if (!value.trim()) setDistrictError('Vui lòng chọn quận/huyện');
-            else setDistrictError('');
+            if (!form.city.trim()) {
+                setDistrictError('Vui lòng chọn tỉnh/thành phố trước');
+            } else if (!value.trim()) {
+                setDistrictError('Vui lòng chọn quận/huyện');
+            } else {
+                setDistrictError('');
+            }
+            // Reset ward if district changes
+            if (value.trim()) {
+                setWardError('');
+            }
         }
         if (name === 'ward') {
-            if (!value.trim()) setWardError('Vui lòng chọn phường/xã');
-            else setWardError('');
+            if (!form.district.trim()) {
+                setWardError('Vui lòng chọn quận/huyện trước');
+            } else if (!value.trim()) {
+                setWardError('Vui lòng chọn phường/xã');
+            } else {
+                setWardError('');
+            }
         }
     };
 
@@ -125,6 +144,38 @@ function ConfirmPage() {
             .then(res => res.json())
             .then(data => setProvinceOptions(data));
     }, []);
+
+    // Load districts khi form.city thay đổi hoặc khi component mount
+    useEffect(() => {
+        if (form.city && provinceOptions.length > 0) {
+            const province = provinceOptions.find((p) => p.name === form.city);
+            if (province) {
+                fetch(`https://provinces.open-api.vn/api/p/${province.code}?depth=2`)
+                    .then(res => res.json())
+                    .then(data => {
+                        setDistrictOptions(data.districts || []);
+                    });
+            }
+        } else {
+            setDistrictOptions([]);
+        }
+    }, [form.city, provinceOptions]);
+
+    // Load wards khi form.district thay đổi hoặc khi component mount
+    useEffect(() => {
+        if (form.district && districtOptions.length > 0) {
+            const district = districtOptions.find((d) => d.name === form.district);
+            if (district) {
+                fetch(`https://provinces.open-api.vn/api/d/${district.code}?depth=2`)
+                    .then(res => res.json())
+                    .then(data => {
+                        setWardOptions(data.wards || []);
+                    });
+            }
+        } else {
+            setWardOptions([]);
+        }
+    }, [form.district, districtOptions]);
 
     useEffect(() => {
         // Lấy danh sách id sản phẩm đã chọn từ query string
@@ -252,10 +303,11 @@ function ConfirmPage() {
                                     {phoneError && <span className="text-xs text-red-500 mt-1">{phoneError}</span>}
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="flex flex-col gap-4">
                                 <div className="flex flex-col">
-                                    <select name="city" value={form.city} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none">
-                                        <option value="">Chọn tỉnh/thành phố</option>
+                                    <label className="text-sm font-medium text-gray-700 mb-2">Tỉnh/Thành phố</label>
+                                    <select name="city" value={form.city} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-orange-400 outline-none w-full">
+                                        <option value="">-- Chọn tỉnh/thành phố --</option>
                                         {provinceOptions.map((p) => (
                                             <option key={p.code} value={p.name}>{p.name}</option>
                                         ))}
@@ -263,8 +315,9 @@ function ConfirmPage() {
                                     {cityError && <span className="text-xs text-red-500 mt-1">{cityError}</span>}
                                 </div>
                                 <div className="flex flex-col">
-                                    <select name="district" value={form.district} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none" disabled={!form.city}>
-                                        <option value="">Chọn quận/huyện</option>
+                                    <label className="text-sm font-medium text-gray-700 mb-2">Quận/Huyện</label>
+                                    <select name="district" value={form.district} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-orange-400 outline-none w-full" disabled={!form.city}>
+                                        <option value="">-- Chọn quận/huyện --</option>
                                         {districtOptions.map((d) => (
                                             <option key={d.code} value={d.name}>{d.name}</option>
                                         ))}
@@ -272,7 +325,8 @@ function ConfirmPage() {
                                     {districtError && <span className="text-xs text-red-500 mt-1">{districtError}</span>}
                                 </div>
                                 <div className="flex flex-col">
-                                    <select name="ward" value={form.ward} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-400 outline-none" disabled={!form.district}>
+                                    <label className="text-sm font-medium text-gray-700 mb-2">Phường/Xã</label>
+                                    <select name="ward" value={form.ward} onChange={handleChange} className="border border-gray-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-orange-400 outline-none w-full" disabled={!form.district}>
                                         <option value="">Chọn phường/xã</option>
                                         {wardOptions.map((w) => (
                                             <option key={w.code} value={w.name}>{w.name}</option>
