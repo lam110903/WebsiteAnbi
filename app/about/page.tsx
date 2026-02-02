@@ -2,7 +2,7 @@
 import Header from "../components/layout/Header";
 import React from "react";
 import Footer from "../components/layout/Footer";
-import OurTeam from "../components/ui/about/OurTeam";
+// import OurTeam from "../components/ui/about/OurTeam";
 import FAQs from "../components/ui/about/FAQs";
 import Image from 'next/image';
 import { motion } from "framer-motion";
@@ -105,7 +105,7 @@ function About() {
                                 </motion.div>
 
                                 <motion.div variants={fadeInUp} className="pt-4">
-                                    <button className="group flex items-center space-x-4 px-8 py-4 bg-gray-900 text-white rounded-full hover:bg-red-500 transition-all duration-300 shadow-xl hover:shadow-red-200">
+                                    <button onClick={() => window.location.href = '/servicess/design-software'} className="group flex items-center space-x-4 px-8 py-4 bg-gray-900 text-white rounded-full hover:bg-red-500 transition-all duration-300 shadow-xl hover:shadow-red-200">
                                         <span className="font-bold tracking-wider uppercase text-sm">Khám phá giải pháp</span>
                                         <div className="bg-white text-black p-1 rounded-full group-hover:rotate-90 transition-transform">
                                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -230,7 +230,7 @@ function About() {
 
             {/* Các section con */}
             <div className="bg-gray-50/30">
-                <OurTeam />
+                {/* <OurTeam /> */}
                 <div className="py-12"><FAQs /></div>
             </div>
 

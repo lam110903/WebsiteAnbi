@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { LayoutDashboard, Image, Trash2, Plus, AlertTriangle, X, Images, Edit2, Link2, Award } from 'lucide-react';
-
+import ImageProduct from '../components/interface management/ImageProduct';
 // Khởi tạo State với dữ liệu RỖNG
 interface Banner {
     _id: string;
@@ -892,8 +892,11 @@ function InterfaceManagementPage() {
                                 </div>
                             ))
                         )}
+
                     </div>
+
                 </section>
+                <ImageProduct />
 
                 {/* Custom Modal */}
                 {modalMessage && <CustomModal message={modalMessage} onClose={closeModal} />}

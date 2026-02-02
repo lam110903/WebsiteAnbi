@@ -11,6 +11,7 @@ import Outstanding from '@/app/components/ui/digital/outstanding';
 import LoginModal from '@/app/components/ui/LoginModal';
 import ProductSearchBar from '@/app/components/ui/digital/ProductSearchBar';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
+import ImageCarousel from '@/app/components/ui/digital/image';
 import {
     Filter,
     Flame,
@@ -280,58 +281,29 @@ function LinhKien() {
                             </h2>
                             <p className="text-gray-500 font-medium flex items-center gap-2">
                                 <span className="w-8 h-[2px] bg-orange-500 inline-block"></span>
-                                Khám phá sản phẩm theo danh mục
+                                Danh mục nổi bật
                             </p>
                         </div>
 
                     </div>
 
                     <div className="relative">
-                        {/* Previous Button */}
-                        <button
-                            onClick={() => scrollToDirection('left')}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white rounded-full shadow-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-all"
-                        >
-                            <ChevronLeft className="w-6 h-6 text-gray-700" />
-                        </button>
-
-                        {/* Next Button */}
-                        <button
-                            onClick={() => scrollToDirection('right')}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white rounded-full shadow-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-all"
-                        >
-                            <ChevronRight className="w-6 h-6 text-gray-700" />
-                        </button>
-
-                        {/* Scrollable Container */}
-                        <div
-                            ref={scrollRef}
-                            onMouseDown={handleMouseDown}
-                            onMouseMove={handleMouseMove}
-                            onMouseUp={handleMouseUp}
-                            onMouseLeave={handleMouseLeave}
-                            className="flex gap-5 overflow-x-auto pb-4 scrollbar-hide scroll-smooth cursor-grab active:cursor-grabbing select-none px-12"
-                            style={{ userSelect: isDragging ? 'none' : 'auto' }}
-                        >
+                        {/* Grid Container - Responsive: 3 danh mục, Desktop: 8 danh mục */}
+                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3 lg:gap-4">
                             {loading ? (
-                                <div className="flex items-center justify-center w-full py-8">
+                                <div className="col-span-full flex items-center justify-center w-full py-8">
                                     <Loader className="w-8 h-8 text-orange-500 animate-spin" />
                                 </div>
                             ) : categories.length === 0 ? (
-                                <div className="text-center py-8 text-gray-500">Không có danh mục</div>
+                                <div className="col-span-full text-center py-8 text-gray-500">Không có danh mục</div>
                             ) : (
                                 categories.map((c) => (
                                     <Link
                                         key={c._id}
                                         href={`/categories/?id=${c._id}&name=${encodeURIComponent(c.name)}`}
-                                        onClick={(e) => {
-                                            if (isDragging) {
-                                                e.preventDefault();
-                                            }
-                                        }}
-                                        className="group/card min-w-[140px] md:min-w-[160px] bg-white rounded-2xl p-6 flex flex-col items-center gap-3 border border-gray-200 shadow-sm hover:shadow-md hover:border-orange-200 transition-all duration-300"
+                                        className="group/card bg-white rounded-2xl p-3 lg:p-4 flex flex-col items-center gap-2 lg:gap-3 border border-gray-200 shadow-sm hover:shadow-md hover:border-orange-200 transition-all duration-300"
                                     >
-                                        <div className="w-20 h-20 relative flex items-center justify-center">
+                                        <div className="w-16 lg:w-20 h-16 lg:h-20 relative flex items-center justify-center flex-shrink-0">
                                             {c.image ? (
                                                 <div className="w-full h-full relative">
                                                     <Image
@@ -342,12 +314,12 @@ function LinhKien() {
                                                     />
                                                 </div>
                                             ) : (
-                                                <Cpu className="w-16 h-16 text-orange-500" />
+                                                <Cpu className="w-12 lg:w-16 h-12 lg:h-16 text-orange-500" />
                                             )}
                                         </div>
 
-                                        <div className="text-center">
-                                            <h3 className="text-sm font-semibold text-gray-900 group-hover/card:text-orange-600 transition-colors">
+                                        <div className="text-center w-full">
+                                            <h3 className="text-xs lg:text-sm font-semibold text-gray-900 group-hover/card:text-orange-600 transition-colors line-clamp-2">
                                                 {c.name}
                                             </h3>
                                         </div>
@@ -362,6 +334,9 @@ function LinhKien() {
 
             <div>
                 <Outstanding />
+            </div>
+            <div>
+                <ImageCarousel />
             </div>
 
             {/* Sản phẩm nổi bật */}
