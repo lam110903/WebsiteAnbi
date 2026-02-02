@@ -39,15 +39,25 @@ export async function GET(req: NextRequest) {
     const enrichedData = await Promise.all(
       topups.map(async (topup) => {
         const user = await User.findOne({ uid: topup.userId }).lean();
+        
+        // Tính coin dựa trên phương thức
+        let actualAmount = topup.amount;
+        if (topup.type === 'viettel-card') {
+          // Thẻ cào Viettel: chỉ nhận 70% (trừ phí 30%)
+          actualAmount = Math.floor(topup.amount * 0.7);
+        }
+        const coin = Math.floor(actualAmount / 1000);
+        
         return {
           _id: topup._id,
           userId: topup.userId,
           email: user?.email || topup.email || 'N/A',
           orderCode: topup.orderCode,
           amount: topup.amount,
+          actualAmount: actualAmount,
           status: topup.status,
           type: topup.type || 'payos',
-          coin: Math.floor(topup.amount / 1000),
+          coin: coin,
           createdAt: topup.createdAt,
           updatedAt: topup.updatedAt,
         };

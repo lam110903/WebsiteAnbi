@@ -48,29 +48,32 @@ export async function GET(req: NextRequest) {
         topup.payosData = paymentRequest;
         await topup.save();
 
-        // Cộng tiền cho user
+        // Tính toán dựa trên phương thức
+        let amountToAdd = topup.amount;
+        if (topup.type === 'viettel-card') {
+          // Thẻ cào Viettel: chỉ cộng 70% (phí 30%)
+          amountToAdd = Math.floor(topup.amount * 0.7);
+        }
+
+        // C\u1ed9ng ti\u1ec1n cho user (balance \u0111\u01b0\u1ee3c c\u1ed9ng theo coin, kh\u00f4ng ph\u1ea3i VND)
         const user = await User.findOne({ uid: topup.userId });
         if (user) {
-          // Tính toán dựa trên phương thức
-          let amountToAdd = topup.amount;
-          if (topup.type === 'viettel-card') {
-            // Thẻ cào Viettel: chỉ cộng 70% (phí 30%)
-            amountToAdd = Math.floor(topup.amount * 0.7);
-          }
-          const dcoin = Math.floor(amountToAdd / 1000);
-          user.balance = (user.balance || 0) + amountToAdd;
+          const coinToAdd = Math.floor(amountToAdd / 1000);
+          user.balance = (user.balance || 0) + coinToAdd;
           user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
           await user.save();
-          console.log('Check-Status: Đã cộng tiền cho user', { 
+          console.log('Check-Status: \u0110\u00e3 c\u1ed9ng ti\u1ec1n cho user', { 
             uid: user.uid, 
             balance: user.balance,
-            amountToAdd,
+            coinToAdd,
             type: topup.type
           });
         }
 
         return NextResponse.json({ 
           amount: topup.amount, 
+          actualAmount: amountToAdd, // Số tiền thực tế nhận được sau trừ phí
+          coin: Math.floor(amountToAdd / 1000), // Coin dựa trên số tiền thực tế
           status: 'success',
           fromPayOS: true,
           message: 'Updated from PayOS'

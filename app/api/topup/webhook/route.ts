@@ -65,12 +65,12 @@ export async function POST(req: NextRequest) {
           // Thẻ cào Viettel: chỉ cộng 70% (phí 30%)
           amountToAdd = Math.floor(topup.amount * 0.7);
         }
-        // Quy đổi: 1,000 VNĐ = 1 Đ
-        const dcoin = Math.floor(amountToAdd / 1000);
-        user.balance = (user.balance || 0) + amountToAdd;
+        // Quy đổi: 1,000 VNĐ = 1 Đ (balance được cộng theo coin)
+        const coinToAdd = Math.floor(amountToAdd / 1000);
+        user.balance = (user.balance || 0) + coinToAdd;
         user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
         await user.save();
-        console.log('WEBHOOK: Đã cộng tiền cho user', { uid: user.uid, balance: user.balance, amountToAdd, type: topup.type });
+        console.log('WEBHOOK: Đã cộng tiền cho user', { uid: user.uid, balance: user.balance, coinToAdd, type: topup.type });
       } else {
         console.error('WEBHOOK: Không tìm thấy user để cộng tiền', { uid: topup.userId });
       }

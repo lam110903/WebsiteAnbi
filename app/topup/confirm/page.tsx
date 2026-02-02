@@ -37,15 +37,20 @@ function ConfirmPage() {
                 .then(res => res.json())
                 .then(data => {
                     setAmount(data.amount || 0)
-                    setCoin(Math.floor((data.amount || 0) / 1000))
+                    // Sử dụng actualAmount nếu có (đã trừ phí), nếu không thì tính từ amount
+                    const actualAmount = data.actualAmount || data.amount || 0;
+                    setCoin(data.coin || Math.floor(actualAmount / 1000))
                     setStatus(data.status || 'pending')
                     setLoading(false)
-                    
-                    console.log('Confirm Page - Status Check:', { 
-                        orderCode, 
+
+                    console.log('Confirm Page - Status Check:', {
+                        orderCode,
                         status: data.status,
+                        amount: data.amount,
+                        actualAmount: data.actualAmount,
+                        coin: data.coin,
                         from: data.fromPayOS ? 'PayOS' : data.fromWebhook ? 'Webhook' : 'Database',
-                        pollCount 
+                        pollCount
                     });
 
                     if (data.status === 'success' && userId) {
@@ -54,7 +59,7 @@ function ConfirmPage() {
                             .then(data => setUser(data))
                             .catch(err => console.error('Failed to fetch user:', err))
                     }
-                    
+
                     if (data.status !== 'success' && pollCount < maxPolls) {
                         pollCount++
                         timeout = setTimeout(fetchTopup, 4000)
@@ -92,7 +97,7 @@ function ConfirmPage() {
                     )}
                     {user && (
                         <div style={{ color: '#333', marginBottom: 16 }}>
-                            Số dư mới: <b>{user.balance.toLocaleString()} VND</b><br />
+                            Số dư mới: <b>{user.balance.toLocaleString()} coin</b><br />
                             Tổng coin hiện có: <b>{user.points}</b>
                         </div>
                     )}

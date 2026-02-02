@@ -37,17 +37,27 @@ export async function GET(req: NextRequest) {
     const total = await Topup.countDocuments(filter);
 
     // Format dữ liệu để hiển thị
-    const transactions = topups.map(topup => ({
-      _id: topup._id,
-      orderCode: topup.orderCode,
-      amount: topup.amount,
-      status: topup.status,
-      type: topup.type || 'payos',
-      createdAt: topup.createdAt,
-      updatedAt: topup.updatedAt,
-      // Tính coin nhận được (1,000 VND = 1 coin)
-      coin: Math.floor(topup.amount / 1000),
-    }));
+    const transactions = topups.map(topup => {
+      // Tính coin dựa trên phương thức
+      let actualAmount = topup.amount;
+      if (topup.type === 'viettel-card') {
+        // Thẻ cào Viettel: chỉ nhận 70% (trừ phí 30%)
+        actualAmount = Math.floor(topup.amount * 0.7);
+      }
+      const coin = Math.floor(actualAmount / 1000);
+      
+      return {
+        _id: topup._id,
+        orderCode: topup.orderCode,
+        amount: topup.amount,
+        actualAmount: actualAmount,
+        status: topup.status,
+        type: topup.type || 'payos',
+        createdAt: topup.createdAt,
+        updatedAt: topup.updatedAt,
+        coin: coin,
+      };
+    });
 
     return NextResponse.json({ 
       success: true, 
