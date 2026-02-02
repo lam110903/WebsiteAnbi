@@ -18,6 +18,35 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   const topup = await Topup.findByIdAndUpdate(id, { status, updatedAt: new Date() }, { new: true });
   if (!topup) return NextResponse.json({ error: 'Không tìm thấy thẻ' }, { status: 404 });
 
+  // Khi status = 'success', cộng coin vào tài khoản user
+  if (status === 'success' && topup.userId) {
+    try {
+      const user = await WebUser.findOne({ uid: topup.userId });
+      if (user) {
+        // Tính toán coin dựa trên phương thức
+        let amountToAdd = topup.amount;
+        if (topup.type === 'viettel-card') {
+          // Thẻ cào Viettel: chỉ cộng 70% (phí 30%)
+          amountToAdd = Math.floor(topup.amount * 0.7);
+        }
+        // Quy đổi: 1,000 VNĐ = 1 Đ (coin)
+        const coinToAdd = Math.floor(amountToAdd / 1000);
+        user.balance = (user.balance || 0) + coinToAdd;
+        user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
+        await user.save();
+        console.log('Admin confirm: Đã cộng coin cho user', {
+          uid: user.uid,
+          balance: user.balance,
+          coinToAdd,
+          type: topup.type,
+          topupId: id
+        });
+      }
+    } catch (e) {
+      console.error('Lỗi khi cộng coin cho user:', e);
+    }
+  }
+
   // Gửi email cho user nếu trạng thái là success hoặc failed
   if ((status === 'success' || status === 'failed') && topup.userId) {
     try {
