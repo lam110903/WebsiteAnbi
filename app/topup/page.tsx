@@ -140,7 +140,12 @@ function TopUpPage() {
             const res = await fetch('/api/topup/payos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: parseInt(amount, 10), userId: user.uid, orderCode }),
+                body: JSON.stringify({ 
+                    amount: parseInt(amount, 10), 
+                    userId: user.uid, 
+                    orderCode,
+                    email: user.email || '' // Gửi email
+                }),
             });
             const data = await res.json();
             if (data.payUrl) {

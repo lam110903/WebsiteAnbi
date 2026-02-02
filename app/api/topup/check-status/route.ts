@@ -51,14 +51,21 @@ export async function GET(req: NextRequest) {
         // Cộng tiền cho user
         const user = await User.findOne({ uid: topup.userId });
         if (user) {
-          const dcoin = Math.floor(topup.amount / 1000);
-          user.balance = (user.balance || 0) + dcoin;
+          // Tính toán dựa trên phương thức
+          let amountToAdd = topup.amount;
+          if (topup.type === 'viettel-card') {
+            // Thẻ cào Viettel: chỉ cộng 70% (phí 30%)
+            amountToAdd = Math.floor(topup.amount * 0.7);
+          }
+          const dcoin = Math.floor(amountToAdd / 1000);
+          user.balance = (user.balance || 0) + amountToAdd;
           user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
           await user.save();
           console.log('Check-Status: Đã cộng tiền cho user', { 
             uid: user.uid, 
-            balance: user.balance, 
-            points: user.points 
+            balance: user.balance,
+            amountToAdd,
+            type: topup.type
           });
         }
 

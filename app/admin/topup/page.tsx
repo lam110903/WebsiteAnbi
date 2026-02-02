@@ -1,5 +1,7 @@
 'use client';
 import React, { useState } from 'react';
+import HistoryPage from '../components/transactions/history';
+
 interface Topup {
     _id?: string;
     amount: number;
@@ -166,12 +168,19 @@ function TopupPage() {
                                         <button className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded text-gray-700 font-semibold" onClick={() => handleDelete(item._id!)}>Xóa</button>
                                     </td>
                                 </tr>
+
                             ))}
                         </tbody>
                     </table>
                 </div>
             )}
+            <div className="mt-8">
+                <HistoryPage />
+            </div>
+
+
         </div>
+
     );
 }
 export default TopupPage;

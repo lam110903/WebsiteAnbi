@@ -9,16 +9,23 @@ const payos = new PayOS({
 
 export async function POST(req: NextRequest) {
   try {
-    const { amount, userId, orderCode: clientOrderCode } = await req.json();
+    const { amount, userId, orderCode: clientOrderCode, email } = await req.json();
     const orderCode = clientOrderCode || Date.now();
     // Log thông tin trước khi kết nối DB
-    console.log('PayOS API: chuẩn bị kết nối DB', { orderCode, userId, amount });
+    console.log('PayOS API: chuẩn bị kết nối DB', { orderCode, userId, amount, email });
     const dbConnect = (await import('@/app/lib/mongodb')).default;
     const Topup = (await import('@/lib/models/topup')).default;
     await dbConnect();
     console.log('PayOS API: đã kết nối DB, chuẩn bị lưu Topup');
     try {
-      const topup = await Topup.create({ orderCode, userId, amount: Number(amount), status: 'pending' });
+      const topup = await Topup.create({ 
+        orderCode, 
+        userId, 
+        amount: Number(amount), 
+        status: 'pending',
+        email: email || '', // Lưu email nếu có
+        type: 'payos'
+      });
       console.log('PayOS API: Đã lưu Topup thành công', topup);
     } catch (err) {
       console.error('PayOS API: Lỗi khi lưu Topup', err);
