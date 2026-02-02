@@ -8,7 +8,22 @@ import Manufacturer from '@/lib/models/manufacturer';
 export async function GET(req: NextRequest) {
   try {
     await dbConnect();
-    const products = await Product.find().populate('category').populate('manufacturer');
+    const { searchParams } = new URL(req.url);
+    const saleOnly = searchParams.get('sale') === 'true';
+
+    let query: Record<string, unknown> = {};
+
+    // Nếu sale=true, lọc các sản phẩm có isSale hoặc isDiscount = true
+    if (saleOnly) {
+      query = {
+        $or: [
+          { isSale: true },
+          { isDiscount: true },
+        ],
+      };
+    }
+
+    const products = await Product.find(query).populate('category').populate('manufacturer');
     return NextResponse.json({ success: true, data: products });
   } catch (error) {
     console.error('Error fetching products:', error);

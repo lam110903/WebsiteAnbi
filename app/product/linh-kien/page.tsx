@@ -12,6 +12,7 @@ import LoginModal from '@/app/components/ui/LoginModal';
 import ProductSearchBar from '@/app/components/ui/digital/ProductSearchBar';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import ImageCarousel from '@/app/components/ui/digital/image';
+import SalesPage from '@/app/components/ui/digital/Sales';
 import {
     Filter,
     Flame,
@@ -331,17 +332,16 @@ function LinhKien() {
                 </section>
 
             </main>
-
+            {/* Sản phẩm nổi bật */}
             <div>
                 <Outstanding />
             </div>
             <div>
                 <ImageCarousel />
             </div>
-
-            {/* Sản phẩm nổi bật */}
-
-
+            <div>
+                <SalesPage />
+            </div>
             <div>
                 <div className="w-full px-2 sm:px-6 lg:px-10 py-4 sm:py-6">
                     {/* Tiêu đề và bộ lọc tiêu chí */}
