@@ -61,9 +61,8 @@ export async function POST(req: NextRequest) {
       if (user) {
         // Quy đổi: 1,000 VNĐ = 1 Đ
         const dcoin = Math.floor(topup.amount / 1000);
-        user.balance = (user.balance || 0) + topup.amount;
+        user.balance = (user.balance || 0) + dcoin;
         user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
-        user.points = (user.points || 0) + dcoin;
         await user.save();
         console.log('WEBHOOK: Đã cộng tiền cho user', { uid: user.uid, balance: user.balance, points: user.points });
       } else {

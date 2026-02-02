@@ -24,29 +24,48 @@ function ConfirmPage() {
     const [loading, setLoading] = useState(true)
     useEffect(() => {
         let timeout: NodeJS.Timeout | undefined
+        let pollCount = 0
+        const maxPolls = 30 // Tối đa 2 phút (30 * 4s)
         const orderCode = getOrderCodeFromUrl()
         if (!orderCode) {
             setLoading(false)
             return
         }
         const fetchTopup = () => {
-            fetch(`/api/topup/get-amount?orderCode=${orderCode}`)
+            // Thử check-status trước (kết nối PayOS), nếu fail thì fallback sang get-amount
+            fetch(`/api/topup/check-status?orderCode=${orderCode}`)
                 .then(res => res.json())
                 .then(data => {
                     setAmount(data.amount || 0)
                     setCoin(Math.floor((data.amount || 0) / 1000))
                     setStatus(data.status || 'pending')
                     setLoading(false)
+                    
+                    console.log('Confirm Page - Status Check:', { 
+                        orderCode, 
+                        status: data.status,
+                        from: data.fromPayOS ? 'PayOS' : data.fromWebhook ? 'Webhook' : 'Database',
+                        pollCount 
+                    });
+
                     if (data.status === 'success' && userId) {
                         fetch(`/api/user/${userId}`)
                             .then(res => res.json())
                             .then(data => setUser(data))
+                            .catch(err => console.error('Failed to fetch user:', err))
                     }
-                    if (data.status !== 'success') {
+                    
+                    if (data.status !== 'success' && pollCount < maxPolls) {
+                        pollCount++
                         timeout = setTimeout(fetchTopup, 4000)
+                    } else if (pollCount >= maxPolls) {
+                        console.warn('Max polls reached, stopping polling')
                     }
                 })
-                .catch(() => setLoading(false))
+                .catch(err => {
+                    console.error('Fetch error:', err)
+                    setLoading(false)
+                })
         }
         fetchTopup()
         return () => { if (timeout) clearTimeout(timeout) }
