@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
     Settings,
     LayoutDashboard,
@@ -17,6 +18,7 @@ import {
     Eye,
     ChartNoAxesCombined,
     CircleDollarSign,
+    Clapperboard,
 
 } from 'lucide-react';
 
@@ -37,8 +39,11 @@ const EvaluatePage = lazy(() => import("../../evaluate/page"));
 const AccessPage = lazy(() => import("../../access/page"));
 const StatisticalPage = lazy(() => import("../../statistical/page"));
 const TopUpPage = lazy(() => import("../../topup/page"));
+const AdminVideoPage = lazy(() => import("../../video/page"));
 
 export default function Sidebar() {
+    const router = useRouter();
+
     // State xác định mục đang chọn
     const [activeSection, setActiveSection] = useState("giao-dien");
     // State thu gọn/mở rộng menu cha
@@ -65,6 +70,16 @@ export default function Sidebar() {
         }
         setIsInitialized(true);
     }, []);
+
+// Kiểm tra xác thực admin từ cookie
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            const isLoggedIn = document.cookie.includes("admin_logged_in=true");
+            if (!isLoggedIn) {
+                router.push("/admin/login");
+            }
+        }
+    }, [router]);
 
     // Fetch số liên hệ mới
     const fetchNewContactCount = useCallback(async () => {
@@ -217,6 +232,11 @@ export default function Sidebar() {
             key: "topup-manage",
             icon: CircleDollarSign,
             label: "Quản lý đơn nạp",
+        },
+        {
+            key: "video-manage",
+            icon: Clapperboard,
+            label: "Quản lý Video",
         }
 
     ];
@@ -334,6 +354,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <TopUpPage />
+                    </Suspense>
+                );
+            case "video-manage":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <AdminVideoPage />
                     </Suspense>
                 );
             case "cai-dat":

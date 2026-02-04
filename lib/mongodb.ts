@@ -13,16 +13,23 @@ async function connectDB() {
   if (cached.conn) {
     return cached.conn;
   }
+
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI, {
-      bufferCommands: false,
-    }).then((mongoose) => {
-      return mongoose;
-    });
+    const opts = {
+      bufferCommands: true,
+      maxPoolSize: 10,
+    };
+    cached.promise = mongoose.connect(MONGODB_URI, opts);
   }
-  cached.conn = await cached.promise;
-  (global as GlobalWithMongoose).mongoose = cached;
-  return cached.conn;
+
+  try {
+    cached.conn = await cached.promise;
+    (global as GlobalWithMongoose).mongoose = cached;
+    return cached.conn;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
 }
 
 export default connectDB;

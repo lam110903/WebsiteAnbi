@@ -1,0 +1,29 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  
+  // Cho phép truy cập /admin/login mà không cần xác thực
+  if (pathname === '/admin/login') {
+    return NextResponse.next();
+  }
+  
+  // Kiểm tra nếu là đường dẫn admin khác
+  if (pathname.startsWith('/admin')) {
+    const adminLoginCookie = request.cookies.get('admin_logged_in')?.value;
+    
+    // Nếu không có cookie đăng nhập, chuyển hướng tới trang đăng nhập
+    if (adminLoginCookie !== 'true') {
+      const loginUrl = new URL('/admin/login', request.url);
+      loginUrl.searchParams.set('callbackUrl', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+  
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/admin/:path*'],
+};
+

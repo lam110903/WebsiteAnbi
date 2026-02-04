@@ -13,6 +13,7 @@ import ProductSearchBar from '@/app/components/ui/digital/ProductSearchBar';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import ImageCarousel from '@/app/components/ui/digital/image';
 import SalesPage from '@/app/components/ui/digital/Sales';
+import ReviewPage from '@/app/components/ui/digital/Review';
 import {
     Filter,
     Flame,
@@ -26,6 +27,7 @@ import {
     Search,
     ArrowRight
 } from 'lucide-react';
+import Review from '@/lib/models/review';
 
 interface ICategory {
     _id: string;
@@ -341,6 +343,9 @@ function LinhKien() {
             </div>
             <div>
                 <SalesPage />
+            </div>
+            <div>
+                <ReviewPage />
             </div>
             <div>
                 <div className="w-full px-2 sm:px-6 lg:px-10 py-4 sm:py-6">

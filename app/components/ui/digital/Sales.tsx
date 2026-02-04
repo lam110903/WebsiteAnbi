@@ -310,35 +310,35 @@ function SalesPage() {
     };
 
     return (
-        <div className="w-full bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4">
+        <div className="w-full bg-gradient-to-br from-gray-50 to-gray-100 py-4 sm:py-6 md:py-8 px-3 sm:px-4 md:px-6">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
-                <div className="mb-6">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                <div className="mb-4 sm:mb-5 md:mb-6">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">
                         Sản phẩm giảm giá
                     </h1>
                 </div>
                 {/* Loading State */}
                 {loading ? (
-                    <div className="flex items-center justify-center py-20">
-                        <Loader className="w-8 h-8 animate-spin text-red-500" />
+                    <div className="flex items-center justify-center py-12 sm:py-16 md:py-20">
+                        <Loader className="w-6 sm:w-7 md:w-8 h-6 sm:h-7 md:h-8 animate-spin text-red-500" />
                     </div>
                 ) : filteredProducts.length === 0 ? (
-                    <div className="text-center py-20 bg-white rounded-lg shadow-md">
-                        <h3 className="text-xl font-semibold text-gray-600 mb-2">
+                    <div className="text-center py-12 sm:py-16 md:py-20 bg-white rounded-lg shadow-md">
+                        <h3 className="text-lg sm:text-xl font-semibold text-gray-600 mb-2">
                             Không tìm thấy sản phẩm
                         </h3>
-                        <p className="text-gray-500">Hãy thử lại với các tìm kiếm khác</p>
+                        <p className="text-xs sm:text-sm text-gray-500">Hãy thử lại với các tìm kiếm khác</p>
                     </div>
                 ) : (
                     /* Horizontal Scroll Container */
-                    <div className="relative">
+                    <div className="relative px-3 sm:px-4 md:px-0">
                         {/* Left Arrow */}
                         <button
                             onClick={() => scrollToDirection('left')}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 bg-white rounded-full p-2 shadow-lg hover:bg-gray-100 transition-colors"
+                            className="hidden sm:flex absolute left-0 sm:-left-2 md:left-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1.5 sm:p-2 shadow-lg hover:bg-gray-100 transition-colors"
                         >
-                            <ChevronLeft className="w-6 h-6 text-gray-700" />
+                            <ChevronLeft className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 text-gray-700" />
                         </button>
 
                         {/* Products Scroll Container */}
@@ -348,7 +348,7 @@ function SalesPage() {
                             onMouseLeave={handleMouseLeave}
                             onMouseUp={handleMouseUp}
                             onMouseMove={handleMouseMove}
-                            className="flex overflow-x-auto gap-4 pb-4 scroll-smooth cursor-grab active:cursor-grabbing"
+                            className="flex overflow-x-auto gap-2 sm:gap-3 md:gap-4 pb-2 sm:pb-3 md:pb-4 scroll-smooth cursor-grab active:cursor-grabbing"
                             style={{ scrollBehavior: 'smooth' }}
                         >
                             {filteredProducts.map((product) => {
@@ -360,28 +360,28 @@ function SalesPage() {
                                 return (
                                     <div
                                         key={product._id}
-                                        className="flex-shrink-0 w-56 bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow overflow-hidden cursor-pointer group"
+                                        className="flex-shrink-0 w-40 sm:w-48 md:w-56 bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-md hover:shadow-xl transition-shadow overflow-hidden cursor-pointer group"
                                         onClick={() => handleOpenProductDetail(product)}
                                     >
                                         {/* Image Container */}
-                                        <div className="relative h-56 bg-gradient-to-br from-orange-100 to-orange-50 overflow-hidden flex items-center justify-center group-hover:from-orange-200 group-hover:to-orange-100 transition-colors">
+                                        <div className="relative h-40 sm:h-48 md:h-56 bg-gradient-to-br from-orange-100 to-orange-50 overflow-hidden flex items-center justify-center group-hover:from-orange-200 group-hover:to-orange-100 transition-colors">
                                             {product.image ? (
                                                 <Image
                                                     src={product.image}
                                                     alt={product.name}
                                                     width={200}
                                                     height={200}
-                                                    className="object-contain w-40 h-40"
+                                                    className="object-contain w-28 sm:w-32 md:w-40 h-28 sm:h-32 md:h-40"
                                                 />
                                             ) : (
-                                                <div className="flex items-center justify-center text-gray-400 text-sm h-full">
+                                                <div className="flex items-center justify-center text-gray-400 text-xs sm:text-sm h-full">
                                                     Không có ảnh
                                                 </div>
                                             )}
 
                                             {/* Discount Badge */}
-                                            <div className="absolute top-4 left-4">
-                                                <div className="bg-gradient-to-r from-red-600 to-red-700 text-white px-2.5 py-1 rounded-md font-bold text-xs shadow-lg">
+                                            <div className="absolute top-2 sm:top-3 left-2 sm:left-4">
+                                                <div className="bg-gradient-to-r from-red-600 to-red-700 text-white px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md font-bold text-xs shadow-lg">
                                                     Giảm {discountPercent}%
                                                 </div>
                                             </div>
@@ -393,12 +393,12 @@ function SalesPage() {
                                                     handleToggleFavorite(product._id);
                                                 }}
                                                 disabled={favoriteLoading === product._id}
-                                                className={`absolute top-3 right-3 bg-white rounded-full p-2 shadow-md hover:bg-gray-100 transition-colors border-2 ${wishlist.includes(product._id)
+                                                className={`absolute top-2 sm:top-3 right-2 sm:right-3 bg-white rounded-full p-1.5 sm:p-2 shadow-md hover:bg-gray-100 transition-colors border-2 ${wishlist.includes(product._id)
                                                     ? 'ring-2 ring-red-400 bg-red-50 scale-110'
                                                     : 'border-red-100 hover:scale-110'
                                                     }`}
                                             >
-                                                <Heart className={`w-5 h-5 transition-all ${wishlist.includes(product._id)
+                                                <Heart className={`w-4 sm:w-5 h-4 sm:h-5 transition-all ${wishlist.includes(product._id)
                                                     ? 'text-red-500 fill-red-500'
                                                     : 'text-gray-400'
                                                     }`} />
@@ -406,22 +406,22 @@ function SalesPage() {
                                         </div>
 
                                         {/* Product Info */}
-                                        <div className="p-4">
+                                        <div className="p-2 sm:p-3 md:p-4">
                                             {/* Name */}
-                                            <h3 className="font-semibold text-gray-800 mb-3 line-clamp-2 text-sm h-9">
+                                            <h3 className="font-semibold text-gray-800 mb-2 sm:mb-3 line-clamp-2 text-xs sm:text-sm md:text-sm h-7 sm:h-9">
                                                 {product.name}
                                             </h3>
 
                                             {/* Rating */}
-                                            <div className="flex items-center gap-2 mb-3">
-                                                <div className="flex text-yellow-400 text-sm">
+                                            <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
+                                                <div className="flex text-yellow-400 text-xs sm:text-sm">
                                                     {(() => {
                                                         const stats = reviewStats[product._id] || reviewStats[product.name] || { count: 0, avg: product.rating || 0 };
                                                         const avgRounded = Math.round(stats.avg || product.rating || 0);
                                                         return (
                                                             <>
                                                                 {[...Array(5)].map((_, i) => (
-                                                                    <span key={i}>
+                                                                    <span key={i} className="text-xs sm:text-sm">
                                                                         {i < avgRounded ? '⭐' : '☆'}
                                                                     </span>
                                                                 ))}
@@ -438,20 +438,20 @@ function SalesPage() {
                                             </div>
 
                                             {/* Pricing */}
-                                            <div className="flex items-center gap-2 mb-3">
-                                                <span className="text-lg font-bold text-orange-600">
+                                            <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3 flex-wrap h-8">
+                                                <span className="text-base sm:text-lg font-bold text-orange-600">
                                                     {product.sellingPrice.toLocaleString('vi-VN')}₫
                                                 </span>
                                                 <span className="text-xs text-gray-500 line-through">
                                                     {product.originalPrice.toLocaleString('vi-VN')}₫
                                                 </span>
-                                                <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">
+                                                <span className="text-xs font-bold text-red-600 bg-red-50 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                                                     -{discountPercent}%
                                                 </span>
                                             </div>
 
                                             {/* Stock Status */}
-                                            <div className="text-xs text-green-600 font-semibold mb-4">
+                                            <div className="text-xs text-green-600 font-semibold mb-3 sm:mb-4 h-6 flex items-center">
                                                 {product.stock > 0 ? (
                                                     <>Còn {product.stock} sản phẩm</>
                                                 ) : (
@@ -466,17 +466,17 @@ function SalesPage() {
                                                     handleAddToCart(product);
                                                 }}
                                                 disabled={product.stock === 0 || addingToCart === product._id}
-                                                className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 text-sm"
+                                                className="w-full py-2 sm:py-2.5 md:py-3 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 text-xs sm:text-sm"
                                             >
                                                 {addingToCart === product._id ? (
                                                     <>
-                                                        <Loader className="w-4 h-4 animate-spin" />
+                                                        <Loader className="w-4 sm:w-5 h-4 sm:h-5 animate-spin" />
                                                         Đang thêm...
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <ShoppingCart className="w-4 h-4" />
-                                                        {product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}
+                                                        <ShoppingCart className="w-4 sm:w-5 h-4 sm:h-5" />
+                                                        {product.stock > 0 ? 'Thêm vào giỏ hàng' : 'Hết hàng'}
                                                     </>
                                                 )}
                                             </button>
@@ -489,9 +489,9 @@ function SalesPage() {
                         {/* Right Arrow */}
                         <button
                             onClick={() => scrollToDirection('right')}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 bg-white rounded-full p-2 shadow-lg hover:bg-gray-100 transition-colors"
+                            className="hidden sm:flex absolute right-0 sm:-right-2 md:right-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1.5 sm:p-2 shadow-lg hover:bg-gray-100 transition-colors"
                         >
-                            <ChevronRight className="w-6 h-6 text-gray-700" />
+                            <ChevronRight className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 text-gray-700" />
                         </button>
                     </div>
                 )}
@@ -500,9 +500,9 @@ function SalesPage() {
             {/* Toast notifications */}
             {cartToast && (
                 <div
-                    className={`fixed top-6 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                    className={`fixed top-4 sm:top-6 left-1/2 z-[9999] -translate-x-1/2 px-3 sm:px-4 py-2 rounded-lg shadow-lg text-white text-xs sm:text-sm font-semibold transition-all duration-300
                         ${cartToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
-                    style={{ minWidth: 200, textAlign: 'center' }}
+                    style={{ minWidth: 180, maxWidth: 'calc(100% - 2rem)', textAlign: 'center' }}
                 >
                     {cartToast.message}
                 </div>
@@ -510,9 +510,9 @@ function SalesPage() {
 
             {favoriteToast && (
                 <div
-                    className={`fixed top-16 left-1/2 z-[9999] -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-white text-sm font-semibold transition-all duration-300
+                    className={`fixed top-16 sm:top-20 left-1/2 z-[9999] -translate-x-1/2 px-3 sm:px-4 py-2 rounded-lg shadow-lg text-white text-xs sm:text-sm font-semibold transition-all duration-300
                         ${favoriteToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}
-                    style={{ minWidth: 200, textAlign: 'center' }}
+                    style={{ minWidth: 180, maxWidth: 'calc(100% - 2rem)', textAlign: 'center' }}
                 >
                     {favoriteToast.message}
                 </div>
