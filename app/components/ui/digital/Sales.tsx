@@ -387,21 +387,39 @@ function SalesPage() {
                                             </div>
 
                                             {/* Wishlist Button */}
+                                            {/* Wishlist Button */}
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleToggleFavorite(product._id);
                                                 }}
                                                 disabled={favoriteLoading === product._id}
-                                                className={`absolute top-2 sm:top-3 right-2 sm:right-3 bg-white rounded-full p-1.5 sm:p-2 shadow-md hover:bg-gray-100 transition-colors border-2 ${wishlist.includes(product._id)
-                                                    ? 'ring-2 ring-red-400 bg-red-50 scale-110'
-                                                    : 'border-red-100 hover:scale-110'
-                                                    }`}
+                                                className={`
+    absolute top-3 right-3 z-10
+    flex items-center justify-center
+    w-9 h-9 sm:w-10 sm:h-10 
+    rounded-full transition-all duration-300 ease-out
+    backdrop-blur-sm
+    ${wishlist.includes(product._id)
+                                                        ? 'bg-red-50 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.3)] scale-110'
+                                                        : 'bg-white/90 text-gray-400 hover:text-red-500 hover:bg-white shadow-md hover:shadow-lg active:scale-90'
+                                                    }
+    ${favoriteLoading === product._id ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}
+  `}
                                             >
-                                                <Heart className={`w-4 sm:w-5 h-4 sm:h-5 transition-all ${wishlist.includes(product._id)
-                                                    ? 'text-red-500 fill-red-500'
-                                                    : 'text-gray-400'
-                                                    }`} />
+                                                {favoriteLoading === product._id ? (
+                                                    <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : (
+                                                    <Heart
+                                                        className={`
+        w-5 h-5 transition-transform duration-300
+        ${wishlist.includes(product._id)
+                                                                ? 'fill-current scale-110'
+                                                                : 'fill-transparent group-hover:scale-110'
+                                                            }
+      `}
+                                                    />
+                                                )}
                                             </button>
                                         </div>
 
@@ -445,9 +463,9 @@ function SalesPage() {
                                                 <span className="text-xs text-gray-500 line-through">
                                                     {product.originalPrice.toLocaleString('vi-VN')}₫
                                                 </span>
-                                                <span className="text-xs font-bold text-red-600 bg-red-50 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
+                                                {/* <span className="text-xs font-bold text-red-600 bg-red-50 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                                                     -{discountPercent}%
-                                                </span>
+                                                </span> */}
                                             </div>
 
                                             {/* Stock Status */}

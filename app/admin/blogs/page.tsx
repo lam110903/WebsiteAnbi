@@ -57,6 +57,7 @@ interface Blog {
     views: number;
     isPublished: boolean;
     isFeatured: boolean;
+    displayInHardware: boolean;
     publishedAt?: string;
     createdAt: string;
 }
@@ -87,6 +88,7 @@ export default function BlogsPage() {
         tags: "",
         isPublished: false,
         isFeatured: false,
+        displayInHardware: false,
     });
 
     // Search & filter
@@ -242,6 +244,7 @@ export default function BlogsPage() {
                     content,
                     tags: blogForm.tags.split(",").map((t) => t.trim()).filter(Boolean),
                     isFeatured: blogForm.isFeatured,
+                    displayInHardware: blogForm.displayInHardware,
                 }),
             });
 
@@ -311,6 +314,7 @@ export default function BlogsPage() {
             tags: "",
             isPublished: false,
             isFeatured: false,
+            displayInHardware: false,
         });
         setEditingBlog(null);
         if (editorRef.current) {
@@ -330,6 +334,7 @@ export default function BlogsPage() {
             tags: blog.tags.join(", "),
             isPublished: blog.isPublished,
             isFeatured: blog.isFeatured ?? false,
+            displayInHardware: blog.displayInHardware ?? false,
         });
         setShowBlogModal(true);
         setTimeout(() => {
@@ -426,8 +431,8 @@ export default function BlogsPage() {
                 <button
                     onClick={() => setActiveTab("blogs")}
                     className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all ${activeTab === "blogs"
-                            ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg"
-                            : "bg-white text-gray-600 hover:bg-gray-50"
+                        ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg"
+                        : "bg-white text-gray-600 hover:bg-gray-50"
                         }`}
                 >
                     <FileText className="w-5 h-5" />
@@ -436,8 +441,8 @@ export default function BlogsPage() {
                 <button
                     onClick={() => setActiveTab("categories")}
                     className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all ${activeTab === "categories"
-                            ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg"
-                            : "bg-white text-gray-600 hover:bg-gray-50"
+                        ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg"
+                        : "bg-white text-gray-600 hover:bg-gray-50"
                         }`}
                 >
                     <Folder className="w-5 h-5" />
@@ -494,8 +499,8 @@ export default function BlogsPage() {
                                             <td className="py-3 px-4">
                                                 <span
                                                     className={`px-3 py-1 rounded-full text-xs font-medium ${cat.isActive
-                                                            ? "bg-green-100 text-green-700"
-                                                            : "bg-gray-100 text-gray-600"
+                                                        ? "bg-green-100 text-green-700"
+                                                        : "bg-gray-100 text-gray-600"
                                                         }`}
                                                 >
                                                     {cat.isActive ? "Hoạt động" : "Ẩn"}
@@ -611,6 +616,7 @@ export default function BlogsPage() {
                                                 <th className="text-left py-3 px-4 font-semibold text-gray-600">Danh mục</th>
                                                 <th className="text-left py-3 px-4 font-semibold text-gray-600">Trạng thái</th>
                                                 <th className="text-left py-3 px-4 font-semibold text-gray-600">Nổi bật</th>
+                                                <th className="text-left py-3 px-4 font-semibold text-gray-600">Linh kiện</th>
                                                 <th className="text-left py-3 px-4 font-semibold text-gray-600">Ngày tạo</th>
                                                 <th className="text-center py-3 px-4 font-semibold text-gray-600">Thao tác</th>
                                             </tr>
@@ -640,8 +646,8 @@ export default function BlogsPage() {
                                                     <td className="py-3 px-4">
                                                         <span
                                                             className={`px-3 py-1 rounded-full text-xs font-medium ${blog.isPublished
-                                                                    ? "bg-green-100 text-green-700"
-                                                                    : "bg-yellow-100 text-yellow-700"
+                                                                ? "bg-green-100 text-green-700"
+                                                                : "bg-yellow-100 text-yellow-700"
                                                                 }`}
                                                         >
                                                             {blog.isPublished ? "Đã xuất bản" : "Bản nháp"}
@@ -681,6 +687,35 @@ export default function BlogsPage() {
                                                             )}
                                                         </div>
                                                     </td>
+                                                    <td className="py-3 px-4">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={blog.displayInHardware ?? false}
+                                                            onChange={async (e) => {
+                                                                setActionLoading(blog._id);
+                                                                try {
+                                                                    const response = await fetch(`/api/blogs/${blog._id}`, {
+                                                                        method: "PUT",
+                                                                        headers: { "Content-Type": "application/json" },
+                                                                        body: JSON.stringify({ displayInHardware: e.target.checked }),
+                                                                    });
+                                                                    const data = await response.json();
+                                                                    if (data.success) {
+                                                                        fetchBlogs();
+                                                                        console.log(`Cập nhật hiện thị Linh kiện cho bài viết ${blog.title} thành công:`, e.target.checked);
+                                                                    } else {
+                                                                        console.error("Lỗi cập nhật hiện thị Linh kiện:", data.error);
+                                                                    }
+                                                                } catch (error) {
+                                                                    console.error("Lỗi cập nhật hiện thị Linh kiện:", error);
+                                                                } finally {
+                                                                    setActionLoading(null);
+                                                                }
+                                                            }}
+                                                            className="w-5 h-5 accent-blue-500 cursor-pointer"
+                                                            title="Hiển thị ở mục Linh kiện"
+                                                        />
+                                                    </td>
                                                     <td className="py-3 px-4 text-sm text-gray-500">
                                                         {formatDate(blog.createdAt)}
                                                     </td>
@@ -690,8 +725,8 @@ export default function BlogsPage() {
                                                                 onClick={() => handleTogglePublish(blog)}
                                                                 disabled={actionLoading === blog._id}
                                                                 className={`p-2 rounded-lg transition-colors ${blog.isPublished
-                                                                        ? "hover:bg-yellow-100 text-yellow-600"
-                                                                        : "hover:bg-green-100 text-green-600"
+                                                                    ? "hover:bg-yellow-100 text-yellow-600"
+                                                                    : "hover:bg-green-100 text-green-600"
                                                                     }`}
                                                                 title={blog.isPublished ? "Ẩn bài" : "Xuất bản"}
                                                             >
@@ -950,6 +985,18 @@ export default function BlogsPage() {
                                         />
                                         <label htmlFor="isPublished" className="text-sm font-medium text-gray-700">
                                             Xuất bản ngay
+                                        </label>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            type="checkbox"
+                                            id="displayInHardware"
+                                            checked={blogForm.displayInHardware}
+                                            onChange={(e) => setBlogForm({ ...blogForm, displayInHardware: e.target.checked })}
+                                            className="w-5 h-5 rounded text-blue-500"
+                                        />
+                                        <label htmlFor="displayInHardware" className="text-sm font-medium text-gray-700">
+                                            Hiện thị ở mục Linh kiện
                                         </label>
                                     </div>
                                 </div>

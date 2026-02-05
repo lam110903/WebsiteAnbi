@@ -347,54 +347,10 @@ function LinhKien() {
             <div>
                 <ReviewPage />
             </div>
-            <div>
-                <div className="w-full px-2 sm:px-6 lg:px-10 py-4 sm:py-6">
+            <div className="-mt-2">
+                <div className="w-full px-2 sm:px-6 lg:px-10 py-0">
                     {/* Tiêu đề và bộ lọc tiêu chí */}
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-4 sm:mb-5 pr-2 sm:pr-0">
-                        <h4 className="text-base xs:text-lg sm:text-xl font-bold text-gray-800 tracking-tight whitespace-nowrap">
-                            Chọn theo tiêu chí
-                        </h4>
-                        <div className="h-[1px] sm:h-[2px] flex-1 bg-gradient-to-r from-gray-200 to-transparent mt-1 sm:mt-0"></div>
-                        {/* Nút reset bộ lọc */}
-                    </div>
-                    {/* Toolbar: Bộ lọc tiêu chí rõ ràng, dễ thao tác, responsive đẹp */}
-                    <div className="flex flex-wrap gap-2 sm:gap-3 pb-4 sm:pb-0 w-full">
-                        {/* Tất cả */}
-                        <button
-                            onClick={() => handleSort('default')}
-                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'default' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
-                            aria-pressed={sortBy === 'default'}
-                        >
-                            <Filter className="w-4 h-4" />
-                            <span className="text-xs xs:text-sm sm:text-base">Tất cả</span>
-                        </button>
-                        {/* Khuyến mãi HOT */}
-                        <button
-                            onClick={() => handleSort('sale')}
-                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'sale' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
-                            aria-pressed={sortBy === 'sale'}
-                        >
-                            <Flame className="w-4 h-4" />
-                            <span className="text-xs xs:text-sm sm:text-base">Khuyến mãi HOT</span>
-                        </button>
-                        {/* Giá Thấp - Cao */}
-                        <button
-                            onClick={() => handleSort('low-high')}
-                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'low-high' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
-                            aria-pressed={sortBy === 'low-high'}
-                        >
-                            <SortAsc className="w-4 h-4" />
-                            <span className="text-xs xs:text-sm sm:text-base">Giá Thấp - Cao</span>
-                        </button>
-                        {/* Giá Cao - Thấp */}
-                        <button
-                            onClick={() => handleSort('high-low')}
-                            className={`flex items-center gap-2 px-3 xs:px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border font-medium shadow-sm transition-all whitespace-nowrap ${sortBy === 'high-low' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-100 text-gray-600 hover:border-orange-400 hover:text-orange-500 hover:bg-orange-50/30'}`}
-                            aria-pressed={sortBy === 'high-low'}
-                        >
-                            <SortDesc className="w-4 h-4" />
-                            <span className="text-xs xs:text-sm sm:text-base">Giá Cao - Thấp</span>
-                        </button>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-0 sm:mb-0 pr-2 sm:pr-0">
                     </div>
                 </div>
                 <ListProduct

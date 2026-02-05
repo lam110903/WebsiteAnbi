@@ -13,6 +13,7 @@ export interface IBlog extends Document {
     views: number;
     isPublished: boolean;
     isFeatured: boolean;
+    displayInHardware: boolean;
     publishedAt?: Date;
     createdAt: Date;
     updatedAt: Date;
@@ -66,6 +67,10 @@ const BlogSchema = new Schema(
             default: false,
         },
         isFeatured: {
+            type: Boolean,
+            default: false,
+        },
+        displayInHardware: {
             type: Boolean,
             default: false,
         },

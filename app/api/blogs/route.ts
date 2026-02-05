@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
         const category = searchParams.get('category');
         const search = searchParams.get('search');
         const isPublished = searchParams.get('isPublished');
+        const displayInHardware = searchParams.get('displayInHardware');
 
         // Build query
         const query: Record<string, unknown> = {};
@@ -23,6 +24,10 @@ export async function GET(request: NextRequest) {
 
         if (isPublished !== null && isPublished !== undefined && isPublished !== '') {
             query.isPublished = isPublished === 'true';
+        }
+
+        if (displayInHardware !== null && displayInHardware !== undefined && displayInHardware !== '') {
+            query.displayInHardware = displayInHardware === 'true';
         }
 
         if (search) {
@@ -40,9 +45,15 @@ export async function GET(request: NextRequest) {
             .limit(limit)
             .lean();
 
+        // Đảm bảo displayInHardware có giá trị
+        const blogsWithDefaults = blogs.map(blog => ({
+            ...blog,
+            displayInHardware: blog.displayInHardware ?? false,
+        }));
+
         return NextResponse.json({
             success: true,
-            data: blogs,
+            data: blogsWithDefaults,
             pagination: {
                 page,
                 limit,
@@ -65,7 +76,7 @@ export async function POST(request: NextRequest) {
     try {
         await connectDB();
         const body = await request.json();
-        const { title, thumbnail, description, content, category, author, tags, isPublished, isFeatured } = body;
+        const { title, thumbnail, description, content, category, author, tags, isPublished, isFeatured, displayInHardware } = body;
 
         if (!title || !thumbnail || !description || !content || !category) {
             return NextResponse.json(
@@ -84,6 +95,7 @@ export async function POST(request: NextRequest) {
             tags: tags || [],
             isPublished: isPublished || false,
             isFeatured: isFeatured || false,
+            displayInHardware: displayInHardware || false,
             publishedAt: isPublished ? new Date() : undefined,
         });
 

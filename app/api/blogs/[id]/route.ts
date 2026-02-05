@@ -34,7 +34,13 @@ export async function GET(
             );
         }
 
-        return NextResponse.json({ success: true, data: blog });
+        // Đảm bảo displayInHardware có giá trị
+        const blogWithDefaults = {
+            ...blog,
+            displayInHardware: blog.displayInHardware ?? false,
+        };
+
+        return NextResponse.json({ success: true, data: blogWithDefaults });
     } catch (error) {
         console.error('Error fetching blog:', error);
         return NextResponse.json(
@@ -53,7 +59,7 @@ export async function PUT(
         await connectDB();
         const { id } = await params;
         const body = await request.json();
-        const { title, thumbnail, description, content, category, author, tags, isPublished, isFeatured } = body;
+        const { title, thumbnail, description, content, category, author, tags, isPublished, isFeatured, displayInHardware } = body;
 
         const updateData: Record<string, unknown> = {};
         
@@ -72,6 +78,9 @@ export async function PUT(
         }
         if (isFeatured !== undefined) {
             updateData.isFeatured = isFeatured;
+        }
+        if (displayInHardware !== undefined) {
+            updateData.displayInHardware = displayInHardware;
         }
 
         const blog = await Blog.findByIdAndUpdate(

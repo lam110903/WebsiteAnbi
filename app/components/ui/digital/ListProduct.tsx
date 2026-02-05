@@ -3,6 +3,8 @@ import React from 'react';
 import { useWishlist } from '../../../hooks/WishlistContext';
 import Image from 'next/image';
 import { Star, ShoppingCart, Heart, Loader } from 'lucide-react';
+import BlogTech from './BlogTech';
+import Guarantee from './Guarantee';
 
 interface Product {
     _id: string;
@@ -33,9 +35,30 @@ const ProductGrid: React.FC<ProductGridProps> = ({
 }) => {
     // Thanh tìm kiếm sản phẩm
     const [searchTerm, setSearchTerm] = React.useState('');
-    const filteredProducts = products.filter(p =>
-        p.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const [sortType, setSortType] = React.useState<'all' | 'price-low' | 'price-high' | 'discount'>('all');
+
+    const filteredProducts = React.useMemo(() => {
+        let result = products.filter(p =>
+            p.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+
+        // Áp dụng sắp xếp
+        if (sortType === 'price-low') {
+            result = result.sort((a, b) => a.sellingPrice - b.sellingPrice);
+        } else if (sortType === 'price-high') {
+            result = result.sort((a, b) => b.sellingPrice - a.sellingPrice);
+        } else if (sortType === 'discount') {
+            result = result.filter(p => p.isDiscount || p.isSale)
+                .sort((a, b) => {
+                    const discountA = Math.round(((a.originalPrice - a.sellingPrice) / a.originalPrice) * 100) || 0;
+                    const discountB = Math.round(((b.originalPrice - b.sellingPrice) / b.originalPrice) * 100) || 0;
+                    return discountB - discountA;
+                });
+        }
+
+        return result;
+    }, [products, searchTerm, sortType]);
+
     const [addingToCart, setAddingToCart] = React.useState<string | null>(null);
     const [cartToast, setCartToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -161,20 +184,63 @@ const ProductGrid: React.FC<ProductGridProps> = ({
 
     return (
         <section className="max-w-screen-2xl mx-auto px-2 sm:px-4 md:px-6 lg:px-10 py-6 sm:py-8 md:py-10">
-            {/* Thanh tìm kiếm hiện đại */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-                <div className="relative w-full sm:w-96 max-w-full">
-                    <input
-                        type="text"
-                        value={searchTerm}
-                        onChange={e => setSearchTerm(e.target.value)}
-                        placeholder="Tìm sản phẩm..."
-                        className="w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl border border-gray-200 shadow focus:outline-none focus:ring-2 focus:ring-orange-400 text-base transition-all bg-white"
-                        style={{ boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
-                    />
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-orange-500">
-                        <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-search"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                    </span>
+            {/* Thanh tìm kiếm và sắp xếp */}
+            <div className="flex flex-col gap-4 mb-8">
+                {/* Search Bar */}
+                <div className="flex flex-col sm:flex-row items-center gap-4 w-full">
+                    <div className="relative w-full sm:flex-1">
+                        <input
+                            type="text"
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                            placeholder="Tìm sản phẩm..."
+                            className="w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl border border-gray-200 shadow focus:outline-none focus:ring-2 focus:ring-orange-400 text-base transition-all bg-white"
+                            style={{ boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
+                        />
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-orange-500">
+                            <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-search"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                        </span>
+                    </div>
+                </div>
+
+                {/* Sorting Buttons */}
+                <div className="flex flex-wrap gap-2 sm:gap-3">
+                    <button
+                        onClick={() => setSortType('all')}
+                        className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg font-semibold text-sm transition-all duration-200 border-2 ${sortType === 'all'
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-md hover:bg-orange-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:bg-orange-50'
+                            }`}
+                    >
+                        Tất cả sản phẩm
+                    </button>
+                    <button
+                        onClick={() => setSortType('price-low')}
+                        className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg font-semibold text-sm transition-all duration-200 border-2 ${sortType === 'price-low'
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-md hover:bg-orange-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:bg-orange-50'
+                            }`}
+                    >
+                        Giá thấp → cao
+                    </button>
+                    <button
+                        onClick={() => setSortType('price-high')}
+                        className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg font-semibold text-sm transition-all duration-200 border-2 ${sortType === 'price-high'
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-md hover:bg-orange-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:bg-orange-50'
+                            }`}
+                    >
+                        Giá cao → thấp
+                    </button>
+                    <button
+                        onClick={() => setSortType('discount')}
+                        className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg font-semibold text-sm transition-all duration-200 border-2 ${sortType === 'discount'
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-md hover:bg-orange-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:bg-orange-50'
+                            }`}
+                    >
+                        🔥 Khuyến mãi HOT
+                    </button>
                 </div>
             </div>
             {/* Toast notification for favorite */}
@@ -328,6 +394,8 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                     ))}
                 </div>
             )}
+            <BlogTech />
+            <Guarantee />
         </section>
     );
 };
