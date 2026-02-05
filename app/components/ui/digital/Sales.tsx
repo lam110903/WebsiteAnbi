@@ -53,6 +53,9 @@ function SalesPage() {
     const [addingToCart, setAddingToCart] = useState<string | null>(null);
     const [cartToast, setCartToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
+    // Countdown Timer
+    const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number }>({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
     // Handler for navigating to product detail page
     const createSlug = (name: string) => {
         return name
@@ -156,6 +159,32 @@ function SalesPage() {
             }
         })();
         return () => { mounted = false; };
+    }, []);
+
+    // Countdown Timer Effect
+    useEffect(() => {
+        const calculateTimeLeft = () => {
+            // Set sale end time to next 24:00
+            const now = new Date();
+            const tomorrow = new Date(now);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(0, 0, 0, 0);
+
+            const difference = tomorrow.getTime() - now.getTime();
+
+            if (difference > 0) {
+                setTimeLeft({
+                    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+                    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+                    minutes: Math.floor((difference / 1000 / 60) % 60),
+                    seconds: Math.floor((difference / 1000) % 60),
+                });
+            }
+        };
+
+        calculateTimeLeft();
+        const timer = setInterval(calculateTimeLeft, 1000);
+        return () => clearInterval(timer);
     }, []);
 
     // Filter and sort products
@@ -313,10 +342,46 @@ function SalesPage() {
         <div className="w-full bg-gradient-to-br from-gray-50 to-gray-100 py-4 sm:py-6 md:py-8 px-3 sm:px-4 md:px-6">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
-                <div className="mb-4 sm:mb-5 md:mb-6">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">
-                        Sản phẩm giảm giá
-                    </h1>
+                <div className="mb-6 sm:mb-8 md:mb-10">
+                    <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">
+                            Sản phẩm giảm giá
+                        </h1>
+
+                        {/* Countdown Timer */}
+                        <div className="flex flex-col items-end gap-2">
+                            <span className="text-xs sm:text-sm font-bold text-red-600">Kết thúc sau:</span>
+                            <div className="flex items-center justify-center gap-1 sm:gap-2">
+                                {/* Hours */}
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <div className="bg-orange-600 text-white font-bold text-xs sm:text-sm md:text-base px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg w-12 sm:w-14 text-center shadow-md">
+                                        {String(timeLeft.hours).padStart(2, '0')}
+                                    </div>
+                                    <span className="text-[10px] sm:text-xs font-semibold text-gray-600">Giờ</span>
+                                </div>
+
+                                <div className="text-xs sm:text-sm md:text-base font-bold text-gray-400 mb-3 sm:mb-4">:</div>
+
+                                {/* Minutes */}
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <div className="bg-orange-600 text-white font-bold text-xs sm:text-sm md:text-base px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg w-12 sm:w-14 text-center shadow-md">
+                                        {String(timeLeft.minutes).padStart(2, '0')}
+                                    </div>
+                                    <span className="text-[10px] sm:text-xs font-semibold text-gray-600">Phút</span>
+                                </div>
+
+                                <div className="text-xs sm:text-sm md:text-base font-bold text-gray-400 mb-3 sm:mb-4">:</div>
+
+                                {/* Seconds */}
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <div className="bg-orange-600 text-white font-bold text-xs sm:text-sm md:text-base px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg w-12 sm:w-14 text-center shadow-md">
+                                        {String(timeLeft.seconds).padStart(2, '0')}
+                                    </div>
+                                    <span className="text-[10px] sm:text-xs font-semibold text-gray-600">Giây</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 {/* Loading State */}
                 {loading ? (

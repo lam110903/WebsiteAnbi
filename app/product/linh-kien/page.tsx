@@ -14,6 +14,7 @@ import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import ImageCarousel from '@/app/components/ui/digital/image';
 import SalesPage from '@/app/components/ui/digital/Sales';
 import ReviewPage from '@/app/components/ui/digital/Review';
+import Promotion from '@/app/components/ui/digital/Promotion';
 import {
     Filter,
     Flame,
@@ -343,6 +344,9 @@ function LinhKien() {
             </div>
             <div>
                 <SalesPage />
+            </div>
+            <div>
+                <Promotion />
             </div>
             <div>
                 <ReviewPage />

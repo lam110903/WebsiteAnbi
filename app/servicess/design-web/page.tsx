@@ -522,27 +522,37 @@ function DesignWebPage() {
                 .description-html img { max-width: 100%; height: auto; display: block; margin: 0.5rem 0; }
                 .description-html p { margin-bottom: 0.75rem; }
                 .description-html iframe { max-width: 100%; }
+
+                /* Hide scrollbar while keeping functionality */
+                .scrollbar-hide::-webkit-scrollbar {
+                    display: none;
+                }
+                .scrollbar-hide {
+                    -ms-overflow-style: none;
+                    scrollbar-width: none;
+                }
             `}</style>
             <AboutPageWeb />
 
 
             {/* Filter Section - Thanh lọc giao diện */}
-            <div className="bg-white border-b border-gray-200 py-4">
-                <div className="max-w-7xl mx-auto px-4 md:px-8">
-                    <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6">
+            <div className="bg-white border-b border-gray-200 py-3 md:py-4 sticky top-0 z-40 backdrop-blur-sm bg-white/95">
+                <div className="max-w-7xl mx-auto px-3 md:px-8">
+                    <div className="flex overflow-x-auto md:flex-wrap md:items-center md:justify-start md:gap-2 lg:gap-6 gap-1 scrollbar-hide">
                         {/* Nút Tất cả */}
                         <button
                             onClick={() => {
                                 setActiveFilter("all");
                                 setOpenDropdown(null);
                             }}
-                            className={`flex items-center gap-2 px-3 py-2 font-medium text-sm md:text-base transition-all duration-300 ${activeFilter === "all"
+                            className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "all"
                                 ? "text-orange-600"
                                 : "text-gray-600 hover:text-orange-600"
                                 }`}
                         >
-                            <Grid3X3 className="w-5 h-5 text-orange-500" />
+                            <Grid3X3 className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
                             <span>Tất cả</span>
+                            {activeFilter === "all" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
                         </button>
 
                         {/* Nút Khuyến mãi */}
@@ -551,13 +561,14 @@ function DesignWebPage() {
                                 setActiveFilter("sale");
                                 setOpenDropdown(null);
                             }}
-                            className={`flex items-center gap-2 px-3 py-2 font-medium text-sm md:text-base transition-all duration-300 ${activeFilter === "sale"
+                            className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "sale"
                                 ? "text-orange-600"
                                 : "text-gray-600 hover:text-orange-600"
                                 }`}
                         >
-                            <Tag className="w-5 h-5 text-orange-500" />
+                            <Tag className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
                             <span>Khuyến mãi</span>
+                            {activeFilter === "sale" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
                         </button>
 
                         {/* Danh mục từ database với dropdown types */}
@@ -573,28 +584,29 @@ function DesignWebPage() {
                             });
 
                             return (
-                                <div key={cat._id} className="relative category-dropdown">
+                                <div key={cat._id} className="relative category-dropdown flex-shrink-0">
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setActiveFilter(cat._id);
                                             setOpenDropdown(isOpen ? null : cat._id);
                                         }}
-                                        className={`flex items-center gap-2 px-3 py-2 font-medium text-sm md:text-base transition-all duration-300 ${isActive
+                                        className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group ${isActive
                                             ? "text-orange-600"
                                             : "text-gray-600 hover:text-orange-600"
                                             }`}
                                     >
-                                        <Layers className="w-5 h-5 text-orange-500" />
+                                        <Layers className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
                                         <span>{cat.name}</span>
                                         {categoryTypes.length > 0 && (
-                                            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                                            <ChevronDown className={`w-3 md:w-4 h-3 md:h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                                         )}
+                                        {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
                                     </button>
 
                                     {/* Dropdown menu cho types */}
                                     {isOpen && categoryTypes.length > 0 && (
-                                        <div className="absolute top-full left-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-50 min-w-[180px] py-2">
+                                        <div className="absolute top-full left-0 mt-3 bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[200px] py-2 backdrop-blur-sm">
                                             {categoryTypes.map((type) => (
                                                 <button
                                                     key={type._id}
@@ -603,9 +615,9 @@ function DesignWebPage() {
                                                         setActiveFilter(type._id);
                                                         setOpenDropdown(null);
                                                     }}
-                                                    className={`w-full text-left px-4 py-2 text-sm transition-colors ${activeFilter === type._id
-                                                        ? "bg-orange-50 text-orange-600"
-                                                        : "text-gray-600 hover:bg-gray-50 hover:text-orange-600"
+                                                    className={`w-full text-left px-4 py-2.5 text-xs md:text-sm font-medium transition-all duration-200 ${activeFilter === type._id
+                                                        ? "bg-orange-50 text-orange-600 border-l-2 border-orange-600"
+                                                        : "text-gray-600 hover:bg-gray-50 hover:text-orange-600 border-l-2 border-transparent"
                                                         }`}
                                                 >
                                                     {type.name}
@@ -616,8 +628,6 @@ function DesignWebPage() {
                                 </div>
                             );
                         })}
-
-
                     </div>
                 </div>
             </div>
