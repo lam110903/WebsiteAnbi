@@ -13,10 +13,20 @@ declare module 'axios' {
     code?: string;
   }
 
-  function axios<T = unknown>(config: unknown): Promise<AxiosResponse<T>>;
-  namespace axios {
-    function post<T = unknown>(url: string, data?: unknown, config?: unknown): Promise<AxiosResponse<T>>;
+  export interface AxiosRequestConfig {
+    [key: string]: unknown;
   }
+
+  export interface AxiosInstance {
+    get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>>;
+    post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>>;
+    put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>>;
+    patch<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>>;
+    delete<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>>;
+    request<T = unknown>(config: AxiosRequestConfig): Promise<AxiosResponse<T>>;
+  }
+
+  const axios: AxiosInstance;
 
   export default axios;
 }

@@ -44,10 +44,17 @@ interface SimpleReview {
     rating?: number;
 }
 
+interface ProductVideo {
+    _id?: string;
+    title: string;
+    youtubeLink: string;
+}
+
 export default function ProductDetailPage() {
     const { wishlist, refreshWishlist } = useWishlist();
     // Review stats state
     const [reviewStats, setReviewStats] = useState<{ count: number; avg: number } | null>(null);
+    const [productVideo, setProductVideo] = useState<ProductVideo | null>(null);
     const params = useParams();
     const router = useRouter();
     const productId = (params?.id as string) || '';
@@ -65,6 +72,7 @@ export default function ProductDetailPage() {
     const [selectedVersion, setSelectedVersion] = useState<string>('');
     const [selectedColor, setSelectedColor] = useState<string>('');
     const [showLoginModal, setShowLoginModal] = useState(false);
+    const [showVideoModal, setShowVideoModal] = useState(false);
 
     const fetchProduct = useCallback(async () => {
         try {
@@ -99,7 +107,6 @@ export default function ProductDetailPage() {
             fetchProduct();
         }
         const savedCart = localStorage.getItem('cart');
-        const savedWishlist = localStorage.getItem('wishlist');
         if (savedCart) setCart(JSON.parse(savedCart));
         // Không cần setWishlist, đã dùng context useWishlist
     }, [productId, fetchProduct]);
@@ -171,6 +178,23 @@ export default function ProductDetailPage() {
             }
         };
         fetchReviewStats();
+    }, [product]);
+
+    // Fetch product video
+    useEffect(() => {
+        const fetchProductVideo = async () => {
+            if (!product || !product._id) return;
+            try {
+                const res = await fetch(`/api/admin/products/${product._id}/video`);
+                const data = await res.json();
+                if (data.data && data.data._id) {
+                    setProductVideo(data.data);
+                }
+            } catch (err) {
+                console.error('Failed to fetch product video', err);
+            }
+        };
+        fetchProductVideo();
     }, [product]);
 
     const getAllImages = () => {
@@ -446,6 +470,28 @@ export default function ProductDetailPage() {
         return colorMap[hexColor.toUpperCase()] || hexColor;
     };
 
+    const getYoutubeVideoId = (url: string): string => {
+        let videoId = '';
+        if (url.includes('youtu.be/')) {
+            videoId = url.split('youtu.be/')[1].split('?')[0];
+        } else if (url.includes('youtube.com/watch?v=')) {
+            videoId = url.split('v=')[1].split('&')[0];
+        } else if (url.includes('youtube.com/embed/')) {
+            videoId = url.split('embed/')[1];
+        }
+        return videoId;
+    };
+
+    const getYoutubeThumbnail = (url: string): string => {
+        const videoId = getYoutubeVideoId(url);
+        return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+    };
+
+    const getYoutubeEmbedUrl = (url: string): string => {
+        const videoId = getYoutubeVideoId(url);
+        return `https://www.youtube.com/embed/${videoId}`;
+    };
+
 
 
     if (loading) {
@@ -510,7 +556,46 @@ export default function ProductDetailPage() {
                         <div className="space-y-4">
                             {/* Ảnh chính với navigation arrows */}
                             <div className="relative bg-white rounded-xl md:rounded-2xl p-4 md:p-6 lg:p-8 flex items-center justify-center h-64 sm:h-80 md:h-96 shadow-lg border border-gray-100 group">
-                                {selectedImage && (
+                                {showVideoModal && productVideo ? (
+                                    <div className="w-full h-full flex items-center justify-center relative">
+                                        <iframe
+                                            width="100%"
+                                            height="100%"
+                                            src={getYoutubeEmbedUrl(productVideo.youtubeLink)}
+                                            title={productVideo.title}
+                                            frameBorder="0"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                            allowFullScreen
+                                            className="w-full h-full rounded"
+                                        ></iframe>
+
+                                        {/* Close Video Button */}
+                                        <button
+                                            onClick={() => setShowVideoModal(false)}
+                                            className="absolute top-2 left-2 bg-white/90 hover:bg-white p-2 rounded-full shadow-lg transition-all z-10"
+                                            aria-label="Back to images"
+                                        >
+                                            <ChevronLeft className="w-5 h-5 md:w-6 md:h-6 text-gray-700" />
+                                        </button>
+
+                                        {/* Fullscreen Button */}
+                                        <button
+                                            onClick={() => {
+                                                // Tìm fullscreen API method phù hợp
+                                                const elem = document.querySelector('iframe[title="' + productVideo.title + '"]');
+                                                if (elem && elem.requestFullscreen) {
+                                                    elem.requestFullscreen();
+                                                }
+                                            }}
+                                            className="absolute top-2 right-2 bg-white/90 hover:bg-white p-2 rounded-full shadow-lg transition-all z-10"
+                                            aria-label="Fullscreen"
+                                        >
+                                            <svg className="w-5 h-5 md:w-6 md:h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6v4m12-4h4v4M6 18h4v-4m6 4h4v-4" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                ) : selectedImage ? (
                                     <>
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
@@ -546,19 +631,45 @@ export default function ProductDetailPage() {
                                             </>
                                         )}
                                     </>
-                                )}
+                                ) : null}
                             </div>
 
-                            {/* Thumbnail Gallery - Tất cả ảnh */}
-                            {getAllImages().length > 1 && (
+                            {/* Thumbnail Gallery - Tất cả ảnh và video */}
+                            {(getAllImages().length > 1 || productVideo) && (
                                 <div className="bg-white rounded-lg md:rounded-xl p-2 md:p-3 shadow-sm">
                                     <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                                        {/* Video Thumbnail */}
+                                        {productVideo && (
+                                            <div
+                                                onClick={() => setShowVideoModal(true)}
+                                                className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden cursor-pointer border-2 border-gray-200 hover:border-orange-300 transition-all hover:scale-105 relative group"
+                                            >
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img
+                                                    src={getYoutubeThumbnail(productVideo.youtubeLink)}
+                                                    alt={productVideo.title}
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => {
+                                                        const target = e.target as HTMLImageElement;
+                                                        target.style.display = 'none';
+                                                    }}
+                                                />
+                                                <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-all flex items-center justify-center">
+                                                    <svg className="w-6 h-6 sm:w-8 sm:h-8 text-white opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" fill="currentColor" viewBox="0 0 24 24">
+                                                        <path d="M8 5v14l11-7z" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Image Thumbnails */}
                                         {getAllImages().map((image, idx) => (
                                             <div
-                                                key={idx}
+                                                key={`img-${idx}`}
                                                 onClick={() => {
                                                     setSelectedImage(image);
                                                     setCurrentImageIndex(idx);
+                                                    setShowVideoModal(false);
 
                                                     // Tự động chọn version nếu ảnh thuộc về version nào đó
                                                     if (product.versions) {
@@ -733,6 +844,8 @@ export default function ProductDetailPage() {
                                     )}
                                 </div>
                             </div>
+
+
 
                             {/* Product Variants Section */}
                             <div className="space-y-4">

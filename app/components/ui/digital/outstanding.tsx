@@ -379,13 +379,13 @@ function Outstanding() {
                             </div>
 
                             {/* Info */}
-                            <div className="mt-2 sm:mt-3 flex-1 flex flex-col">
-                                <h4 className="text-xs sm:text-sm md:text-base font-bold text-gray-800 line-clamp-2 h-8 sm:h-10 mb-1 sm:mb-2 group-hover:text-blue-600 transition-colors leading-tight">
+                            <div className="mt-2 sm:mt-3 flex-1 flex flex-col gap-1 sm:gap-2">
+                                <h4 className="text-xs sm:text-sm md:text-base font-bold text-gray-800 line-clamp-2 h-8 sm:h-10 group-hover:text-blue-600 transition-colors leading-tight">
                                     {p.name}
                                 </h4>
 
                                 {/* Price */}
-                                <div className="flex flex-col gap-0.5 sm:gap-1 mb-1 sm:mb-2">
+                                <div className="flex flex-col gap-0.5 sm:gap-1 h-12 sm:h-14">
                                     <span className="text-red-600 font-black text-base sm:text-lg md:text-xl">
                                         {p.sellingPrice.toLocaleString('vi-VN')}₫
                                     </span>
@@ -397,7 +397,7 @@ function Outstanding() {
                                 </div>
 
                                 {/* Rating and Favorite */}
-                                <div className="flex items-center justify-between mb-1 sm:mb-2 pt-1 sm:pt-2 border-t border-gray-100">
+                                <div className="flex items-center justify-between pt-1 sm:pt-2 border-t border-gray-100 h-6 sm:h-7">
                                     <div className="flex items-center gap-1">
                                         <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-yellow-400 text-yellow-400" />
                                         {(() => {
@@ -419,7 +419,7 @@ function Outstanding() {
                                         handleAddToCart(p);
                                     }}
                                     disabled={p.stock <= 0 || addingToCart === p._id}
-                                    className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white font-bold py-1.5 sm:py-2 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 text-[10px] sm:text-xs"
+                                    className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white font-bold py-1.5 sm:py-2 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 text-[10px] sm:text-xs mt-auto"
                                 >
                                     {addingToCart === p._id ? (
                                         <>

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Edit, Trash, Eye, X, Loader, Star, Upload } from "lucide-react";
 import Image from "next/image";
+import VideoProduct from "./videoproduct";
 
 interface ICategory {
     _id: string;
@@ -838,6 +839,7 @@ const ListProduct = () => {
                                     className="w-full border p-2 rounded-md h-20"
                                 />
                             </div>
+                            <VideoProduct />
 
                             {/* Ảnh chính */}
                             <div className="border rounded-lg p-4 bg-gray-50">
