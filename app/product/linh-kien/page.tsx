@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import Review from '@/lib/models/review';
 import Brand from '@/app/components/ui/digital/interface page/page';
+import AllProductsPage from '@/app/components/ui/digital/AllProductsPage';
 
 interface ICategory {
     _id: string;
@@ -71,7 +72,7 @@ function LinhKien() {
     const { signInWithGoogle } = useFirebaseAuth();
     const [categories, setCategories] = useState<ICategory[]>([]);
     const [products, setProducts] = useState<IProduct[]>([]);
-    
+
     // State for category dropdown and search
     const [showCategoriesDropdown, setShowCategoriesDropdown] = useState<boolean>(false);
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -254,159 +255,171 @@ function LinhKien() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col bg-[#F3F4F6]">
-            {/* 1. Header cố định phía trên cùng */}
-            <div className="sticky top-0 z-50 shadow-sm">
-                <Header />
-            </div>
+        <>
+            {viewAll ? (
+                <>
+                    <div className="sticky top-0 z-50 shadow-sm">
+                        <Header />
+                    </div>
+                    <AllProductsPage />
+                    <Footer />
+                </>
+            ) : (
+                <div className="min-h-screen flex flex-col bg-[#F3F4F6]">
+                    {/* 1. Header cố định phía trên cùng */}
+                    <div className="sticky top-0 z-50 shadow-sm">
+                        <Header />
+                    </div>
 
-            <main className="flex-grow">
-                {/* Thanh tìm kiếm tách thành component riêng */}
-                <ProductSearchBar
-                    dropdownRef={dropdownRef}
-                    searchDropdownRef={searchDropdownRef}
-                    showCategoriesDropdown={showCategoriesDropdown}
-                    setShowCategoriesDropdown={setShowCategoriesDropdown}
-                    selectedCategory={selectedCategory}
-                    setSelectedCategory={setSelectedCategory}
-                    searchTerm={searchTerm}
-                    setSearchTerm={setSearchTerm}
-                    categories={categories}
-                    filteredProducts={filteredProducts}
-                    openProductDetail={openProductDetail}
-                />
-                {!viewAll && (
-                    <>
-                        <div>
-                            <Banner />
-                        </div>
+                    <main className="flex-grow">
+                        {/* Thanh tìm kiếm tách thành component riêng */}
+                        <ProductSearchBar
+                            dropdownRef={dropdownRef}
+                            searchDropdownRef={searchDropdownRef}
+                            showCategoriesDropdown={showCategoriesDropdown}
+                            setShowCategoriesDropdown={setShowCategoriesDropdown}
+                            selectedCategory={selectedCategory}
+                            setSelectedCategory={setSelectedCategory}
+                            searchTerm={searchTerm}
+                            setSearchTerm={setSearchTerm}
+                            categories={categories}
+                            filteredProducts={filteredProducts}
+                            openProductDetail={openProductDetail}
+                        />
+                        {!viewAll && (
+                            <>
+                                <div>
+                                    <Banner />
+                                </div>
 
-                        {/* Categories row under banner */}
-                        <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
-                            <div className="flex items-end justify-between mb-8">
+                                {/* Categories row under banner */}
+                                <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
+                                    <div className="flex items-end justify-between mb-8">
+                                        <div className="space-y-1">
+                                            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+                                                Linh kiện máy tính <span className="text-orange-500">&</span> Công nghệ
+                                            </h2>
+                                            <p className="text-gray-500 font-medium flex items-center gap-2">
+                                                <span className="w-8 h-[2px] bg-orange-500 inline-block"></span>
+                                                Danh mục nổi bật
+                                            </p>
+                                        </div>
+
+                                    </div>
+
+                                    <div className="relative">
+                                        {/* Grid Container - Responsive: 3 danh mục, Desktop: 8 danh mục */}
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3 lg:gap-4">
+                                            {loading ? (
+                                                <div className="col-span-full flex items-center justify-center w-full py-8">
+                                                    <Loader className="w-8 h-8 text-orange-500 animate-spin" />
+                                                </div>
+                                            ) : categories.length === 0 ? (
+                                                <div className="col-span-full text-center py-8 text-gray-500">Không có danh mục</div>
+                                            ) : (
+                                                categories.map((c) => (
+                                                    <Link
+                                                        key={c._id}
+                                                        href={`/categories/?id=${c._id}&name=${encodeURIComponent(c.name)}`}
+                                                        className="group/card bg-white rounded-2xl p-3 lg:p-4 flex flex-col items-center gap-2 lg:gap-3 border border-gray-200 shadow-sm hover:shadow-md hover:border-orange-200 transition-all duration-300"
+                                                    >
+                                                        <div className="w-16 lg:w-20 h-16 lg:h-20 relative flex items-center justify-center flex-shrink-0">
+                                                            {c.image ? (
+                                                                <div className="w-full h-full relative">
+                                                                    <Image
+                                                                        src={c.image}
+                                                                        alt={c.name}
+                                                                        fill
+                                                                        className="object-contain"
+                                                                    />
+                                                                </div>
+                                                            ) : (
+                                                                <Cpu className="w-12 lg:w-16 h-12 lg:h-16 text-orange-500" />
+                                                            )}
+                                                        </div>
+
+                                                        <div className="text-center w-full">
+                                                            <h3 className="text-xs lg:text-sm font-semibold text-gray-900 group-hover/card:text-orange-600 transition-colors line-clamp-2">
+                                                                {c.name}
+                                                            </h3>
+                                                        </div>
+                                                    </Link>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                </section>
+                            </>
+                        )}
+                        {viewAll && (
+                            <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
                                 <div className="space-y-1">
                                     <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
-                                        Linh kiện máy tính <span className="text-orange-500">&</span> Công nghệ
+                                        Tất cả sản phẩm linh kiện
                                     </h2>
-                                    <p className="text-gray-500 font-medium flex items-center gap-2">
-                                        <span className="w-8 h-[2px] bg-orange-500 inline-block"></span>
-                                        Danh mục nổi bật
+                                    <p className="text-gray-500 font-medium">
+                                        Danh sách đầy đủ tất cả sản phẩm
                                     </p>
                                 </div>
+                            </section>
+                        )}
 
+                    </main>
+                    {!viewAll && (
+                        <>
+                            {/* Sản phẩm nổi bật */}
+                            <div>
+                                <Outstanding />
                             </div>
-
-                            <div className="relative">
-                                {/* Grid Container - Responsive: 3 danh mục, Desktop: 8 danh mục */}
-                                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3 lg:gap-4">
-                                    {loading ? (
-                                        <div className="col-span-full flex items-center justify-center w-full py-8">
-                                            <Loader className="w-8 h-8 text-orange-500 animate-spin" />
-                                        </div>
-                                    ) : categories.length === 0 ? (
-                                        <div className="col-span-full text-center py-8 text-gray-500">Không có danh mục</div>
-                                    ) : (
-                                        categories.map((c) => (
-                                            <Link
-                                                key={c._id}
-                                                href={`/categories/?id=${c._id}&name=${encodeURIComponent(c.name)}`}
-                                                className="group/card bg-white rounded-2xl p-3 lg:p-4 flex flex-col items-center gap-2 lg:gap-3 border border-gray-200 shadow-sm hover:shadow-md hover:border-orange-200 transition-all duration-300"
-                                            >
-                                                <div className="w-16 lg:w-20 h-16 lg:h-20 relative flex items-center justify-center flex-shrink-0">
-                                                    {c.image ? (
-                                                        <div className="w-full h-full relative">
-                                                            <Image
-                                                                src={c.image}
-                                                                alt={c.name}
-                                                                fill
-                                                                className="object-contain"
-                                                            />
-                                                        </div>
-                                                    ) : (
-                                                        <Cpu className="w-12 lg:w-16 h-12 lg:h-16 text-orange-500" />
-                                                    )}
-                                                </div>
-
-                                                <div className="text-center w-full">
-                                                    <h3 className="text-xs lg:text-sm font-semibold text-gray-900 group-hover/card:text-orange-600 transition-colors line-clamp-2">
-                                                        {c.name}
-                                                    </h3>
-                                                </div>
-                                            </Link>
-                                        ))
-                                    )}
-                                </div>
+                            <div>
+                                <ImageCarousel />
                             </div>
-                        </section>
-                    </>
-                )}
-                {viewAll && (
-                    <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
-                        <div className="space-y-1">
-                            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
-                                Tất cả sản phẩm linh kiện
-                            </h2>
-                            <p className="text-gray-500 font-medium">
-                                Danh sách đầy đủ tất cả sản phẩm
-                            </p>
+                            <div>
+                                <SalesPage />
+                            </div>
+                            <div>
+                                <Promotion />
+                            </div>
+                            <div>
+                                <ReviewPage />
+                            </div>
+                            <div>
+                                <Brand />
+                            </div>
+                        </>
+                    )}
+                    <div className="-mt-2">
+                        <div className="w-full px-2 sm:px-6 lg:px-10 py-0">
+                            {/* Tiêu đề và bộ lọc tiêu chí */}
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-0 sm:mb-0 pr-2 sm:pr-0">
+                            </div>
                         </div>
-                    </section>
-                )}
+                        <ListProduct
+                            products={filteredProducts}
+                            loading={loading}
+                            addToCart={addToCart}
+                            openProductDetail={openProductDetail}
+                        />
+                    </div>
+                    <Footer />
 
-            </main>
-            {!viewAll && (
-                <>
-                    {/* Sản phẩm nổi bật */}
-                    <div>
-                        <Outstanding />
-                    </div>
-                    <div>
-                        <ImageCarousel />
-                    </div>
-                    <div>
-                        <SalesPage />
-                    </div>
-                    <div>
-                        <Promotion />
-                    </div>
-                    <div>
-                        <ReviewPage />
-                    </div>
-                    <div>
-                        <Brand />
-                    </div>
-                </>
-            )}
-            <div className="-mt-2">
-                <div className="w-full px-2 sm:px-6 lg:px-10 py-0">
-                    {/* Tiêu đề và bộ lọc tiêu chí */}
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-0 sm:mb-0 pr-2 sm:pr-0">
-                    </div>
-                </div>
-                <ListProduct
-                    products={filteredProducts}
-                    loading={loading}
-                    addToCart={addToCart}
-                    openProductDetail={openProductDetail}
-                />
-            </div>
-            <Footer />
+                    {/* Notification */}
+                    {notification && (
+                        <div className={`fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-white font-medium animate-slide-in ${notification.type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+                            }`}>
+                            {notification.message}
+                        </div>
+                    )}
 
-            {/* Notification */}
-            {notification && (
-                <div className={`fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-white font-medium animate-slide-in ${notification.type === 'success' ? 'bg-green-500' : 'bg-blue-500'
-                    }`}>
-                    {notification.message}
+                    {/* Login Modal */}
+                    <LoginModal
+                        open={showLoginModal}
+                        onClose={() => setShowLoginModal(false)}
+                        onGoogleSignIn={handleGoogleSignIn}
+                    />
                 </div>
             )}
-
-            {/* Login Modal */}
-            <LoginModal
-                open={showLoginModal}
-                onClose={() => setShowLoginModal(false)}
-                onGoogleSignIn={handleGoogleSignIn}
-            />
-        </div>
+        </>
     );
 }
 

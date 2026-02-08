@@ -332,7 +332,7 @@ function InterfacePage() {
                                                                 <div
                                                                     key={product._id}
                                                                     onClick={() => handleOpenProductDetail(product)}
-                                                                    className="bg-white border border-gray-100 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group flex-shrink-0 w-36 sm:w-48 md:w-60 lg:w-72 flex flex-col h-full hover:border-gray-200 cursor-pointer"
+                                                                    className="bg-white border border-gray-100 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group flex-shrink-0 w-36 sm:w-48 md:w-48 lg:w-56 flex flex-col h-full hover:border-gray-200 cursor-pointer"
                                                                 >
                                                                     {/* Product Image */}
                                                                     <div className="relative w-full aspect-square md:aspect-4/3 bg-gray-100 overflow-hidden">
@@ -358,13 +358,13 @@ function InterfacePage() {
                                                                     </div>
 
                                                                     {/* Product Info */}
-                                                                    <div className="p-3 sm:p-4 md:p-5 flex flex-col flex-1">
-                                                                        <h3 className="font-semibold text-gray-900 text-xs sm:text-base md:text-lg line-clamp-1 mb-2 sm:mb-3">
+                                                                    <div className="p-3 sm:p-4 md:p-3 flex flex-col flex-1">
+                                                                        <h3 className="font-semibold text-gray-900 text-xs sm:text-base md:text-sm line-clamp-1 mb-2 sm:mb-3">
                                                                             {product.name}
                                                                         </h3>
 
                                                                         {/* Rating */}
-                                                                        <div className="flex items-center gap-1.5 mb-2 sm:mb-3 whitespace-nowrap">
+                                                                        <div className="flex items-center gap-1 mb-2 sm:mb-3 whitespace-nowrap">
                                                                             <div className="flex text-yellow-400 text-xs gap-0.5">
                                                                                 {(() => {
                                                                                     const stats = reviewStats[product._id] || reviewStats[product.name] || { count: 0, avg: product.rating || 0 };
@@ -380,7 +380,7 @@ function InterfacePage() {
                                                                                     );
                                                                                 })()}
                                                                             </div>
-                                                                            <span className="text-xs font-semibold text-gray-600">
+                                                                            <span className="text-xs md:text-xs font-semibold text-gray-600">
                                                                                 {(() => {
                                                                                     const stats = reviewStats[product._id] || reviewStats[product.name] || { count: 0, avg: product.rating || 0 };
                                                                                     return `${(stats.avg || product.rating || 0).toFixed(1)} (${stats.count})`;
@@ -390,7 +390,7 @@ function InterfacePage() {
 
                                                                         {/* Price */}
                                                                         <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                                                                            <span className="text-base sm:text-xl md:text-2xl font-black text-orange-600">
+                                                                            <span className="text-base sm:text-xl md:text-lg font-black text-orange-600">
                                                                                 {product.sellingPrice.toLocaleString('vi-VN')}₫
                                                                             </span>
                                                                             {product.originalPrice > product.sellingPrice && (
@@ -401,7 +401,7 @@ function InterfacePage() {
                                                                         </div>
 
                                                                         {/* Stock Status */}
-                                                                        <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
+                                                                        <p className="text-xs sm:text-xs text-gray-600 mb-2 sm:mb-3">
                                                                             Kho: <span className={product.stock > 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
                                                                                 {product.stock > 0 ? `${product.stock}` : 'Hết'}
                                                                             </span>
@@ -412,7 +412,7 @@ function InterfacePage() {
                                                                             <button
                                                                                 onClick={() => handleAddToCart(product)}
                                                                                 disabled={product.stock === 0 || addingToCart === product._id}
-                                                                                className="flex-1 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 text-white disabled:text-gray-500 font-semibold py-2 sm:py-2.5 md:py-3 px-2 sm:px-3 md:px-4 rounded-md transition-all duration-200 text-xs sm:text-sm md:text-base flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2 hover:shadow-md disabled:shadow-none disabled:cursor-not-allowed whitespace-nowrap"
+                                                                                className="flex-1 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 text-white disabled:text-gray-500 font-semibold py-2 sm:py-2.5 md:py-2 px-2 sm:px-3 md:px-3 rounded-md transition-all duration-200 text-xs sm:text-sm md:text-xs flex items-center justify-center gap-1 sm:gap-1.5 md:gap-1 hover:shadow-md disabled:shadow-none disabled:cursor-not-allowed whitespace-nowrap"
                                                                             >
                                                                                 {addingToCart === product._id ? (
                                                                                     <>
@@ -430,7 +430,7 @@ function InterfacePage() {
                                                                             <button
                                                                                 onClick={() => handleToggleFavorite(product._id)}
                                                                                 disabled={favoriteLoading === product._id}
-                                                                                className={`px-2 sm:px-3 py-2 sm:py-2.5 md:py-3 border border-gray-200 hover:border-gray-300 hover:bg-gray-50 rounded-md transition-all duration-200 flex items-center justify-center ${wishlist.includes(product._id)
+                                                                                className={`px-2 sm:px-3 py-2 sm:py-2.5 md:py-2 border border-gray-200 hover:border-gray-300 hover:bg-gray-50 rounded-md transition-all duration-200 flex items-center justify-center ${wishlist.includes(product._id)
                                                                                     ? 'bg-red-50 border-red-200'
                                                                                     : 'bg-white'
                                                                                     }`}
