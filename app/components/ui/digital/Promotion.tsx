@@ -365,25 +365,61 @@ function Promotion() {
                                                                 className="w-full h-full object-cover group-hover:scale-110 transition duration-300"
                                                             />
                                                         )}
+
+                                                        {/* Top Right Badge - Discount % */}
                                                         {product.discount && (
-                                                            <div className="absolute top-1.5 right-1.5 bg-red-500 text-white px-1.5 py-0.5 rounded text-xs font-bold">
-                                                                -{product.discount}%
+                                                            <div className="absolute top-2 right-2 z-20 animate-bounce">
+                                                                <div className="bg-gradient-to-br from-red-600 via-red-500 to-red-700 text-white px-2 py-1.5 rounded-lg font-bold text-sm shadow-lg border-2 border-red-300 transform -rotate-12">
+                                                                    <div className="text-xs font-extrabold">GIẢM</div>
+                                                                    <div className="text-base font-black">{product.discount}%</div>
+                                                                </div>
                                                             </div>
                                                         )}
+
+                                                        {/* Top Left Badge - Hot or Other Promos */}
+                                                        <div className="absolute top-2 left-2 z-20 flex flex-col gap-1.5">
+                                                            {product.isSale && (
+                                                                <div className="bg-gradient-to-r from-yellow-400 to-orange-400 text-gray-900 px-2 py-1 rounded-full font-bold text-xs shadow-md flex items-center gap-1">
+                                                                    <span>🔥</span>
+                                                                    <span>HOT DEAL</span>
+                                                                </div>
+                                                            )}
+                                                            {/* {product.isDiscount && (
+                                                                <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-2 py-1 rounded-full font-bold text-xs shadow-md">
+                                                                    ✓ Trả góp 0%
+                                                                </div>
+                                                            )} */}
+                                                        </div>
+
+                                                        {/* Bottom Badge - Stock Status */}
+                                                        {product.stock !== undefined && product.stock <= 5 && product.stock > 0 && (
+                                                            <div className="absolute bottom-2 left-2 bg-orange-500 text-white px-2 py-1 rounded-full font-bold text-xs shadow-md animate-pulse">
+                                                                ⚡ Chỉ còn {product.stock}
+                                                            </div>
+                                                        )}
+
+                                                        {/* Sold Badge */}
+                                                        {product.sold && product.sold > 50 && (
+                                                            <div className="absolute bottom-2 right-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2 py-1 rounded-full font-bold text-xs shadow-md">
+                                                                ⭐ Bán chạy
+                                                            </div>
+                                                        )}
+
+                                                        {/* Favorite Button */}
                                                         <button
                                                             onClick={(e) => {
                                                                 e.preventDefault();
                                                                 handleToggleFavorite(product._id);
                                                             }}
                                                             disabled={favoriteLoading === product._id}
-                                                            className={`absolute top-1.5 left-1.5 p-1.5 bg-white rounded-full shadow opacity-0 group-hover:opacity-100 transition ${wishlist.includes(product._id)
+                                                            className={`absolute top-1.5 left-1.5 p-2 bg-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition z-30 ${wishlist.includes(product._id)
                                                                 ? 'text-red-500'
                                                                 : 'text-gray-400 hover:text-red-500'
                                                                 }`}>
                                                             {favoriteLoading === product._id ? (
                                                                 <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
                                                             ) : (
-                                                                <Heart className={`w-4 h-4 transition-all ${wishlist.includes(product._id) ? 'fill-current' : ''}`} />
+                                                                <Heart className={`w-5 h-5 transition-all ${wishlist.includes(product._id) ? 'fill-current' : ''}`} />
                                                             )}
                                                         </button>
                                                     </div>

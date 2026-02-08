@@ -36,6 +36,7 @@ type Manufacturer = {
     _id: string;
     name: string;
     country: string;
+    image?: string;
 };
 
 type Category = {
@@ -83,10 +84,15 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
     const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
     const [name, setName] = useState("");
     const [country, setCountry] = useState("");
+    const [image, setImage] = useState("");
     const [loading, setLoading] = useState(false);
+    const [uploading, setUploading] = useState(false);
     const [editId, setEditId] = useState<string | null>(null);
     const [editName, setEditName] = useState("");
     const [editCountry, setEditCountry] = useState("");
+    const [editImage, setEditImage] = useState("");
+    const [editUploading, setEditUploading] = useState(false);
+
     React.useEffect(() => {
         if (open) {
             fetch("/api/admin/manufacturer")
@@ -97,13 +103,58 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
 
     if (!open) return null;
 
+    const handleImageUpload = async (file: File, isEdit: boolean = false) => {
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+
+        reader.onloadend = async () => {
+            const base64String = reader.result as string;
+
+            if (isEdit) {
+                setEditUploading(true);
+            } else {
+                setUploading(true);
+            }
+
+            try {
+                const res = await fetch('/api/upload-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64String, folder: 'manufacturers' })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    if (isEdit) {
+                        setEditImage(data.url);
+                    } else {
+                        setImage(data.url);
+                    }
+                } else {
+                    alert('Lỗi upload ảnh!');
+                }
+            } catch (error) {
+                alert('Lỗi upload ảnh!');
+            } finally {
+                if (isEdit) {
+                    setEditUploading(false);
+                } else {
+                    setUploading(false);
+                }
+            }
+        };
+    };
+
     const handleAdd = async () => {
         if (!name || !country) return alert("Nhập đầy đủ tên và quốc gia!");
         setLoading(true);
         const res = await fetch("/api/admin/manufacturer", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, country })
+            body: JSON.stringify({ name, country, image })
         });
         const data = await res.json();
         setLoading(false);
@@ -111,22 +162,26 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
             setManufacturers(prev => [...prev, data.manufacturer]);
             setName("");
             setCountry("");
+            setImage("");
         } else {
             alert(data.error || "Lỗi thêm hãng sản xuất!");
         }
     };
+
     const handleEdit = (man: Manufacturer) => {
         setEditId(man._id);
         setEditName(man.name);
         setEditCountry(man.country);
+        setEditImage(man.image || "");
     };
+
     const handleEditSave = async () => {
         if (!editId || !editName || !editCountry) return;
         setLoading(true);
         const res = await fetch("/api/admin/manufacturer", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: editId, name: editName, country: editCountry })
+            body: JSON.stringify({ id: editId, name: editName, country: editCountry, image: editImage })
         });
         const data = await res.json();
         setLoading(false);
@@ -135,10 +190,12 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
             setEditId(null);
             setEditName("");
             setEditCountry("");
+            setEditImage("");
         } else {
             alert(data.error || "Lỗi cập nhật hãng!");
         }
     };
+
     const handleDelete = async (id: string) => {
         if (!window.confirm("Bạn có chắc muốn xóa hãng này?")) return;
         setLoading(true);
@@ -171,28 +228,66 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
 
                 {/* Body Modal (Bảng Hãng SX) */}
                 <div className="space-y-4">
-                    <div className="flex gap-2 mb-2">
-                        <input
-                            type="text"
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                            placeholder="Tên hãng sản xuất"
-                            className="border p-2 rounded-lg w-1/2"
-                        />
-                        <input
-                            type="text"
-                            value={country}
-                            onChange={e => setCountry(e.target.value)}
-                            placeholder="Quốc gia"
-                            className="border p-2 rounded-lg w-1/2"
-                        />
-                        <button
-                            onClick={handleAdd}
-                            disabled={loading}
-                            className="flex items-center gap-1 px-4 py-2 text-sm font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 transition"
-                        >
-                            <Plus size={18} /> {loading ? "Đang lưu..." : "Thêm Hãng Mới"}
-                        </button>
+                    <div className="space-y-3 mb-4">
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={e => setName(e.target.value)}
+                                placeholder="Tên hãng sản xuất"
+                                className="border p-2 rounded-lg flex-1"
+                            />
+                            <input
+                                type="text"
+                                value={country}
+                                onChange={e => setCountry(e.target.value)}
+                                placeholder="Quốc gia"
+                                className="border p-2 rounded-lg flex-1"
+                            />
+                            <button
+                                onClick={handleAdd}
+                                disabled={loading}
+                                className="flex items-center gap-1 px-4 py-2 text-sm font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 transition"
+                            >
+                                <Plus size={18} /> {loading ? "Đang lưu..." : "Thêm Hãng Mới"}
+                            </button>
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex gap-2 items-center">
+                                <input
+                                    type="text"
+                                    value={image}
+                                    onChange={e => setImage(e.target.value)}
+                                    placeholder="URL hình ảnh (hoặc chọn file)"
+                                    className="border p-2 rounded-lg flex-1"
+                                />
+                                <label className="cursor-pointer px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition flex items-center gap-2">
+                                    <UploadCloud size={18} />
+                                    {uploading ? "Đang tải..." : "Chọn ảnh"}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) handleImageUpload(file, false);
+                                        }}
+                                        className="hidden"
+                                        disabled={uploading}
+                                    />
+                                </label>
+                                {image && (
+                                    <div className="w-12 h-12 rounded-lg border-2 border-gray-300 overflow-hidden flex-shrink-0">
+                                        <Image src={image} alt="Preview" width={48} height={48} className="w-full h-full object-cover" />
+                                    </div>
+                                )}
+                            </div>
+                            {uploading && (
+                                <div className="flex items-center gap-2 text-sm text-blue-600">
+                                    <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                                    Đang upload ảnh lên Cloudinary...
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     <div className="overflow-x-auto border rounded-lg">
@@ -200,6 +295,7 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
                             <thead className="bg-gray-50">
                                 <tr>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase w-16">ID</th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase w-20">Hình ảnh</th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase">Tên Hãng</th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase">Quốc Gia</th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase w-24">Hành Động</th>
@@ -209,6 +305,47 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
                                 {manufacturers.map((man) => (
                                     <tr key={man._id}>
                                         <td className="px-6 py-4 text-sm font-medium text-gray-500">{man._id}</td>
+                                        <td className="px-6 py-4">
+                                            {editId === man._id ? (
+                                                <div className="space-y-2">
+                                                    <input
+                                                        value={editImage}
+                                                        onChange={e => setEditImage(e.target.value)}
+                                                        className="border p-1 rounded text-xs w-full"
+                                                        placeholder="URL ảnh"
+                                                    />
+                                                    <label className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition">
+                                                        <UploadCloud size={14} />
+                                                        {editUploading ? "Đang tải..." : "Chọn ảnh"}
+                                                        <input
+                                                            type="file"
+                                                            accept="image/*"
+                                                            onChange={(e) => {
+                                                                const file = e.target.files?.[0];
+                                                                if (file) handleImageUpload(file, true);
+                                                            }}
+                                                            className="hidden"
+                                                            disabled={editUploading}
+                                                        />
+                                                    </label>
+                                                    {editImage && (
+                                                        <div className="w-12 h-12 rounded-lg border overflow-hidden">
+                                                            <Image src={editImage} alt="Preview" width={48} height={48} className="w-full h-full object-cover" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                man.image ? (
+                                                    <div className="w-12 h-12 rounded-lg border-2 border-gray-200 overflow-hidden">
+                                                        <Image src={man.image} alt={man.name} width={48} height={48} className="w-full h-full object-cover" />
+                                                    </div>
+                                                ) : (
+                                                    <div className="w-12 h-12 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                                                        <ImageIcon size={20} className="text-gray-400" />
+                                                    </div>
+                                                )
+                                            )}
+                                        </td>
                                         <td className="px-6 py-4 text-sm font-semibold text-gray-900">
                                             {editId === man._id ? (
                                                 <input value={editName} onChange={e => setEditName(e.target.value)} className="border p-1 rounded" />

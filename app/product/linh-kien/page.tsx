@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import Banner from '@/app/components/ui/digital/Banner';
@@ -29,6 +29,7 @@ import {
     ArrowRight
 } from 'lucide-react';
 import Review from '@/lib/models/review';
+import Brand from '@/app/components/ui/digital/interface page/page';
 
 interface ICategory {
     _id: string;
@@ -64,7 +65,13 @@ function LinhKien() {
     // Ref for search dropdown
     const searchDropdownRef = React.useRef<HTMLDivElement>(null);
 
-    // Close dropdown when clicking outside
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const viewAll = searchParams?.get('view') === 'all';
+    const { signInWithGoogle } = useFirebaseAuth();
+    const [categories, setCategories] = useState<ICategory[]>([]);
+    const [products, setProducts] = useState<IProduct[]>([]);
+    
     // State for category dropdown and search
     const [showCategoriesDropdown, setShowCategoriesDropdown] = useState<boolean>(false);
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -96,10 +103,6 @@ function LinhKien() {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [searchTerm]);
-    const router = useRouter();
-    const { signInWithGoogle } = useFirebaseAuth();
-    const [categories, setCategories] = useState<ICategory[]>([]);
-    const [products, setProducts] = useState<IProduct[]>([]);
 
     // Filtered products based on search and category
     const filteredProducts = products.filter((product) => {
@@ -272,85 +275,108 @@ function LinhKien() {
                     filteredProducts={filteredProducts}
                     openProductDetail={openProductDetail}
                 />
-                <div>
-                    <Banner />
-                </div>
+                {!viewAll && (
+                    <>
+                        <div>
+                            <Banner />
+                        </div>
 
-                {/* Categories row under banner */}
-                <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
-                    <div className="flex items-end justify-between mb-8">
+                        {/* Categories row under banner */}
+                        <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
+                            <div className="flex items-end justify-between mb-8">
+                                <div className="space-y-1">
+                                    <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+                                        Linh kiện máy tính <span className="text-orange-500">&</span> Công nghệ
+                                    </h2>
+                                    <p className="text-gray-500 font-medium flex items-center gap-2">
+                                        <span className="w-8 h-[2px] bg-orange-500 inline-block"></span>
+                                        Danh mục nổi bật
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <div className="relative">
+                                {/* Grid Container - Responsive: 3 danh mục, Desktop: 8 danh mục */}
+                                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3 lg:gap-4">
+                                    {loading ? (
+                                        <div className="col-span-full flex items-center justify-center w-full py-8">
+                                            <Loader className="w-8 h-8 text-orange-500 animate-spin" />
+                                        </div>
+                                    ) : categories.length === 0 ? (
+                                        <div className="col-span-full text-center py-8 text-gray-500">Không có danh mục</div>
+                                    ) : (
+                                        categories.map((c) => (
+                                            <Link
+                                                key={c._id}
+                                                href={`/categories/?id=${c._id}&name=${encodeURIComponent(c.name)}`}
+                                                className="group/card bg-white rounded-2xl p-3 lg:p-4 flex flex-col items-center gap-2 lg:gap-3 border border-gray-200 shadow-sm hover:shadow-md hover:border-orange-200 transition-all duration-300"
+                                            >
+                                                <div className="w-16 lg:w-20 h-16 lg:h-20 relative flex items-center justify-center flex-shrink-0">
+                                                    {c.image ? (
+                                                        <div className="w-full h-full relative">
+                                                            <Image
+                                                                src={c.image}
+                                                                alt={c.name}
+                                                                fill
+                                                                className="object-contain"
+                                                            />
+                                                        </div>
+                                                    ) : (
+                                                        <Cpu className="w-12 lg:w-16 h-12 lg:h-16 text-orange-500" />
+                                                    )}
+                                                </div>
+
+                                                <div className="text-center w-full">
+                                                    <h3 className="text-xs lg:text-sm font-semibold text-gray-900 group-hover/card:text-orange-600 transition-colors line-clamp-2">
+                                                        {c.name}
+                                                    </h3>
+                                                </div>
+                                            </Link>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        </section>
+                    </>
+                )}
+                {viewAll && (
+                    <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
                         <div className="space-y-1">
                             <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
-                                Linh kiện máy tính <span className="text-orange-500">&</span> Công nghệ
+                                Tất cả sản phẩm linh kiện
                             </h2>
-                            <p className="text-gray-500 font-medium flex items-center gap-2">
-                                <span className="w-8 h-[2px] bg-orange-500 inline-block"></span>
-                                Danh mục nổi bật
+                            <p className="text-gray-500 font-medium">
+                                Danh sách đầy đủ tất cả sản phẩm
                             </p>
                         </div>
-
-                    </div>
-
-                    <div className="relative">
-                        {/* Grid Container - Responsive: 3 danh mục, Desktop: 8 danh mục */}
-                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3 lg:gap-4">
-                            {loading ? (
-                                <div className="col-span-full flex items-center justify-center w-full py-8">
-                                    <Loader className="w-8 h-8 text-orange-500 animate-spin" />
-                                </div>
-                            ) : categories.length === 0 ? (
-                                <div className="col-span-full text-center py-8 text-gray-500">Không có danh mục</div>
-                            ) : (
-                                categories.map((c) => (
-                                    <Link
-                                        key={c._id}
-                                        href={`/categories/?id=${c._id}&name=${encodeURIComponent(c.name)}`}
-                                        className="group/card bg-white rounded-2xl p-3 lg:p-4 flex flex-col items-center gap-2 lg:gap-3 border border-gray-200 shadow-sm hover:shadow-md hover:border-orange-200 transition-all duration-300"
-                                    >
-                                        <div className="w-16 lg:w-20 h-16 lg:h-20 relative flex items-center justify-center flex-shrink-0">
-                                            {c.image ? (
-                                                <div className="w-full h-full relative">
-                                                    <Image
-                                                        src={c.image}
-                                                        alt={c.name}
-                                                        fill
-                                                        className="object-contain"
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <Cpu className="w-12 lg:w-16 h-12 lg:h-16 text-orange-500" />
-                                            )}
-                                        </div>
-
-                                        <div className="text-center w-full">
-                                            <h3 className="text-xs lg:text-sm font-semibold text-gray-900 group-hover/card:text-orange-600 transition-colors line-clamp-2">
-                                                {c.name}
-                                            </h3>
-                                        </div>
-                                    </Link>
-                                ))
-                            )}
-                        </div>
-                    </div>
-                </section>
+                    </section>
+                )}
 
             </main>
-            {/* Sản phẩm nổi bật */}
-            <div>
-                <Outstanding />
-            </div>
-            <div>
-                <ImageCarousel />
-            </div>
-            <div>
-                <SalesPage />
-            </div>
-            <div>
-                <Promotion />
-            </div>
-            <div>
-                <ReviewPage />
-            </div>
+            {!viewAll && (
+                <>
+                    {/* Sản phẩm nổi bật */}
+                    <div>
+                        <Outstanding />
+                    </div>
+                    <div>
+                        <ImageCarousel />
+                    </div>
+                    <div>
+                        <SalesPage />
+                    </div>
+                    <div>
+                        <Promotion />
+                    </div>
+                    <div>
+                        <ReviewPage />
+                    </div>
+                    <div>
+                        <Brand />
+                    </div>
+                </>
+            )}
             <div className="-mt-2">
                 <div className="w-full px-2 sm:px-6 lg:px-10 py-0">
                     {/* Tiêu đề và bộ lọc tiêu chí */}

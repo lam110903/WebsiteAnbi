@@ -344,7 +344,7 @@ function SalesPage() {
                 {/* Header */}
                 <div className="mb-6 sm:mb-8 md:mb-10">
                     <div className="flex items-center justify-between gap-4 flex-wrap">
-                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">
+                        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-red-600 to-orange-500 bg-clip-text text-transparent mb-3">
                             Sản phẩm giảm giá
                         </h1>
 

@@ -40,6 +40,7 @@ const AccessPage = lazy(() => import("../../access/page"));
 const StatisticalPage = lazy(() => import("../../statistical/page"));
 const TopUpPage = lazy(() => import("../../topup/page"));
 const AdminVideoPage = lazy(() => import("../../video/page"));
+const PageProductPage = lazy(() => import("../../pageproduct/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -71,7 +72,7 @@ export default function Sidebar() {
         setIsInitialized(true);
     }, []);
 
-// Kiểm tra xác thực admin từ cookie
+    // Kiểm tra xác thực admin từ cookie
     useEffect(() => {
         if (typeof window !== "undefined") {
             const isLoggedIn = document.cookie.includes("admin_logged_in=true");
@@ -168,6 +169,15 @@ export default function Sidebar() {
             key: "product",
             icon: ShoppingBasket,
             label: "Quản lý Sản phẩm",
+        },
+        {
+            key: "pageproduct",
+            icon: ShoppingBasket,
+            label: "Quản lý Trang sản phẩm",
+            children: [
+                { key: "pageproduct", label: "Giao diện sản phẩm" },
+                { key: "order-hardware", label: "Sản phẩm khuyến mại" },
+            ],
         },
         {
             key: "voucher",
@@ -360,6 +370,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <AdminVideoPage />
+                    </Suspense>
+                );
+            case "pageproduct":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <PageProductPage />
                     </Suspense>
                 );
             case "cai-dat":

@@ -6,12 +6,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   await connectDB();
 
   if (req.method === 'POST') {
-    const { name, country } = req.body;
+    const { name, country, image } = req.body;
     if (!name || !country) {
       return res.status(400).json({ error: 'Thiếu tên hoặc quốc gia.' });
     }
     try {
-      const manufacturer = new Manufacturer({ name, country });
+      const manufacturer = new Manufacturer({ name, country, image });
       await manufacturer.save();
       return res.status(201).json({ success: true, manufacturer });
     } catch (error) {
@@ -30,12 +30,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // Sửa hãng sản xuất
   if (req.method === 'PUT') {
-    const { id, name, country } = req.body;
+    const { id, name, country, image } = req.body;
     if (!id || !name || !country) {
       return res.status(400).json({ error: 'Thiếu thông tin.' });
     }
     try {
-      const updated = await Manufacturer.findByIdAndUpdate(id, { name, country }, { new: true });
+      const updated = await Manufacturer.findByIdAndUpdate(id, { name, country, image }, { new: true });
       if (!updated) return res.status(404).json({ error: 'Không tìm thấy hãng.' });
       return res.status(200).json({ success: true, manufacturer: updated });
     } catch (error) {
