@@ -312,6 +312,12 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                                             Khuyến mãi
                                         </div>
                                     )}
+                                    {/* Stock Badge */}
+                                    {product.stock === 0 && (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                                            <span className="text-orange-600 font-bold text-lg drop-shadow-lg">Hết hàng</span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Nội dung */}

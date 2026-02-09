@@ -41,6 +41,7 @@ const StatisticalPage = lazy(() => import("../../statistical/page"));
 const TopUpPage = lazy(() => import("../../topup/page"));
 const AdminVideoPage = lazy(() => import("../../video/page"));
 const PageProductPage = lazy(() => import("../../pageproduct/page"));
+const PromotionPage = lazy(() => import("../../promotion/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -176,7 +177,7 @@ export default function Sidebar() {
             label: "Quản lý Trang sản phẩm",
             children: [
                 { key: "pageproduct", label: "Giao diện sản phẩm" },
-                { key: "order-hardware", label: "Sản phẩm khuyến mại" },
+                { key: "promotion", label: "Sản phẩm khuyến mại" },
             ],
         },
         {
@@ -376,6 +377,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <PageProductPage />
+                    </Suspense>
+                );
+            case "promotion":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <PromotionPage />
                     </Suspense>
                 );
             case "cai-dat":

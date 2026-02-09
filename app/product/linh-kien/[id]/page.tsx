@@ -50,6 +50,15 @@ interface ProductVideo {
     youtubeLink: string;
 }
 
+interface PromotionGift {
+    _id: string;
+    name: string;
+    price: number;
+    image: string;
+    productIds: string[];
+    active: boolean;
+}
+
 export default function ProductDetailPage() {
     const { wishlist, refreshWishlist } = useWishlist();
     // Review stats state
@@ -73,6 +82,9 @@ export default function ProductDetailPage() {
     const [selectedColor, setSelectedColor] = useState<string>('');
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [showVideoModal, setShowVideoModal] = useState(false);
+
+    // Gift promotions
+    const [giftPromotions, setGiftPromotions] = useState<PromotionGift[]>([]);
 
     const fetchProduct = useCallback(async () => {
         try {
@@ -195,6 +207,40 @@ export default function ProductDetailPage() {
             }
         };
         fetchProductVideo();
+    }, [product]);
+
+    // Fetch gift promotions for this product
+    useEffect(() => {
+        const fetchGiftPromotions = async () => {
+            if (!product || !product._id) return;
+            try {
+                const response = await fetch('/api/admin/promotion');
+                if (!response.ok) throw new Error('Failed to fetch promotions');
+                const data = await response.json();
+                const promoList = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
+                console.log('All promotions:', promoList);
+                console.log('Current product ID:', product._id);
+
+                // Filter promotions that include this product
+                const giftsForProduct = promoList.filter((promo: PromotionGift) => {
+                    const productIds = Array.isArray(promo.productIds)
+                        ? promo.productIds.map((p: string | { _id: string }) => typeof p === 'string' ? p : p._id)
+                        : [];
+                    console.log('Promo:', promo.name, 'productIds:', productIds);
+                    const match = productIds.includes(product._id);
+                    console.log('Match:', match);
+                    return match;
+                });
+
+                console.log('Gifts for this product:', giftsForProduct);
+                setGiftPromotions(giftsForProduct);
+            } catch (error) {
+                console.error('Error fetching gift promotions:', error);
+                setGiftPromotions([]);
+            }
+        };
+
+        fetchGiftPromotions();
     }, [product]);
 
     const getAllImages = () => {
@@ -844,6 +890,43 @@ export default function ProductDetailPage() {
                                     )}
                                 </div>
                             </div>
+
+                            {/* Gift Promotions Section */}
+                            {giftPromotions.length > 0 && (
+                                <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg border border-emerald-200 p-4">
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <span className="text-lg font-bold text-emerald-600">🎁</span>
+                                        <h3 className="font-bold text-emerald-900">Sản phẩm tặng kèm</h3>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {giftPromotions.map((gift) => (
+                                            <div key={gift._id} className="bg-white rounded-lg p-3 flex items-center gap-3 hover:shadow-md transition-shadow">
+                                                {/* Gift Image */}
+                                                {gift.image && (
+                                                    <div className="relative w-16 h-16 flex-shrink-0 bg-gray-100 rounded border border-emerald-200">
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img
+                                                            src={gift.image}
+                                                            alt={gift.name}
+                                                            className="w-full h-full object-contain p-1"
+                                                        />
+                                                    </div>
+                                                )}
+
+                                                {/* Gift Info */}
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-semibold text-gray-900 line-clamp-2">
+                                                        {gift.name}
+                                                    </p>
+                                                    <p className="text-sm font-bold text-emerald-600 mt-1">
+                                                        {gift.price.toLocaleString('vi-VN')}₫
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
 
 

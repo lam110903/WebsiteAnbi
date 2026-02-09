@@ -30,6 +30,15 @@ interface Product {
     manufacturer?: string | Manufacturer;
 }
 
+interface PromotionGift {
+    _id: string;
+    name: string;
+    price: number;
+    image: string;
+    productIds: string[] | Product[];
+    active: boolean;
+}
+
 function Promotion() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
@@ -48,6 +57,10 @@ function Promotion() {
     // Cart
     const [addingToCart, setAddingToCart] = useState<string | null>(null);
     const [cartToast, setCartToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    // Promotions (gifts)
+    const [giftPromotions, setGiftPromotions] = useState<PromotionGift[]>([]);
+    const [productIdToPromotions, setProductIdToPromotions] = useState<Map<string, PromotionGift[]>>(new Map());
 
     // Scroll handlers
     const handleMouseDown = (e: React.MouseEvent) => {
@@ -245,6 +258,42 @@ function Promotion() {
         fetchOnSaleProducts();
     }, []);
 
+    // Fetch promotions (gifts)
+    useEffect(() => {
+        const fetchPromotions = async () => {
+            try {
+                const response = await fetch('/api/admin/promotion');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch promotions');
+                }
+                const data = await response.json();
+                const promoList = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
+                setGiftPromotions(promoList);
+
+                // Create map of productId -> promotions
+                const map = new Map<string, PromotionGift[]>();
+                promoList.forEach((promo: PromotionGift) => {
+                    const productIds = Array.isArray(promo.productIds)
+                        ? promo.productIds.map(p => typeof p === 'string' ? p : p._id)
+                        : [];
+                    productIds.forEach(productId => {
+                        if (!map.has(productId)) {
+                            map.set(productId, []);
+                        }
+                        map.get(productId)!.push(promo);
+                    });
+                });
+                setProductIdToPromotions(map);
+            } catch (error) {
+                console.error('Error fetching promotions:', error);
+                setGiftPromotions([]);
+                setProductIdToPromotions(new Map());
+            }
+        };
+
+        fetchPromotions();
+    }, []);
+
     // Fetch review stats
     useEffect(() => {
         let mounted = true;
@@ -327,9 +376,9 @@ function Promotion() {
                                 {/* Left Arrow */}
                                 <button
                                     onClick={() => scrollToDirection('left')}
-                                    className="absolute left-0 md:left-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1.5 md:p-2 shadow-lg hover:bg-gray-100 transition-colors hidden sm:flex"
+                                    className="absolute left-2 sm:left-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1 sm:p-1.5 md:p-2 shadow-lg hover:bg-gray-100 transition-colors flex items-center justify-center"
                                 >
-                                    <ChevronLeft className="w-4 md:w-5 h-4 md:h-5 text-gray-700" />
+                                    <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
                                 </button>
 
                                 {/* Products Scroll Container */}
@@ -513,6 +562,44 @@ function Promotion() {
                                                                 </>
                                                             )}
                                                         </button>
+
+                                                        {/* Gift Products Section */}
+                                                        {productIdToPromotions.get(product._id) && productIdToPromotions.get(product._id)!.length > 0 && (
+                                                            <div className="mt-2 pt-2 border-t border-gray-200">
+                                                                {productIdToPromotions.get(product._id)!.map((promo) => (
+                                                                    <div key={promo._id} className="mt-2 p-2 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg border border-emerald-200">
+                                                                        <div className="flex items-center gap-1.5 mb-1">
+                                                                            <span className="text-xs font-bold text-emerald-600">🎁</span>
+                                                                            <span className="text-xs font-bold text-emerald-600">Tặng kèm</span>
+                                                                        </div>
+
+                                                                        <div className="flex items-start gap-2">
+                                                                            {/* Gift Image */}
+                                                                            {promo.image && (
+                                                                                <div className="relative w-12 h-12 flex-shrink-0 bg-white rounded border border-emerald-200">
+                                                                                    <Image
+                                                                                        src={promo.image}
+                                                                                        alt={promo.name}
+                                                                                        fill
+                                                                                        className="object-contain p-1"
+                                                                                    />
+                                                                                </div>
+                                                                            )}
+
+                                                                            {/* Gift Info */}
+                                                                            <div className="flex-1 min-w-0">
+                                                                                <p className="text-xs font-semibold text-gray-800 line-clamp-1">
+                                                                                    {promo.name}
+                                                                                </p>
+                                                                                <p className="text-xs text-emerald-600 font-bold mt-0.5">
+                                                                                    {promo.price.toLocaleString('vi-VN')}₫
+                                                                                </p>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </Link>
@@ -523,9 +610,9 @@ function Promotion() {
                                 {/* Right Arrow */}
                                 <button
                                     onClick={() => scrollToDirection('right')}
-                                    className="absolute right-0 md:right-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1.5 md:p-2 shadow-lg hover:bg-gray-100 transition-colors hidden sm:flex"
+                                    className="absolute right-2 sm:right-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1 sm:p-1.5 md:p-2 shadow-lg hover:bg-gray-100 transition-colors flex items-center justify-center"
                                 >
-                                    <ChevronRight className="w-4 md:w-5 h-4 md:h-5 text-gray-700" />
+                                    <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
                                 </button>
                             </div>
                         ) : (

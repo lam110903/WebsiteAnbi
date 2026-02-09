@@ -401,9 +401,9 @@ function SalesPage() {
                         {/* Left Arrow */}
                         <button
                             onClick={() => scrollToDirection('left')}
-                            className="hidden sm:flex absolute left-0 sm:-left-2 md:left-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1.5 sm:p-2 shadow-lg hover:bg-gray-100 transition-colors"
+                            className="absolute left-2 sm:left-0 top-1/2 -translate-y-1/2 z-10 bg-white/30 backdrop-blur-sm rounded-full p-2 sm:p-3 md:p-4 shadow-lg hover:bg-white/50 transition-all flex items-center justify-center"
                         >
-                            <ChevronLeft className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 text-gray-700" />
+                            <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
                         </button>
 
                         {/* Products Scroll Container */}
@@ -572,9 +572,9 @@ function SalesPage() {
                         {/* Right Arrow */}
                         <button
                             onClick={() => scrollToDirection('right')}
-                            className="hidden sm:flex absolute right-0 sm:-right-2 md:right-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1.5 sm:p-2 shadow-lg hover:bg-gray-100 transition-colors"
+                            className="absolute right-2 sm:right-0 top-1/2 -translate-y-1/2 z-10 bg-white/30 backdrop-blur-sm rounded-full p-2 sm:p-3 md:p-4 shadow-lg hover:bg-white/50 transition-all flex items-center justify-center"
                         >
-                            <ChevronRight className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 text-gray-700" />
+                            <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
                         </button>
                     </div>
                 )}

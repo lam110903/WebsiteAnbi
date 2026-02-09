@@ -529,7 +529,7 @@ function AllProductsPage() {
                                                         src={product.image}
                                                         alt={product.name}
                                                         fill
-                                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                                        className={`w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 ${product.stock === 0 ? 'opacity-40' : ''}`}
                                                     />
 
                                                     {/* Badges */}
@@ -562,8 +562,8 @@ function AllProductsPage() {
 
                                                     {/* Stock Badge */}
                                                     {product.stock === 0 && (
-                                                        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center backdrop-blur-sm">
-                                                            <span className="text-white font-bold text-lg">Hết hàng</span>
+                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                            <span className="text-orange-600 font-bold text-lg drop-shadow-lg">Hết hàng</span>
                                                         </div>
                                                     )}
                                                 </div>
