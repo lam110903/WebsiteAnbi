@@ -256,7 +256,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             )}
             <div className="mb-8">
                 <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
-                    {categoryName ? `Danh mục: ${categoryName}` : 'Sản phẩm linh kiện'}
+                    {categoryName ? `Danh mục: ${categoryName}` : 'Gợi ý cho bạn'}
                 </h2>
                 <p className="text-gray-500 font-medium">
                     Tổng {filteredProducts.length} sản phẩm

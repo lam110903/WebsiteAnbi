@@ -62,6 +62,9 @@ function Promotion() {
     const [giftPromotions, setGiftPromotions] = useState<PromotionGift[]>([]);
     const [productIdToPromotions, setProductIdToPromotions] = useState<Map<string, PromotionGift[]>>(new Map());
 
+    // Header configuration
+    const [headerConfig, setHeaderConfig] = useState({ badge: 'Ưu đãi hot', title: 'Sản phẩm khuyến mãi' });
+
     // Scroll handlers
     const handleMouseDown = (e: React.MouseEvent) => {
         setIsMouseDown(true);
@@ -96,6 +99,36 @@ function Promotion() {
             });
         }
     };
+
+    // Fetch header config with polling
+    useEffect(() => {
+        const fetchHeaderConfig = async () => {
+            try {
+                const response = await fetch('/api/admin/promotion-header');
+                if (response.ok) {
+                    const data = await response.json();
+                    setHeaderConfig(prevConfig => {
+                        // Only update if data actually changed to avoid unnecessary re-renders
+                        if (JSON.stringify(prevConfig) !== JSON.stringify(data.data)) {
+                            return data.data || prevConfig;
+                        }
+                        return prevConfig;
+                    });
+                }
+            } catch (err) {
+                console.error('Error fetching header config:', err);
+            }
+        };
+
+        // Fetch immediately on component mount
+        fetchHeaderConfig();
+
+        // Set up polling to check for updates every 3 seconds
+        const interval = setInterval(fetchHeaderConfig, 3000);
+
+        // Cleanup interval on component unmount
+        return () => clearInterval(interval);
+    }, []);
 
     // Create slug from product name
     const createSlug = (name: string) => {
@@ -340,12 +373,12 @@ function Promotion() {
                                         <Flame className="w-5 h-5 text-white" />
                                     </div>
                                     <span className="text-xs md:text-sm font-bold text-red-500 uppercase tracking-wider">
-                                        Ưu đãi hot
+                                        {headerConfig.badge}
                                     </span>
                                 </div>
 
                                 <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-red-600 to-orange-500 bg-clip-text text-transparent mb-3">
-                                    Sản phẩm khuyến mãi
+                                    {headerConfig.title}
                                 </h2>
 
                                 <div className="flex gap-2">

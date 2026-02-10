@@ -50,6 +50,12 @@ function PromotionPage() {
     const [promotions, setPromotions] = useState<Promotion[]>([]);
     const [loadingPromotions, setLoadingPromotions] = useState(false);
 
+    // Header configuration
+    const [headerConfig, setHeaderConfig] = useState({ badge: 'Ưu đãi hot', title: 'Sản phẩm khuyến mãi' });
+    const [editingHeader, setEditingHeader] = useState(false);
+    const [headerFormData, setHeaderFormData] = useState({ badge: 'Ưu đãi hot', title: 'Sản phẩm khuyến mãi' });
+    const [savingHeader, setSavingHeader] = useState(false);
+
     // Promotion creation/editing
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
@@ -62,6 +68,24 @@ function PromotionPage() {
     const [submittingPromo, setSubmittingPromo] = useState(false);
     const [promoToast, setPromoToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
     const [deletingPromoId, setDeletingPromoId] = useState<string | null>(null);
+
+    // Fetch header config
+    useEffect(() => {
+        const fetchHeaderConfig = async () => {
+            try {
+                const response = await fetch('/api/admin/promotion-header');
+                if (response.ok) {
+                    const data = await response.json();
+                    setHeaderConfig(data.data || headerConfig);
+                    setHeaderFormData(data.data || headerConfig);
+                }
+            } catch (err) {
+                console.error('Error fetching header config:', err);
+            }
+        };
+
+        fetchHeaderConfig();
+    }, []);
 
     useEffect(() => {
         const fetchPromotionalProducts = async () => {
@@ -301,6 +325,41 @@ function PromotionPage() {
         resetForm();
     };
 
+    // Handle save header config
+    const handleSaveHeaderConfig = async () => {
+        if (!headerFormData.badge.trim() || !headerFormData.title.trim()) {
+            setPromoToast({ message: 'Vui lòng điền đầy đủ thông tin header', type: 'error' });
+            setTimeout(() => setPromoToast(null), 2000);
+            return;
+        }
+
+        try {
+            setSavingHeader(true);
+            const response = await fetch('/api/admin/promotion-header', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(headerFormData)
+            });
+
+            if (response.ok) {
+                setHeaderConfig(headerFormData);
+                setEditingHeader(false);
+                setPromoToast({ message: 'Cập nhật header thành công!', type: 'success' });
+                setTimeout(() => setPromoToast(null), 2000);
+            } else {
+                const error = await response.json();
+                setPromoToast({ message: `Lỗi: ${error.message || 'Không thể cập nhật header'}`, type: 'error' });
+                setTimeout(() => setPromoToast(null), 2000);
+            }
+        } catch (error) {
+            console.error('Error saving header:', error);
+            setPromoToast({ message: 'Lỗi khi lưu header', type: 'error' });
+            setTimeout(() => setPromoToast(null), 2000);
+        } finally {
+            setSavingHeader(false);
+        }
+    };
+
     return (
         <div className="bg-gradient-to-br from-gray-50 via-white to-gray-50 py-6 md:py-10 px-3 md:px-6">
             <div className="max-w-7xl mx-auto">
@@ -310,29 +369,81 @@ function PromotionPage() {
                     <div className="px-4 md:px-8 py-6 md:py-8 border-b border-gray-100/50">
                         <div className="flex items-center justify-between">
                             {/* Left */}
-                            <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <div className="p-2 bg-gradient-to-br from-red-500 to-orange-500 rounded-lg">
-                                        <Flame className="w-5 h-5 text-white" />
+                            <div className="flex-1">
+                                {editingHeader ? (
+                                    <div className="space-y-4 mb-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 mb-1">Badge Text</label>
+                                            <input
+                                                type="text"
+                                                value={headerFormData.badge}
+                                                onChange={(e) => setHeaderFormData(prev => ({ ...prev, badge: e.target.value }))}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-sm"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 mb-1">Title</label>
+                                            <input
+                                                type="text"
+                                                value={headerFormData.title}
+                                                onChange={(e) => setHeaderFormData(prev => ({ ...prev, title: e.target.value }))}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-sm"
+                                            />
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={handleSaveHeaderConfig}
+                                                disabled={savingHeader}
+                                                className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white text-sm font-semibold rounded-lg transition"
+                                            >
+                                                {savingHeader ? '⏳ Đang lưu...' : '✓ Lưu'}
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    setEditingHeader(false);
+                                                    setHeaderFormData(headerConfig);
+                                                }}
+                                                className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 text-sm font-semibold rounded-lg transition"
+                                            >
+                                                ✕ Hủy
+                                            </button>
+                                        </div>
                                     </div>
-                                    <span className="text-xs md:text-sm font-bold text-red-500 uppercase tracking-wider">
-                                        Ưu đãi hot
-                                    </span>
-                                </div>
+                                ) : (
+                                    <>
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="p-2 bg-gradient-to-br from-red-500 to-orange-500 rounded-lg">
+                                                <Flame className="w-5 h-5 text-white" />
+                                            </div>
+                                            <span className="text-xs md:text-sm font-bold text-red-500 uppercase tracking-wider">
+                                                {headerConfig.badge}
+                                            </span>
+                                        </div>
 
-                                <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-red-600 to-orange-500 bg-clip-text text-transparent mb-3">
-                                    Sản phẩm khuyến mãi
-                                </h2>
+                                        <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-red-600 to-orange-500 bg-clip-text text-transparent mb-3">
+                                            {headerConfig.title}
+                                        </h2>
 
-                                <div className="flex gap-2">
-                                    <div className="w-12 h-1.5 bg-gradient-to-r from-red-500 to-orange-500 rounded-full"></div>
-                                    <div className="w-8 h-1.5 bg-gradient-to-r from-red-500/60 to-orange-500/60 rounded-full"></div>
-                                </div>
+                                        <div className="flex gap-2">
+                                            <div className="w-12 h-1.5 bg-gradient-to-r from-red-500 to-orange-500 rounded-full"></div>
+                                            <div className="w-8 h-1.5 bg-gradient-to-r from-red-500/60 to-orange-500/60 rounded-full"></div>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             {/* Right - Filter Toggle & Select All */}
                             {/* Right - Select All */}
                             <div className="flex items-center gap-3">
+                                {!editingHeader && (
+                                    <button
+                                        onClick={() => setEditingHeader(true)}
+                                        className="px-3 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 text-sm font-semibold rounded-lg transition whitespace-nowrap"
+                                        title="Sửa header"
+                                    >
+                                        ✏️ Sửa
+                                    </button>
+                                )}
                                 {products.length > 0 && (
                                     <div className="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-200">
                                         <label className="flex items-center gap-2 cursor-pointer">

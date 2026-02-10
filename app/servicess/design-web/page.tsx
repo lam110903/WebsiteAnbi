@@ -3,6 +3,7 @@ import Header from "@/app/components/layout/Header";
 import { useState, useRef, TouchEvent, MouseEvent, useEffect } from "react";
 import { Search, Grid3X3, Tag, ChevronDown, ChevronLeft, ChevronRight, Images, Layers, Eye, ExternalLink } from "lucide-react";
 import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
+import Footer from "@/app/components/layout/Footer";
 import AboutPageWeb from "@/app/components/ui/design-web/About";
 // Interface cho WebCategory từ API
 interface WebCategory {
@@ -885,6 +886,7 @@ function DesignWebPage() {
                     )}
                 </div>
             </div>
+            <Footer />
         </>
     );
 }

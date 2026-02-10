@@ -310,7 +310,7 @@ function AllProductsPage() {
                         </Link>
                         <ChevronRight className="w-4 h-4 text-gray-300" />
                         <div>
-                            <span className="text-gray-900 font-semibold text-sm line-clamp-1">Tất cả sản phẩm</span>
+                            <span className="text-gray-900 font-semibold text-sm line-clamp-1">Gợi ý sản phẩm </span>
                         </div>
                         {/* Current Category */}
                         {categoryName && (
