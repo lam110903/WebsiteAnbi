@@ -168,6 +168,7 @@ function DesignWebPage() {
     const [startX, setStartX] = useState(0);
     const [dragOffset, setDragOffset] = useState(0);
     const sliderRef = useRef<HTMLDivElement>(null);
+    const filterScrollRef = useRef<HTMLDivElement>(null);
 
     // Chuyển slide trước (trượt từ trái sang)
     const prevSlide = () => {
@@ -260,6 +261,19 @@ function DesignWebPage() {
     const handleMouseLeave = () => {
         if (isDragging) {
             handleMouseUp();
+        }
+    };
+
+    // Scroll filter left/right
+    const scrollFilterToDirection = (direction: 'left' | 'right') => {
+        if (filterScrollRef.current) {
+            const container = filterScrollRef.current;
+            const scrollAmount = 300;
+            if (direction === 'left') {
+                container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+            } else {
+                container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+            }
         }
     };
     return (
@@ -538,96 +552,117 @@ function DesignWebPage() {
             {/* Filter Section - Thanh lọc giao diện */}
             <div className="bg-white border-b border-gray-200 py-3 md:py-4 sticky top-0 z-40 backdrop-blur-sm bg-white/95">
                 <div className="max-w-7xl mx-auto px-3 md:px-8">
-                    <div className="flex overflow-x-auto md:flex-wrap md:items-center md:justify-start md:gap-2 lg:gap-6 gap-1 scrollbar-hide">
-                        {/* Nút Tất cả */}
+                    <div className="relative">
+                        {/* Left Arrow */}
                         <button
-                            onClick={() => {
-                                setActiveFilter("all");
-                                setOpenDropdown(null);
-                            }}
-                            className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "all"
-                                ? "text-orange-600"
-                                : "text-gray-600 hover:text-orange-600"
-                                }`}
+                            onClick={() => scrollFilterToDirection('left')}
+                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 flex bg-white/30 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
                         >
-                            <Grid3X3 className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
-                            <span>Tất cả</span>
-                            {activeFilter === "all" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
                         </button>
 
-                        {/* Nút Khuyến mãi */}
-                        <button
-                            onClick={() => {
-                                setActiveFilter("sale");
-                                setOpenDropdown(null);
-                            }}
-                            className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "sale"
-                                ? "text-orange-600"
-                                : "text-gray-600 hover:text-orange-600"
-                                }`}
+                        <div
+                            ref={filterScrollRef}
+                            className="flex overflow-x-auto md:flex-wrap md:items-center md:justify-start md:gap-2 lg:gap-6 gap-1 scrollbar-hide px-8 sm:px-12 md:px-0"
                         >
-                            <Tag className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
-                            <span>Khuyến mãi</span>
-                            {activeFilter === "sale" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
-                        </button>
+                            {/* Nút Tất cả */}
+                            <button
+                                onClick={() => {
+                                    setActiveFilter("all");
+                                    setOpenDropdown(null);
+                                }}
+                                className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "all"
+                                    ? "text-orange-600"
+                                    : "text-gray-600 hover:text-orange-600"
+                                    }`}
+                            >
+                                <Grid3X3 className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
+                                <span>Tất cả</span>
+                                {activeFilter === "all" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                            </button>
 
-                        {/* Danh mục từ database với dropdown types */}
-                        {categories.map((cat) => {
-                            const isActive = activeFilter === cat._id;
-                            const isOpen = openDropdown === cat._id;
-                            // Lọc các types thuộc category này
-                            const categoryTypes = types.filter((t) => {
-                                if (typeof t.category === 'object' && t.category !== null) {
-                                    return t.category._id === cat._id;
-                                }
-                                return t.category === cat._id;
-                            });
+                            {/* Nút Khuyến mãi */}
+                            <button
+                                onClick={() => {
+                                    setActiveFilter("sale");
+                                    setOpenDropdown(null);
+                                }}
+                                className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "sale"
+                                    ? "text-orange-600"
+                                    : "text-gray-600 hover:text-orange-600"
+                                    }`}
+                            >
+                                <Tag className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
+                                <span>Khuyến mãi</span>
+                                {activeFilter === "sale" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                            </button>
 
-                            return (
-                                <div key={cat._id} className="relative category-dropdown flex-shrink-0">
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setActiveFilter(cat._id);
-                                            setOpenDropdown(isOpen ? null : cat._id);
-                                        }}
-                                        className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group ${isActive
-                                            ? "text-orange-600"
-                                            : "text-gray-600 hover:text-orange-600"
-                                            }`}
-                                    >
-                                        <Layers className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
-                                        <span>{cat.name}</span>
-                                        {categoryTypes.length > 0 && (
-                                            <ChevronDown className={`w-3 md:w-4 h-3 md:h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                            {/* Danh mục từ database với dropdown types */}
+                            {categories.map((cat) => {
+                                const isActive = activeFilter === cat._id;
+                                const isOpen = openDropdown === cat._id;
+                                // Lọc các types thuộc category này
+                                const categoryTypes = types.filter((t) => {
+                                    if (typeof t.category === 'object' && t.category !== null) {
+                                        return t.category._id === cat._id;
+                                    }
+                                    return t.category === cat._id;
+                                });
+
+                                return (
+                                    <div key={cat._id} className="relative category-dropdown flex-shrink-0">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setActiveFilter(cat._id);
+                                                setOpenDropdown(isOpen ? null : cat._id);
+                                            }}
+                                            className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group ${isActive
+                                                ? "text-orange-600"
+                                                : "text-gray-600 hover:text-orange-600"
+                                                }`}
+                                        >
+                                            <Layers className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
+                                            <span>{cat.name}</span>
+                                            {categoryTypes.length > 0 && (
+                                                <ChevronDown className={`w-3 md:w-4 h-3 md:h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                                            )}
+                                            {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                                        </button>
+
+                                        {/* Dropdown menu cho types */}
+                                        {isOpen && categoryTypes.length > 0 && (
+                                            <div className="absolute top-full left-0 mt-3 bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[200px] py-2 backdrop-blur-sm">
+                                                {categoryTypes.map((type) => (
+                                                    <button
+                                                        key={type._id}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setActiveFilter(type._id);
+                                                            setOpenDropdown(null);
+                                                        }}
+                                                        className={`w-full text-left px-4 py-2.5 text-xs md:text-sm font-medium transition-all duration-200 ${activeFilter === type._id
+                                                            ? "bg-orange-50 text-orange-600 border-l-2 border-orange-600"
+                                                            : "text-gray-600 hover:bg-gray-50 hover:text-orange-600 border-l-2 border-transparent"
+                                                            }`}
+                                                    >
+                                                        {type.name}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         )}
-                                        {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
-                                    </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
 
-                                    {/* Dropdown menu cho types */}
-                                    {isOpen && categoryTypes.length > 0 && (
-                                        <div className="absolute top-full left-0 mt-3 bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[200px] py-2 backdrop-blur-sm">
-                                            {categoryTypes.map((type) => (
-                                                <button
-                                                    key={type._id}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setActiveFilter(type._id);
-                                                        setOpenDropdown(null);
-                                                    }}
-                                                    className={`w-full text-left px-4 py-2.5 text-xs md:text-sm font-medium transition-all duration-200 ${activeFilter === type._id
-                                                        ? "bg-orange-50 text-orange-600 border-l-2 border-orange-600"
-                                                        : "text-gray-600 hover:bg-gray-50 hover:text-orange-600 border-l-2 border-transparent"
-                                                        }`}
-                                                >
-                                                    {type.name}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                        {/* Right Arrow */}
+                        <button
+                            onClick={() => scrollFilterToDirection('right')}
+                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 flex bg-white/30 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
+                        >
+                            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
+                        </button>
                     </div>
                 </div>
             </div>

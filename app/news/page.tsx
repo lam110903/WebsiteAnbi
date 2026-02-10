@@ -1,9 +1,9 @@
 'use client';
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import Link from "next/link";
-import { Loader2, Calendar, Eye, ChevronRight, Tag, Folder, ArrowRight } from "lucide-react";
+import { Loader2, Calendar, Eye, ChevronRight, ChevronLeft, Tag, Folder, ArrowRight } from "lucide-react";
 
 interface BlogCategory {
     _id: string;
@@ -29,6 +29,9 @@ function NewPage() {
     const [blogsByCategory, setBlogsByCategory] = useState<{ [key: string]: Blog[] }>({});
     const [loading, setLoading] = useState(true);
     const [selectedCategory, setSelectedCategory] = useState<string>("all");
+    const filterScrollRef = useRef<HTMLDivElement>(null);
+    const [touchStart, setTouchStart] = useState(0);
+    const [touchEnd, setTouchEnd] = useState(0);
 
     // Fetch categories
     const fetchCategories = useCallback(async () => {
@@ -98,6 +101,33 @@ function NewPage() {
         return blogsByCategory[selectedCategory] || [];
     };
 
+    // Scroll filter categories
+    const scrollFilterToDirection = (direction: 'left' | 'right') => {
+        if (filterScrollRef.current) {
+            const container = filterScrollRef.current;
+            const scrollAmount = 300;
+            if (direction === 'left') {
+                container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+            } else {
+                container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+            }
+        }
+    };
+
+    // Handle swipe on touch
+    const handleTouchStart = (e: React.TouchEvent) => {
+        setTouchStart(e.targetTouches[0].clientX);
+    };
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        setTouchEnd(e.changedTouches[0].clientX);
+        if (touchStart - e.changedTouches[0].clientX > 50) {
+            scrollFilterToDirection('right');
+        } else if (e.changedTouches[0].clientX - touchStart > 50) {
+            scrollFilterToDirection('left');
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
             <Header />
@@ -144,30 +174,53 @@ function NewPage() {
                     <>
                         {/* Category Filter Tabs */}
                         <div className="mb-10">
-                            <div className="flex flex-wrap gap-3 justify-center">
+                            <div className="relative group">
+                                {/* Left Arrow */}
                                 <button
-                                    onClick={() => setSelectedCategory("all")}
-                                    className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-300 ${selectedCategory === "all"
-                                        ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/30"
-                                        : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
-                                        }`}
+                                    onClick={() => scrollFilterToDirection('left')}
+                                    className="absolute left-0 top-1/2 -translate-y-1/2 z-20 flex bg-white/30 backdrop-blur-sm rounded-full p-1.5 md:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
                                 >
-                                    <Folder className="w-4 h-4" />
-                                    Tất cả ({getAllBlogs().length})
+                                    <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-gray-700" />
                                 </button>
-                                {categories.map((category) => (
+
+                                <div
+                                    ref={filterScrollRef}
+                                    onTouchStart={handleTouchStart}
+                                    onTouchEnd={handleTouchEnd}
+                                    className="flex gap-2 md:gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-hide px-10 sm:px-12 md:px-0 scroll-smooth"
+                                >
                                     <button
-                                        key={category._id}
-                                        onClick={() => setSelectedCategory(category._id)}
-                                        className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-300 ${selectedCategory === category._id
+                                        onClick={() => setSelectedCategory("all")}
+                                        className={`flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-full text-sm md:text-base font-medium transition-all duration-300 flex-shrink-0 ${selectedCategory === "all"
                                             ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/30"
                                             : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
                                             }`}
                                     >
-                                        <Tag className="w-4 h-4" />
-                                        {category.name} ({blogsByCategory[category._id]?.length || 0})
+                                        <Folder className="w-4 h-4" />
+                                        Tất cả ({getAllBlogs().length})
                                     </button>
-                                ))}
+                                    {categories.map((category) => (
+                                        <button
+                                            key={category._id}
+                                            onClick={() => setSelectedCategory(category._id)}
+                                            className={`flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-full text-sm md:text-base font-medium transition-all duration-300 flex-shrink-0 whitespace-nowrap ${selectedCategory === category._id
+                                                ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/30"
+                                                : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
+                                                }`}
+                                        >
+                                            <Tag className="w-4 h-4" />
+                                            {category.name} ({blogsByCategory[category._id]?.length || 0})
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Right Arrow */}
+                                <button
+                                    onClick={() => scrollFilterToDirection('right')}
+                                    className="absolute right-0 top-1/2 -translate-y-1/2 z-20 flex bg-white/30 backdrop-blur-sm rounded-full p-1.5 md:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
+                                >
+                                    <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-gray-700" />
+                                </button>
                             </div>
                         </div>
 
