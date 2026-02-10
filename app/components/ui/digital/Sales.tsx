@@ -401,12 +401,11 @@ function SalesPage() {
                         {/* Left Arrow */}
                         <button
                             onClick={() => scrollToDirection('left')}
-                            className="absolute left-2 sm:left-0 top-1/2 -translate-y-1/2 z-10 bg-white/30 backdrop-blur-sm rounded-full p-2 sm:p-3 md:p-4 shadow-lg hover:bg-white/50 transition-all flex items-center justify-center"
+                            className="absolute left-2 sm:left-0 top-1/2 -translate-y-1/2 z-10 bg-white/20 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/40 transition-all flex items-center justify-center"
                         >
-                            <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
+                            <ChevronLeft className="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
                         </button>
 
-                        {/* Products Scroll Container */}
                         <div
                             ref={scrollContainerRef}
                             onMouseDown={handleMouseDown}
@@ -445,11 +444,14 @@ function SalesPage() {
                                             )}
 
                                             {/* Discount Badge */}
-                                            <div className="absolute top-2 sm:top-3 left-2 sm:left-4">
-                                                <div className="bg-gradient-to-r from-red-600 to-red-700 text-white px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md font-bold text-xs shadow-lg">
-                                                    Giảm {discountPercent}%
+                                            {discountPercent > 0 && (
+                                                <div className="absolute top-2 sm:top-3 right-2 sm:right-4 z-20 animate-bounce">
+                                                    <div className="bg-gradient-to-br from-red-600 via-red-500 to-red-700 text-white px-1.5 py-1 sm:px-2 sm:py-1.5 rounded-lg font-bold shadow-lg border-2 border-red-300 transform -rotate-12">
+                                                        <div className="text-[10px] sm:text-xs font-extrabold">GIẢM</div>
+                                                        <div className="text-sm sm:text-base md:text-lg font-black">{discountPercent}%</div>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
 
                                             {/* Wishlist Button */}
                                             {/* Wishlist Button */}
@@ -460,7 +462,7 @@ function SalesPage() {
                                                 }}
                                                 disabled={favoriteLoading === product._id}
                                                 className={`
-    absolute top-3 right-3 z-10
+    absolute top-3 left-3 z-10
     flex items-center justify-center
     w-9 h-9 sm:w-10 sm:h-10 
     rounded-full transition-all duration-300 ease-out
@@ -572,9 +574,9 @@ function SalesPage() {
                         {/* Right Arrow */}
                         <button
                             onClick={() => scrollToDirection('right')}
-                            className="absolute right-2 sm:right-0 top-1/2 -translate-y-1/2 z-10 bg-white/30 backdrop-blur-sm rounded-full p-2 sm:p-3 md:p-4 shadow-lg hover:bg-white/50 transition-all flex items-center justify-center"
+                            className="absolute right-2 sm:right-0 top-1/2 -translate-y-1/2 z-10 bg-white/20 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/40 transition-all flex items-center justify-center"
                         >
-                            <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
+                            <ChevronRight className="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
                         </button>
                     </div>
                 )}

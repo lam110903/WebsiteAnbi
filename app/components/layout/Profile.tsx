@@ -364,7 +364,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                         <button
                             onClick={() => {
                                 onMenuClose?.();
-                                router.push('/account');
+                                router.push('/user/account');
                             }}
                             className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition active:bg-gray-100 border-b border-gray-100"
                         >
@@ -376,7 +376,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                         <button
                             onClick={() => {
                                 onMenuClose?.();
-                                router.push('/account/orders');
+                                router.push('/user/orders');
                             }}
                             className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition active:bg-gray-100 border-b border-gray-100"
                         >
@@ -388,7 +388,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                         <button
                             onClick={() => {
                                 onMenuClose?.();
-                                router.push('/account/wishlist');
+                                router.push('/user/favorites');
                             }}
                             className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition active:bg-gray-100"
                         >

@@ -43,24 +43,24 @@ const menuItems: MenuItem[] = [
     //     label: 'Mật khẩu và bảo mật',
     //     href: '/user/security'
     // },
-    {
-        id: 'comments',
-        icon: <FaComments className="w-5 h-5" />,
-        label: 'Bình luận của tôi',
-        href: '/user/comments'
-    },
+    // {
+    //     id: 'comments',
+    //     icon: <FaComments className="w-5 h-5" />,
+    //     label: 'Bình luận của tôi',
+    //     href: '/user/comments'
+    // },
     {
         id: 'favorites',
         icon: <FaHeart className="w-5 h-5" />,
         label: 'Sản phẩm yêu thích',
         href: '/user/favorites'
     },
-    {
-        id: 'referral',
-        icon: <FaShareAlt className="w-5 h-5" />,
-        label: 'Giới thiệu bạn bè',
-        href: '/user/referral'
-    }
+    // {
+    //     id: 'referral',
+    //     icon: <FaShareAlt className="w-5 h-5" />,
+    //     label: 'Giới thiệu bạn bè',
+    //     href: '/user/referral'
+    // }
 ];
 
 interface SidebarUserProps {

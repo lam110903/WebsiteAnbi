@@ -26,6 +26,79 @@ const Blogs = () => {
     const [blogs, setBlogs] = useState<Blog[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const [isAutoScrollPaused, setIsAutoScrollPaused] = useState(false);
+
+    // Touch scroll refs
+    const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+    const touchStartX = React.useRef<number | null>(null);
+    const touchScrollLeft = React.useRef<number>(0);
+    const autoScrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+    const pauseTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+    // Touch event handlers
+    const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+        if (scrollContainerRef.current) {
+            touchStartX.current = e.touches[0].clientX;
+            touchScrollLeft.current = scrollContainerRef.current.scrollLeft;
+        }
+    };
+
+    const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+        if (scrollContainerRef.current && touchStartX.current !== null) {
+            const dx = touchStartX.current - e.touches[0].clientX;
+            scrollContainerRef.current.scrollLeft = touchScrollLeft.current + dx;
+        }
+    };
+
+    const handleTouchEnd = () => {
+        touchStartX.current = null;
+        pauseAutoScroll();
+    };
+
+    // Function to pause auto-scroll temporarily
+    const pauseAutoScroll = () => {
+        setIsAutoScrollPaused(true);
+        if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
+        pauseTimeoutRef.current = setTimeout(() => {
+            setIsAutoScrollPaused(false);
+        }, 3500); // Resume after 3.5 seconds
+    };
+
+    // Auto-scroll effect
+    useEffect(() => {
+        if (!scrollContainerRef.current || blogs.length === 0 || isAutoScrollPaused) {
+            return;
+        }
+
+        const autoScroll = () => {
+            if (scrollContainerRef.current) {
+                const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
+                const singleBlogWidth = 320 + 20; // Blog width + gap (approx)
+                const totalSingleWidth = singleBlogWidth * blogs.length;
+
+                // If reached the end of first loop, reset to start smoothly
+                if (scrollLeft >= totalSingleWidth - clientWidth - 50) {
+                    scrollContainerRef.current.scrollLeft = 0;
+                } else {
+                    scrollContainerRef.current.scrollBy({ left: 500, behavior: 'smooth' });
+                }
+            }
+        };
+
+        autoScrollTimeoutRef.current = setInterval(autoScroll, 2500); // Auto-scroll every 2.5 seconds
+
+        return () => {
+            if (autoScrollTimeoutRef.current) clearInterval(autoScrollTimeoutRef.current);
+        };
+    }, [blogs, isAutoScrollPaused]);
+
+    // Cleanup on unmount
+    useEffect(() => {
+        return () => {
+            if (autoScrollTimeoutRef.current) clearInterval(autoScrollTimeoutRef.current);
+            if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
+        };
+    }, []);
 
     useEffect(() => {
         const fetchFeaturedBlogs = async () => {
@@ -104,58 +177,103 @@ const Blogs = () => {
                             📝 Chưa có bài viết nổi bật nào được đăng.
                         </div>
                     ) : (
-                        // Slider ngang tự động cuộn nếu có nhiều bài viết nổi bật
-                        <div className="relative">
-                            <div className="overflow-x-hidden">
-                                <div
-                                    className="flex flex-nowrap gap-5 md:gap-6 animate-marquee"
-                                    style={{
-                                        animation: blogs.length > 3 ? 'marquee 10s linear infinite' : 'none',
-                                    }}
-                                >
-                                    {/* Lặp lại 2 lần để tạo hiệu ứng vòng lặp mượt mà */}
-                                    {[...blogs, ...blogs].map((blog, idx) => (
-                                        <Link
-                                            key={blog._id + '-' + idx}
-                                            href={`/news/${blog.slug}`}
-                                            className="min-w-[320px] max-w-[400px] w-full bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group border border-gray-100 transform hover:-translate-y-1"
-                                            style={{ flex: '0 0 33.3333%' }}
-                                        >
-                                            <div className="relative w-full h-40 md:h-48">
-                                                <Image
-                                                    src={blog.thumbnail}
-                                                    alt={blog.title}
-                                                    fill
-                                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                                                    priority={idx === 0}
-                                                />
-                                                <span className="absolute top-3 right-3 bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-                                                    Nổi bật
+                        // Slider ngang với hỗ trợ vuốt/swipe
+                        <div className="relative group">
+                            {/* Nút di chuyển trái */}
+                            <button
+                                type="button"
+                                aria-label="Cuộn trái"
+                                className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-blue-600 hover:text-white text-blue-600 shadow-lg rounded-full p-2 transition-all duration-200 border border-blue-100 opacity-0 group-hover:opacity-100"
+                                onClick={() => {
+                                    pauseAutoScroll();
+                                    if (scrollContainerRef.current) {
+                                        scrollContainerRef.current.scrollBy({ left: -400, behavior: 'smooth' });
+                                    }
+                                }}
+                            >
+                                <svg className="w-6 h-6 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                                </svg>
+                            </button>
+
+                            <div
+                                ref={scrollContainerRef}
+                                className="flex gap-5 md:gap-6 overflow-x-auto scrollbar-hide px-2"
+                                style={{
+                                    scrollBehavior: 'smooth',
+                                    WebkitOverflowScrolling: 'touch',
+                                    scrollSnapType: 'x mandatory',
+                                    scrollPaddingLeft: 16,
+                                    scrollPaddingRight: 16,
+                                    overscrollBehaviorX: 'contain',
+                                }}
+                                onTouchStart={handleTouchStart}
+                                onTouchMove={handleTouchMove}
+                                onTouchEnd={handleTouchEnd}
+                                onClick={() => pauseAutoScroll()}
+                            >
+                                {[...blogs, ...blogs].map((blog, idx) => (
+                                    <Link
+                                        key={idx}
+                                        href={`/news/${blog.slug}`}
+                                        className="min-w-[320px] max-w-[400px] w-full bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group border border-gray-100 transform hover:-translate-y-1 flex-shrink-0 snap-center"
+                                        style={{ scrollSnapAlign: 'start' }}
+                                    >
+                                        <div className="relative w-full h-40 md:h-48">
+                                            <Image
+                                                src={blog.thumbnail}
+                                                alt={blog.title}
+                                                fill
+                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                                priority={idx === 0}
+                                            />
+                                            <span className="absolute top-3 right-3 bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+                                                Nổi bật
+                                            </span>
+                                        </div>
+                                        <div className="p-3 md:p-4">
+                                            <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-blue-600 line-clamp-2 transition-colors duration-300">
+                                                {blog.title}
+                                            </h3>
+                                            <p className="text-gray-500 text-sm mt-2 line-clamp-3">
+                                                {blog.description}
+                                            </p>
+                                            <div className="flex items-center mt-3 pt-3 border-t border-gray-100">
+                                                <span className="text-xs text-gray-400 font-medium flex items-center">
+                                                    <svg className="w-3.5 h-3.5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                                    {formatDate(blog.createdAt)}
                                                 </span>
                                             </div>
-                                            <div className="p-3 md:p-4">
-                                                <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-blue-600 line-clamp-2 transition-colors duration-300">
-                                                    {blog.title}
-                                                </h3>
-                                                <p className="text-gray-500 text-sm mt-2 line-clamp-3">
-                                                    {blog.description}
-                                                </p>
-                                                <div className="flex items-center mt-3 pt-3 border-t border-gray-100">
-                                                    <span className="text-xs text-gray-400 font-medium flex items-center">
-                                                        <svg className="w-3.5 h-3.5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                                        {formatDate(blog.createdAt)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </Link>
-                                    ))}
-                                </div>
+                                        </div>
+                                    </Link>
+                                ))}
                             </div>
+
+                            {/* Nút di chuyển phải */}
+                            <button
+                                type="button"
+                                aria-label="Cuộn phải"
+                                className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-blue-600 hover:text-white text-blue-600 shadow-lg rounded-full p-2 transition-all duration-200 border border-blue-100 opacity-0 group-hover:opacity-100"
+                                onClick={() => {
+                                    pauseAutoScroll();
+                                    if (scrollContainerRef.current) {
+                                        scrollContainerRef.current.scrollBy({ left: 400, behavior: 'smooth' });
+                                    }
+                                }}
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                                </svg>
+                            </button>
+
                             <style jsx>{`
-                                @keyframes marquee {
-                                    0% { transform: translateX(0); }
-                                    100% { transform: translateX(-50%); }
+                                .scrollbar-hide {
+                                    -ms-overflow-style: none;
+                                    scrollbar-width: none;
+                                }
+                                .scrollbar-hide::-webkit-scrollbar {
+                                    display: none;
                                 }
                             `}</style>
                         </div>

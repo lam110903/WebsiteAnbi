@@ -231,7 +231,7 @@ function SideWebsite() {
                     <button
                         type="button"
                         aria-label="Cuộn trái"
-                        className="hidden md:flex items-center justify-center absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-orange-500 hover:text-white text-orange-500 shadow-lg rounded-full p-2 transition-all duration-200 border border-orange-100"
+                        className="flex items-center justify-center absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-orange-500 hover:text-white text-orange-500 shadow-lg rounded-full p-2 transition-all duration-200 border border-orange-100"
                         style={{ boxShadow: '0 2px 8px 0 rgba(255,140,0,0.08)' }}
                         onClick={() => {
                             const el = document.getElementById('discount-horizontal-scroll');
@@ -289,7 +289,7 @@ function SideWebsite() {
                     <button
                         type="button"
                         aria-label="Cuộn phải"
-                        className="hidden md:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-orange-500 hover:text-white text-orange-500 shadow-lg rounded-full p-2 transition-all duration-200 border border-orange-100"
+                        className="flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-orange-500 hover:text-white text-orange-500 shadow-lg rounded-full p-2 transition-all duration-200 border border-orange-100"
                         style={{ boxShadow: '0 2px 8px 0 rgba(255,140,0,0.08)' }}
                         onClick={() => {
                             const el = document.getElementById('discount-horizontal-scroll');

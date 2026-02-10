@@ -376,9 +376,9 @@ function Promotion() {
                                 {/* Left Arrow */}
                                 <button
                                     onClick={() => scrollToDirection('left')}
-                                    className="absolute left-2 sm:left-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1 sm:p-1.5 md:p-2 shadow-lg hover:bg-gray-100 transition-colors flex items-center justify-center"
+                                    className="absolute left-2 sm:left-0 top-1/2 -translate-y-1/2 z-10 bg-white/20 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/40 transition-all flex items-center justify-center"
                                 >
-                                    <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
+                                    <ChevronLeft className="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
                                 </button>
 
                                 {/* Products Scroll Container */}
@@ -610,9 +610,9 @@ function Promotion() {
                                 {/* Right Arrow */}
                                 <button
                                     onClick={() => scrollToDirection('right')}
-                                    className="absolute right-2 sm:right-0 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-1 sm:p-1.5 md:p-2 shadow-lg hover:bg-gray-100 transition-colors flex items-center justify-center"
+                                    className="absolute right-2 sm:right-0 top-1/2 -translate-y-1/2 z-10 bg-white/20 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/40 transition-all flex items-center justify-center"
                                 >
-                                    <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-black" />
+                                    <ChevronRight className="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
                                 </button>
                             </div>
                         ) : (

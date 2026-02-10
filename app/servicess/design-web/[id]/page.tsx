@@ -5,6 +5,7 @@ import connectDB from "@/lib/mongodb";
 import WebProduct from "@/lib/models/webProduct";
 import { Types } from "mongoose";
 import Header from "@/app/components/layout/Header";
+import Footer from "@/app/components/layout/Footer";
 import Link from "next/link";
 import BuyNow from "@/app/components/ui/design-web/BuyNow";
 import WebCategory from "@/lib/models/webCategory";
@@ -287,6 +288,8 @@ export default async function Page({ params }: ProductDetailProps) {
                     <RelatedGrid initialProducts={related} categories={categories} />
                 </div>
             </main>
+            <Footer />
         </div>
+
     );
 }
