@@ -5,7 +5,6 @@ import connectDB from "@/lib/mongodb";
 import WebProduct from "@/lib/models/webProduct";
 import { Types } from "mongoose";
 import Header from "@/app/components/layout/Header";
-import Footer from "@/app/components/layout/Footer";
 import Link from "next/link";
 import BuyNow from "@/app/components/ui/design-web/BuyNow";
 import WebCategory from "@/lib/models/webCategory";
@@ -173,25 +172,26 @@ export default async function Page({ params }: ProductDetailProps) {
                     {/* Cột Trái: Ảnh và Mô tả */}
                     <div className="lg:col-span-8 space-y-8">
                         {/* Browser Mockup Frame */}
-                        <div className="group relative bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] overflow-hidden border border-gray-100">
+                        <div className="group relative bg-white rounded-xl md:rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] overflow-hidden border border-gray-100">
                             {/* Browser Header Decor */}
-                            <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex items-center gap-2">
+                            <div className="bg-gray-50 px-3 md:px-4 py-2 md:py-3 border-b border-gray-100 flex items-center gap-2">
                                 <div className="flex gap-1.5">
-                                    <div className="w-3 h-3 rounded-full bg-red-400" />
-                                    <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                                    <div className="w-3 h-3 rounded-full bg-green-400" />
+                                    <div className="w-2.5 md:w-3 h-2.5 md:h-3 rounded-full bg-red-400" />
+                                    <div className="w-2.5 md:w-3 h-2.5 md:h-3 rounded-full bg-yellow-400" />
+                                    <div className="w-2.5 md:w-3 h-2.5 md:h-3 rounded-full bg-green-400" />
                                 </div>
                             </div>
-                            <div className="relative aspect-[16/10] w-full overflow-hidden">
+                            <div className="relative aspect-video md:aspect-[16/10] w-full overflow-hidden bg-gray-50">
                                 <Image
                                     src={product.image || '/placeholder-templates.png'}
                                     alt={product.name}
                                     fill
                                     priority
                                     className="object-cover group-hover:scale-105 transition-transform duration-700"
+                                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 80vw, 60vw"
                                 />
                                 {product.isDiscount && (
-                                    <div className="absolute top-4 right-4 bg-red-500 text-white px-4 py-1 rounded-full font-bold shadow-lg text-sm">
+                                    <div className="absolute top-2 right-2 md:top-4 md:right-4 bg-red-500 text-white px-2 md:px-4 py-0.5 md:py-1 rounded-full font-bold shadow-lg text-xs md:text-sm">
                                         Tiết kiệm {discountPercentage}%
                                     </div>
                                 )}
@@ -199,14 +199,15 @@ export default async function Page({ params }: ProductDetailProps) {
                         </div>
 
                         {/* Description Card */}
-                        <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
-                            <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                                <span className="w-1 h-6 bg-orange-500 rounded-full" />
+                        <div className="bg-white rounded-2xl md:rounded-3xl p-5 md:p-8 shadow-sm border border-gray-100">
+                            <h2 className="text-lg md:text-xl font-bold text-slate-900 mb-4 md:mb-6 flex items-center gap-1 md:gap-2">
+                                <span className="w-1 h-5 md:h-6 bg-orange-500 rounded-full" />
                                 Chi tiết về giao diện
                             </h2>
-                            <article className="prose prose-slate max-w-none 
-                                prose-headings:font-bold prose-p:text-gray-600 prose-p:leading-relaxed
-                                prose-li:text-gray-600 prose-img:rounded-xl"
+                            <article className="prose prose-sm md:prose prose-slate max-w-none 
+                                prose-headings:font-bold prose-p:text-gray-600 prose-p:leading-relaxed prose-p:text-sm md:prose-p:text-base
+                                prose-li:text-gray-600 prose-li:text-sm md:prose-li:text-base prose-img:rounded-xl
+                                prose-img:max-w-full prose-img:h-auto prose-img:object-contain"
                                 dangerouslySetInnerHTML={{ __html: product.description || '' }}
                             />
                         </div>
@@ -288,8 +289,6 @@ export default async function Page({ params }: ProductDetailProps) {
                     <RelatedGrid initialProducts={related} categories={categories} />
                 </div>
             </main>
-            <Footer />
         </div>
-
     );
 }

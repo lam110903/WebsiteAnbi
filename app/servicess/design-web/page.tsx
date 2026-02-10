@@ -276,6 +276,23 @@ function DesignWebPage() {
             }
         }
     };
+
+    // Auto-play slider
+    useEffect(() => {
+        if (sliderImages.length === 0) return;
+
+        const interval = setInterval(() => {
+            setDirection("right");
+            setIsAnimating(true);
+            setTimeout(() => {
+                setCurrentSlide((prev) => (prev === sliderImages.length - 1 ? 0 : prev + 1));
+                setIsAnimating(false);
+            }, 500);
+        }, 4000); // Change slide every 4 seconds
+
+        return () => clearInterval(interval);
+    }, [sliderImages.length]);
+
     return (
         <>
             <Header />
@@ -556,9 +573,9 @@ function DesignWebPage() {
                         {/* Left Arrow */}
                         <button
                             onClick={() => scrollFilterToDirection('left')}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 flex bg-white/30 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
+                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 flex md:hidden bg-white/30 backdrop-blur-sm rounded-full p-1.5 sm:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
                         >
-                            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
+                            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700" />
                         </button>
 
                         <div
@@ -659,9 +676,9 @@ function DesignWebPage() {
                         {/* Right Arrow */}
                         <button
                             onClick={() => scrollFilterToDirection('right')}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 flex bg-white/30 backdrop-blur-sm rounded-full p-1.5 sm:p-2 md:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 flex md:hidden bg-white/30 backdrop-blur-sm rounded-full p-1.5 sm:p-2 shadow-lg hover:bg-white/50 transition-all items-center justify-center"
                         >
-                            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-700" />
+                            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700" />
                         </button>
                     </div>
                 </div>
