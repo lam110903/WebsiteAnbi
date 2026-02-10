@@ -21,6 +21,8 @@ interface PageInterface {
     _id: string;
     title: string;
     image?: string;
+    imageHorizontal?: string;
+    imageVertical?: string;
     products: string[];
     createdAt: string;
 }
@@ -252,14 +254,14 @@ function InterfacePage() {
                                 key={interfaceItem._id}
                                 className="bg-white rounded-xl sm:rounded-2xl shadow-sm hover:shadow-lg transition-shadow duration-300 overflow-hidden border border-gray-100"
                             >
-                                {/* Two Column Layout: Image Left, Content Right */}
+                                {/* Two Column Layout: Image Left (Vertical), Content Right */}
                                 <div className="grid grid-cols-1 md:grid-cols-6 gap-0 md:min-h-[550px] lg:min-h-[650px]">
-                                    {/* Left: Image - Smaller */}
+                                    {/* Left: Image - Vertical/Portrait on Desktop */}
                                     <div className="md:col-span-1 hidden md:block">
-                                        <div className="relative w-full h-full bg-gray-100 overflow-hidden">
-                                            {interfaceItem.image ? (
+                                        <div className="relative w-full h-full bg-gray-100 overflow-hidden aspect-[3/4]">
+                                            {interfaceItem.imageVertical || interfaceItem.image ? (
                                                 <Image
-                                                    src={interfaceItem.image}
+                                                    src={interfaceItem.imageVertical || interfaceItem.image || ''}
                                                     alt={interfaceItem.title}
                                                     fill
                                                     className="w-full h-full object-cover"
@@ -286,10 +288,10 @@ function InterfacePage() {
 
                                         {/* Mobile Image */}
                                         <div className="md:hidden px-4 sm:px-6 pb-4">
-                                            <div className="relative w-full h-40 sm:h-48 bg-gray-100 overflow-hidden rounded-lg">
-                                                {interfaceItem.image ? (
+                                            <div className="relative w-full aspect-video md:aspect-[3/4] bg-gray-100 overflow-hidden rounded-lg">
+                                                {interfaceItem.imageHorizontal || interfaceItem.image ? (
                                                     <Image
-                                                        src={interfaceItem.image}
+                                                        src={interfaceItem.imageHorizontal || interfaceItem.image || ''}
                                                         alt={interfaceItem.title}
                                                         fill
                                                         className="w-full h-full object-cover"

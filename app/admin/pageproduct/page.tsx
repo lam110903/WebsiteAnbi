@@ -16,6 +16,8 @@ interface Product {
 interface PageInterface {
     _id: string;
     title: string;
+    imageHorizontal?: string;
+    imageVertical?: string;
     image?: string;
     products: string[];
     createdAt: string;
@@ -25,7 +27,8 @@ function PageProductPage() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [showCreateForm, setShowCreateForm] = useState(false);
-    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imageHorizontalPreview, setImageHorizontalPreview] = useState<string | null>(null);
+    const [imageVerticalPreview, setImageVerticalPreview] = useState<string | null>(null);
     const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -35,13 +38,16 @@ function PageProductPage() {
     const [isEditing, setIsEditing] = useState(false);
     const [editFormData, setEditFormData] = useState({
         title: '',
-        image: null as File | null,
+        imageHorizontal: null as File | null,
+        imageVertical: null as File | null,
     });
-    const [editImagePreview, setEditImagePreview] = useState<string | null>(null);
+    const [editImageHorizontalPreview, setEditImageHorizontalPreview] = useState<string | null>(null);
+    const [editImageVerticalPreview, setEditImageVerticalPreview] = useState<string | null>(null);
     const [editSelectedProducts, setEditSelectedProducts] = useState<string[]>([]);
     const [formData, setFormData] = useState({
         title: '',
-        image: null as File | null,
+        imageHorizontal: null as File | null,
+        imageVertical: null as File | null,
     });
 
     // Fetch products
@@ -81,6 +87,17 @@ function PageProductPage() {
                 const response = await fetch('/api/admin/page-interfaces');
                 if (response.ok) {
                     const data = await response.json();
+                    console.log('=== Interfaces data from API ===');
+                    console.log('Full response:', data);
+                    if (Array.isArray(data) && data.length > 0) {
+                        console.log('First item:', data[0]);
+                        console.log('Has imageHorizontal?', !!data[0].imageHorizontal);
+                        console.log('Has imageVertical?', !!data[0].imageVertical);
+                        console.log('Has image?', !!data[0].image);
+                        console.log('imageHorizontal value:', data[0].imageHorizontal);
+                        console.log('imageVertical value:', data[0].imageVertical);
+                        console.log('image value:', data[0].image);
+                    }
                     setInterfaces(data);
                 }
             } catch (error) {
@@ -112,17 +129,22 @@ function PageProductPage() {
     };
 
     // Handle image selection
-    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, orientation: 'horizontal' | 'vertical') => {
         const file = e.target.files?.[0];
         if (file) {
+            const key = orientation === 'horizontal' ? 'imageHorizontal' : 'imageVertical';
             setFormData(prev => ({
                 ...prev,
-                image: file
+                [key]: file
             }));
             // Create preview
             const reader = new FileReader();
             reader.onloadend = () => {
-                setImagePreview(reader.result as string);
+                if (orientation === 'horizontal') {
+                    setImageHorizontalPreview(reader.result as string);
+                } else {
+                    setImageVerticalPreview(reader.result as string);
+                }
             };
             reader.readAsDataURL(file);
         }
@@ -144,13 +166,14 @@ function PageProductPage() {
 
         setIsSubmitting(true);
         try {
-            let imageUrl = null;
+            let imageHorizontalUrl = null;
+            let imageVerticalUrl = null;
 
-            // Upload image if selected
-            if (formData.image) {
+            // Upload horizontal image if selected
+            if (formData.imageHorizontal) {
                 const uploadFormData = new FormData();
-                uploadFormData.append('file', formData.image);
-                uploadFormData.append('title', formData.title);
+                uploadFormData.append('file', formData.imageHorizontal);
+                uploadFormData.append('title', `${formData.title}-horizontal`);
 
                 const uploadRes = await fetch('/api/admin/upload-interface-image', {
                     method: 'POST',
@@ -158,14 +181,36 @@ function PageProductPage() {
                 });
 
                 if (!uploadRes.ok) {
-                    setToast({ message: 'Lỗi khi upload ảnh', type: 'error' });
+                    setToast({ message: 'Lỗi khi upload ảnh nằm ngang', type: 'error' });
                     setTimeout(() => setToast(null), 3000);
                     setIsSubmitting(false);
                     return;
                 }
 
                 const uploadData = await uploadRes.json();
-                imageUrl = uploadData.secure_url;
+                imageHorizontalUrl = uploadData.secure_url;
+            }
+
+            // Upload vertical image if selected
+            if (formData.imageVertical) {
+                const uploadFormData = new FormData();
+                uploadFormData.append('file', formData.imageVertical);
+                uploadFormData.append('title', `${formData.title}-vertical`);
+
+                const uploadRes = await fetch('/api/admin/upload-interface-image', {
+                    method: 'POST',
+                    body: uploadFormData,
+                });
+
+                if (!uploadRes.ok) {
+                    setToast({ message: 'Lỗi khi upload ảnh dọc', type: 'error' });
+                    setTimeout(() => setToast(null), 3000);
+                    setIsSubmitting(false);
+                    return;
+                }
+
+                const uploadData = await uploadRes.json();
+                imageVerticalUrl = uploadData.secure_url;
             }
 
             // Save interface to database
@@ -176,7 +221,8 @@ function PageProductPage() {
                 },
                 body: JSON.stringify({
                     title: formData.title,
-                    image: imageUrl,
+                    imageHorizontal: imageHorizontalUrl,
+                    imageVertical: imageVerticalUrl,
                     products: selectedProducts,
                 }),
             });
@@ -189,6 +235,10 @@ function PageProductPage() {
             }
 
             const newInterface = await saveRes.json();
+            console.log('=== Created interface response ===');
+            console.log('Created item:', newInterface);
+            console.log('imageHorizontal:', newInterface.imageHorizontal);
+            console.log('imageVertical:', newInterface.imageVertical);
             setInterfaces([newInterface, ...interfaces]);
 
             setToast({ message: 'Tạo giao diện thành công!', type: 'success' });
@@ -197,10 +247,12 @@ function PageProductPage() {
             // Reset form
             setFormData({
                 title: '',
-                image: null,
+                imageHorizontal: null,
+                imageVertical: null,
             });
             setSelectedProducts([]);
-            setImagePreview(null);
+            setImageHorizontalPreview(null);
+            setImageVerticalPreview(null);
             setShowCreateForm(false);
         } catch (error) {
             console.error('Error:', error);
@@ -243,26 +295,33 @@ function PageProductPage() {
         setSelectedInterfaceForView(item);
         setEditFormData({
             title: item.title,
-            image: null,
+            imageHorizontal: null,
+            imageVertical: null,
         });
-        setEditImagePreview(item.image || null);
+        setEditImageHorizontalPreview(item.imageHorizontal || item.image || null);
+        setEditImageVerticalPreview(item.imageVertical || null);
         setEditSelectedProducts(item.products || []);
         setShowDetailModal(true);
         setIsEditing(false);
     };
 
     // Handle image change for edit
-    const handleEditImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleEditImageChange = (e: React.ChangeEvent<HTMLInputElement>, orientation: 'horizontal' | 'vertical') => {
         const file = e.target.files?.[0];
         if (file) {
+            const key = orientation === 'horizontal' ? 'imageHorizontal' : 'imageVertical';
             setEditFormData(prev => ({
                 ...prev,
-                image: file
+                [key]: file
             }));
             // Create preview
             const reader = new FileReader();
             reader.onloadend = () => {
-                setEditImagePreview(reader.result as string);
+                if (orientation === 'horizontal') {
+                    setEditImageHorizontalPreview(reader.result as string);
+                } else {
+                    setEditImageVerticalPreview(reader.result as string);
+                }
             };
             reader.readAsDataURL(file);
         }
@@ -288,13 +347,14 @@ function PageProductPage() {
         }
 
         try {
-            let imageUrl = selectedInterfaceForView.image;
+            let imageHorizontalUrl = selectedInterfaceForView.imageHorizontal;
+            let imageVerticalUrl = selectedInterfaceForView.imageVertical;
 
-            // Upload new image if selected
-            if (editFormData.image) {
+            // Upload new horizontal image if selected
+            if (editFormData.imageHorizontal) {
                 const uploadFormData = new FormData();
-                uploadFormData.append('file', editFormData.image);
-                uploadFormData.append('title', editFormData.title);
+                uploadFormData.append('file', editFormData.imageHorizontal);
+                uploadFormData.append('title', `${editFormData.title}-horizontal`);
 
                 const uploadRes = await fetch('/api/admin/upload-interface-image', {
                     method: 'POST',
@@ -302,13 +362,34 @@ function PageProductPage() {
                 });
 
                 if (!uploadRes.ok) {
-                    setToast({ message: 'Lỗi khi upload ảnh', type: 'error' });
+                    setToast({ message: 'Lỗi khi upload ảnh nằm ngang', type: 'error' });
                     setTimeout(() => setToast(null), 3000);
                     return;
                 }
 
                 const uploadData = await uploadRes.json();
-                imageUrl = uploadData.secure_url;
+                imageHorizontalUrl = uploadData.secure_url;
+            }
+
+            // Upload new vertical image if selected
+            if (editFormData.imageVertical) {
+                const uploadFormData = new FormData();
+                uploadFormData.append('file', editFormData.imageVertical);
+                uploadFormData.append('title', `${editFormData.title}-vertical`);
+
+                const uploadRes = await fetch('/api/admin/upload-interface-image', {
+                    method: 'POST',
+                    body: uploadFormData,
+                });
+
+                if (!uploadRes.ok) {
+                    setToast({ message: 'Lỗi khi upload ảnh dọc', type: 'error' });
+                    setTimeout(() => setToast(null), 3000);
+                    return;
+                }
+
+                const uploadData = await uploadRes.json();
+                imageVerticalUrl = uploadData.secure_url;
             }
 
             // Update interface
@@ -319,7 +400,8 @@ function PageProductPage() {
                 },
                 body: JSON.stringify({
                     title: editFormData.title,
-                    image: imageUrl,
+                    imageHorizontal: imageHorizontalUrl,
+                    imageVertical: imageVerticalUrl,
                     products: editSelectedProducts,
                 }),
             });
@@ -402,45 +484,66 @@ function PageProductPage() {
                         </div>
                     ) : (
                         <div className="divide-y divide-gray-200">
-                            {interfaces.map((item: PageInterface) => (
-                                <div key={item._id} className="p-6 hover:bg-gray-50 transition-colors">
-                                    <div className="flex gap-6 items-start">
-                                        {/* Image */}
-                                        {item.image && (
-                                            <div className="w-24 h-24 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
-                                                <Image src={item.image} alt={item.title} width={96} height={96} className="w-full h-full object-cover" />
+                            {interfaces.map((item: PageInterface) => {
+                                console.log('Rendering item:', item.title, {
+                                    imageHorizontal: item.imageHorizontal,
+                                    imageVertical: item.imageVertical,
+                                    image: item.image
+                                });
+                                return (
+                                    <div key={item._id} className="p-6 hover:bg-gray-50 transition-colors">
+                                        <div className="flex gap-3 items-start">
+                                            {/* Horizontal Image */}
+                                            {item.imageHorizontal && (
+                                                <div className="w-20 h-20 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
+                                                    <Image src={item.imageHorizontal} alt={`${item.title}-horizontal`} width={80} height={80} className="w-full h-full object-cover" />
+                                                </div>
+                                            )}
+
+                                            {/* Vertical Image */}
+                                            {item.imageVertical && (
+                                                <div className="w-20 h-20 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
+                                                    <Image src={item.imageVertical} alt={`${item.title}-vertical`} width={80} height={80} className="w-full h-full object-cover" />
+                                                </div>
+                                            )}
+
+                                            {/* Fallback for old image field */}
+                                            {!item.imageHorizontal && !item.imageVertical && item.image && (
+                                                <div className="w-20 h-20 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
+                                                    <Image src={item.image} alt={item.title} width={80} height={80} className="w-full h-full object-cover" />
+                                                </div>
+                                            )}
+
+                                            {/* Info */}
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className="text-lg font-bold text-gray-900 mb-2">{item.title}</h3>
+                                                <p className="text-sm text-gray-600 mb-3">
+                                                    Số sản phẩm: <span className="font-semibold text-orange-600">{item.products?.length || 0}</span>
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                    Tạo ngày: {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : 'N/A'}
+                                                </p>
                                             </div>
-                                        )}
 
-                                        {/* Info */}
-                                        <div className="flex-1 min-w-0">
-                                            <h3 className="text-lg font-bold text-gray-900 mb-2">{item.title}</h3>
-                                            <p className="text-sm text-gray-600 mb-3">
-                                                Số sản phẩm: <span className="font-semibold text-orange-600">{item.products?.length || 0}</span>
-                                            </p>
-                                            <p className="text-xs text-gray-500">
-                                                Tạo ngày: {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : 'N/A'}
-                                            </p>
-                                        </div>
-
-                                        {/* Actions */}
-                                        <div className="flex gap-2 flex-shrink-0">
-                                            <button
-                                                onClick={() => handleViewInterface(item)}
-                                                className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm rounded-lg transition-colors"
-                                            >
-                                                Xem
-                                            </button>
-                                            <button
-                                                onClick={() => handleDeleteInterface(item._id)}
-                                                className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold text-sm rounded-lg transition-colors"
-                                            >
-                                                Xóa
-                                            </button>
+                                            {/* Actions */}
+                                            <div className="flex gap-2 flex-shrink-0">
+                                                <button
+                                                    onClick={() => handleViewInterface(item)}
+                                                    className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm rounded-lg transition-colors"
+                                                >
+                                                    Xem
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteInterface(item._id)}
+                                                    className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold text-sm rounded-lg transition-colors"
+                                                >
+                                                    Xóa
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </div>
@@ -454,11 +557,13 @@ function PageProductPage() {
                             <button
                                 onClick={() => {
                                     setShowCreateForm(false);
-                                    setImagePreview(null);
+                                    setImageHorizontalPreview(null);
+                                    setImageVerticalPreview(null);
                                     setSelectedProducts([]);
                                     setFormData({
                                         title: '',
-                                        image: null,
+                                        imageHorizontal: null,
+                                        imageVertical: null,
                                     });
                                 }}
                                 className="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded transition-colors"
@@ -483,16 +588,16 @@ function PageProductPage() {
                                 />
                             </div>
 
-                            {/* Image Upload */}
+                            {/* Image Upload - Horizontal */}
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                    Hình ảnh giao diện
+                                    Hình ảnh nằm ngang
                                 </label>
                                 <div className="flex items-center gap-4">
                                     {/* Image Preview */}
                                     <div className="w-32 h-32 flex-shrink-0 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden">
-                                        {imagePreview ? (
-                                            <Image src={imagePreview} alt="Preview" width={128} height={128} className="w-full h-full object-contain" />
+                                        {imageHorizontalPreview ? (
+                                            <Image src={imageHorizontalPreview} alt="Preview" width={128} height={128} className="w-full h-full object-contain" />
                                         ) : (
                                             <div className="text-center text-gray-400">
                                                 <Upload className="w-8 h-8 mx-auto mb-2" />
@@ -505,25 +610,77 @@ function PageProductPage() {
                                     <div className="flex-1">
                                         <input
                                             type="file"
-                                            id="image-upload"
+                                            id="image-upload-horizontal"
                                             accept="image/*"
-                                            onChange={handleImageChange}
+                                            onChange={(e) => handleImageChange(e, 'horizontal')}
                                             className="hidden"
                                         />
                                         <label
-                                            htmlFor="image-upload"
+                                            htmlFor="image-upload-horizontal"
                                             className="inline-block px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg cursor-pointer transition-colors"
                                         >
                                             Chọn ảnh
                                         </label>
-                                        {imagePreview && (
+                                        {imageHorizontalPreview && (
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    setImagePreview(null);
+                                                    setImageHorizontalPreview(null);
                                                     setFormData(prev => ({
                                                         ...prev,
-                                                        image: null
+                                                        imageHorizontal: null
+                                                    }));
+                                                }}
+                                                className="ml-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition-colors"
+                                            >
+                                                Xóa
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Image Upload - Vertical */}
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                    Hình ảnh dọc
+                                </label>
+                                <div className="flex items-center gap-4">
+                                    {/* Image Preview */}
+                                    <div className="w-32 h-32 flex-shrink-0 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden">
+                                        {imageVerticalPreview ? (
+                                            <Image src={imageVerticalPreview} alt="Preview" width={128} height={128} className="w-full h-full object-contain" />
+                                        ) : (
+                                            <div className="text-center text-gray-400">
+                                                <Upload className="w-8 h-8 mx-auto mb-2" />
+                                                <span className="text-xs">Chưa chọn ảnh</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Upload Input */}
+                                    <div className="flex-1">
+                                        <input
+                                            type="file"
+                                            id="image-upload-vertical"
+                                            accept="image/*"
+                                            onChange={(e) => handleImageChange(e, 'vertical')}
+                                            className="hidden"
+                                        />
+                                        <label
+                                            htmlFor="image-upload-vertical"
+                                            className="inline-block px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg cursor-pointer transition-colors"
+                                        >
+                                            Chọn ảnh
+                                        </label>
+                                        {imageVerticalPreview && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setImageVerticalPreview(null);
+                                                    setFormData(prev => ({
+                                                        ...prev,
+                                                        imageVertical: null
                                                     }));
                                                 }}
                                                 className="ml-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition-colors"
@@ -582,11 +739,13 @@ function PageProductPage() {
                                     disabled={isSubmitting}
                                     onClick={() => {
                                         setShowCreateForm(false);
-                                        setImagePreview(null);
+                                        setImageHorizontalPreview(null);
+                                        setImageVerticalPreview(null);
                                         setSelectedProducts([]);
                                         setFormData({
                                             title: '',
-                                            image: null,
+                                            imageHorizontal: null,
+                                            imageVertical: null,
                                         });
                                     }}
                                     className="flex-1 px-4 py-2 bg-gray-300 hover:bg-gray-400 disabled:bg-gray-200 text-gray-800 font-semibold rounded-lg transition-colors disabled:cursor-not-allowed"
@@ -626,8 +785,9 @@ function PageProductPage() {
                                     setShowDetailModal(false);
                                     setSelectedInterfaceForView(null);
                                     setIsEditing(false);
-                                    setEditFormData({ title: '', image: null });
-                                    setEditImagePreview(null);
+                                    setEditFormData({ title: '', imageHorizontal: null, imageVertical: null });
+                                    setEditImageHorizontalPreview(null);
+                                    setEditImageVerticalPreview(null);
                                 }}
                                 className="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded transition-colors"
                             >
@@ -651,17 +811,18 @@ function PageProductPage() {
                                     />
                                 </div>
 
-                                {/* Image */}
+                                {/* Image - Horizontal */}
                                 <div>
                                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                        Hình ảnh giao diện
+                                        Hình ảnh nằm ngang
                                     </label>
                                     <div className="flex items-center gap-4">
                                         {/* Image Preview */}
                                         <div className="w-32 h-32 flex-shrink-0 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden">
-                                            {editImagePreview ? (
-                                                <Image src={editImagePreview} alt="Preview" width={128} height={128} className="w-full h-full object-contain" />
-                                            ) : (
+                                            {editImageHorizontalPreview && (
+                                                <Image src={editImageHorizontalPreview} alt="Preview" width={128} height={128} className="w-full h-full object-contain" />
+                                            )}
+                                            {!editImageHorizontalPreview && (
                                                 <div className="text-center text-gray-400">
                                                     <Upload className="w-8 h-8 mx-auto mb-2" />
                                                     <span className="text-xs">Chưa chọn ảnh</span>
@@ -673,23 +834,73 @@ function PageProductPage() {
                                         <div className="flex-1">
                                             <input
                                                 type="file"
-                                                id="edit-image-upload"
+                                                id="edit-image-horizontal-upload"
                                                 accept="image/*"
-                                                onChange={handleEditImageChange}
+                                                onChange={(e) => handleEditImageChange(e, 'horizontal')}
                                                 className="hidden"
                                             />
                                             <label
-                                                htmlFor="edit-image-upload"
+                                                htmlFor="edit-image-horizontal-upload"
                                                 className="inline-block px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg cursor-pointer transition-colors"
                                             >
                                                 Chọn ảnh
                                             </label>
-                                            {editImagePreview && (
+                                            {editImageHorizontalPreview && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        setEditImagePreview(null);
-                                                        setEditFormData(prev => ({ ...prev, image: null }));
+                                                        setEditImageHorizontalPreview(null);
+                                                        setEditFormData(prev => ({ ...prev, imageHorizontal: null }));
+                                                    }}
+                                                    className="ml-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition-colors"
+                                                >
+                                                    Xóa
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Image - Vertical */}
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                        Hình ảnh dọc
+                                    </label>
+                                    <div className="flex items-center gap-4">
+                                        {/* Image Preview */}
+                                        <div className="w-32 h-32 flex-shrink-0 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden">
+                                            {editImageVerticalPreview && (
+                                                <Image src={editImageVerticalPreview} alt="Preview" width={128} height={128} className="w-full h-full object-contain" />
+                                            )}
+                                            {!editImageVerticalPreview && (
+                                                <div className="text-center text-gray-400">
+                                                    <Upload className="w-8 h-8 mx-auto mb-2" />
+                                                    <span className="text-xs">Chưa chọn ảnh</span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Upload Input */}
+                                        <div className="flex-1">
+                                            <input
+                                                type="file"
+                                                id="edit-image-vertical-upload"
+                                                accept="image/*"
+                                                onChange={(e) => handleEditImageChange(e, 'vertical')}
+                                                className="hidden"
+                                            />
+                                            <label
+                                                htmlFor="edit-image-vertical-upload"
+                                                className="inline-block px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg cursor-pointer transition-colors"
+                                            >
+                                                Chọn ảnh
+                                            </label>
+                                            {editImageVerticalPreview && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setEditImageVerticalPreview(null);
+                                                        setEditFormData(prev => ({ ...prev, imageVertical: null }));
                                                     }}
                                                     className="ml-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition-colors"
                                                 >
@@ -758,18 +969,49 @@ function PageProductPage() {
                         ) : (
                             // View Mode
                             <div className="p-6 space-y-6">
-                                {/* Image */}
-                                {selectedInterfaceForView.image && (
-                                    <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-200">
-                                        <Image
-                                            src={selectedInterfaceForView.image}
-                                            alt={selectedInterfaceForView.title}
-                                            width={300}
-                                            height={200}
-                                            className="w-full h-full object-cover"
-                                        />
-                                    </div>
-                                )}
+                                {/* Images */}
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                        Hình ảnh
+                                    </label>
+                                    {selectedInterfaceForView && (selectedInterfaceForView.imageHorizontal || selectedInterfaceForView.imageVertical || selectedInterfaceForView.image) ? (
+                                        <div className="grid grid-cols-2 gap-4">
+                                            {/* Horizontal Image */}
+                                            {selectedInterfaceForView && (selectedInterfaceForView.imageHorizontal || selectedInterfaceForView.image) && (
+                                                <div>
+                                                    <p className="text-xs text-gray-600 mb-2">Nằm ngang</p>
+                                                    <div className="w-full h-48 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-200">
+                                                        <Image
+                                                            src={selectedInterfaceForView.imageHorizontal || selectedInterfaceForView.image || ''}
+                                                            alt="Horizontal"
+                                                            width={300}
+                                                            height={200}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Vertical Image */}
+                                            {selectedInterfaceForView && selectedInterfaceForView.imageVertical && (
+                                                <div>
+                                                    <p className="text-xs text-gray-600 mb-2">Dọc</p>
+                                                    <div className="w-full h-96 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-200">
+                                                        <Image
+                                                            src={selectedInterfaceForView.imageVertical}
+                                                            alt="Vertical"
+                                                            width={200}
+                                                            height={300}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <p className="text-gray-500">Chưa có hình ảnh</p>
+                                    )}
+                                </div>
 
                                 {/* Details */}
                                 <div>

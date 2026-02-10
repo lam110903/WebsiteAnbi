@@ -117,7 +117,7 @@ export async function PUT(
             );
         }
 
-        const { title, image, products } = body;
+        const { title, image, imageHorizontal, imageVertical, products } = body;
 
         console.log('PUT request body:', JSON.stringify(body));
 
@@ -132,6 +132,8 @@ export async function PUT(
             title: string;
             updatedAt: Date;
             image?: string;
+            imageHorizontal?: string;
+            imageVertical?: string;
             products?: string[];
         }
 
@@ -142,6 +144,14 @@ export async function PUT(
 
         if (image) {
             updateData.image = image;
+        }
+
+        if (imageHorizontal) {
+            updateData.imageHorizontal = imageHorizontal;
+        }
+
+        if (imageVertical) {
+            updateData.imageVertical = imageVertical;
         }
 
         if (products && Array.isArray(products)) {

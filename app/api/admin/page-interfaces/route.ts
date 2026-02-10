@@ -5,6 +5,8 @@ import { NextRequest, NextResponse } from 'next/server';
 interface PageInterface {
     title: string;
     image?: string;
+    imageHorizontal?: string;
+    imageVertical?: string;
     products: string[];
     createdAt: Date;
     updatedAt?: Date;
@@ -22,7 +24,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const { title, image, products } = await request.json();
+        const { title, image, imageHorizontal, imageVertical, products } = await request.json();
 
         if (!title) {
             return NextResponse.json(
@@ -41,7 +43,9 @@ export async function POST(request: NextRequest) {
         // Create interface document
         const interfaceDoc: PageInterface = {
             title,
-            image,
+            image: image || undefined,
+            imageHorizontal: imageHorizontal || undefined,
+            imageVertical: imageVertical || undefined,
             products,
             createdAt: new Date(),
         };
