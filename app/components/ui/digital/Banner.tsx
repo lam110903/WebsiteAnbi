@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 
 interface SelectedImage {
@@ -26,6 +26,16 @@ function Banner() {
     const [loading, setLoading] = useState(true);
     const timeoutRef = useRef<number | null>(null);
     const hoverRef = useRef(false);
+
+    // Prefetch next image
+    const preloadNextImage = useCallback((nextIndex: number) => {
+        if (bannerItems.length > 0 && typeof window !== 'undefined') {
+            const nextItem = bannerItems[nextIndex % bannerItems.length];
+            // Preload using Image constructor
+            const img = new global.Image();
+            img.src = nextItem.imageUrl;
+        }
+    }, [bannerItems]);
 
     // Fetch selected images from API
     useEffect(() => {
@@ -120,7 +130,12 @@ function Banner() {
 
         const tick = () => {
             if (!hoverRef.current && bannerItems.length > 0) {
-                setIndex((i) => (i + 1) % bannerItems.length);
+                setIndex((prevIndex) => {
+                    const newIndex = (prevIndex + 1) % bannerItems.length;
+                    // Preload next image when advancing
+                    preloadNextImage((newIndex + 1) % bannerItems.length);
+                    return newIndex;
+                });
             }
             timeoutRef.current = window.setTimeout(tick, 5000);
         };
@@ -129,10 +144,19 @@ function Banner() {
             timeoutRef.current = window.setTimeout(tick, 5000);
         }
         return () => clear();
-    }, [bannerItems]);
+    }, [bannerItems, preloadNextImage]);
 
-    const prev = () => setIndex((i) => (i - 1 + bannerItems.length) % bannerItems.length);
-    const next = () => setIndex((i) => (i + 1) % bannerItems.length);
+    const prev = () => {
+        const newIndex = (index - 1 + bannerItems.length) % bannerItems.length;
+        setIndex(newIndex);
+        preloadNextImage((newIndex + 1) % bannerItems.length);
+    };
+
+    const next = () => {
+        const newIndex = (index + 1) % bannerItems.length;
+        setIndex(newIndex);
+        preloadNextImage((newIndex + 1) % bannerItems.length);
+    };
 
     const handleImageClick = () => {
         const currentItem = bannerItems[index];
@@ -144,11 +168,11 @@ function Banner() {
     return (
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-4">
             {loading ? (
-                <div className="relative rounded-md overflow-hidden bg-gray-100 h-24 md:h-32 lg:h-40 flex items-center justify-center">
+                <div className="relative rounded-md overflow-hidden bg-gray-100 h-32 md:h-48 lg:h-56 flex items-center justify-center">
                     <p className="text-gray-600">⏳ Đang tải...</p>
                 </div>
             ) : bannerItems.length === 0 ? (
-                <div className="relative rounded-md overflow-hidden bg-gray-100 h-24 md:h-32 lg:h-40 flex items-center justify-center">
+                <div className="relative rounded-md overflow-hidden bg-gray-100 h-32 md:h-48 lg:h-56 flex items-center justify-center">
                     <p className="text-gray-600">❌ Không có ảnh nào</p>
                 </div>
             ) : (
@@ -165,12 +189,25 @@ function Banner() {
                         {bannerItems.map((item, i) => (
                             <div
                                 key={i}
-                                className={`flex-shrink-0 relative h-24 md:h-32 lg:h-40 group ${item.link ? 'cursor-pointer' : ''}`}
+                                className={`flex-shrink-0 relative h-32 md:h-48 lg:h-56 group ${item.link ? 'cursor-pointer' : ''}`}
                                 style={{ width: `${100 / bannerItems.length}%` }}
                                 onClick={index === i ? handleImageClick : undefined}
                             >
-                                <Image src={item.imageUrl} alt={`banner-${i}`} fill className="object-cover" />
-
+                                <Image
+                                    src={item.imageUrl}
+                                    alt={`banner-${i}`}
+                                    fill
+                                    className="object-cover"
+                                    priority={i === 0}
+                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 100vw"
+                                    quality={75}
+                                    onLoad={() => {
+                                        if (i === index) {
+                                            // Preload next image
+                                            preloadNextImage((i + 1) % bannerItems.length);
+                                        }
+                                    }}
+                                />
                             </div>
                         ))}
                     </div>

@@ -62,14 +62,98 @@ const TOS_SECTIONS = [
         key: 'section3',
         label: 'PHẦN III. CHÍNH SÁCH BẢO HÀNH',
         title: 'III. CHÍNH SÁCH BẢO HÀNH',
-        content: <p className="text-gray-600 italic">Nội dung đang được cập nhật...</p>
+        content: (
+            <div className="space-y-4 text-gray-700 leading-relaxed">
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">1. Phạm vi bảo hành:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Bảo hành bao gồm các lỗi về kỹ thuật phát sinh trong quá trình sản xuất và lắp ráp của nhà sản xuất.</li>
+                        <li>• Thời gian bảo hành được tính từ ngày khách hàng nhận hàng thành công.</li>
+                        <li>• Các sản phẩm phần cứng được bảo hành từ 12-24 tháng (tuỳ loại sản phẩm).</li>
+                        <li>• Các sản phẩm phần mềm được bảo hành hoặc hỗ trợ kỹ thuật theo quy định của nhà cung cấp.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">2. Điều kiện bảo hành:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Sản phẩm còn trong thời gian bảo hành chính thức.</li>
+                        <li>• Sản phẩm chưa bị tháo dỡ, sửa chữa bởi những người không được chính thức uỷ quyền.</li>
+                        <li>• Sản phẩm không bị hư hỏng do va đập, tác động vật lý hoặc sử dụng không đúng cách.</li>
+                        <li>• Có đầy đủ hóa đơn, chứng thư bảo hành hoặc thông tin đơn hàng ghi nhận trên website.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">3. Không áp dụng bảo hành nếu:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Sản phẩm hư hỏng do lỗi ng nhân dùng hoặc không tuân theo hướng dẫn sử dụng.</li>
+                        <li>• Sản phẩm bị rơi, va đập hoặc tiếp xúc với nước/chất lỏng.</li>
+                        <li>• Sản phẩm bị sửa chữa bởi những cơ sở sửa chữa không được chính thức uỷ quyền.</li>
+                        <li>• Hết hạn bảo hành hoặc không có chứng thư bảo hành hợp lệ.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">4. Quy trình yêu cầu bảo hành:</h3>
+                    <p className="pl-4">Khách hàng liên hệ với bộ phận hỗ trợ của Anbi qua email hoặc số điện thoại, cung cấp thông tin sản phẩm và mô tả lỗi. Anbi sẽ hướng dẫn khách hàng gửi sản phẩm về kho bảo hành hoặc xử lý sửa chữa tại chỗ (nếu có thể).</p>
+                </section>
+            </div>
+        )
     },
     {
         key: 'section4',
         label: 'PHẦN IV. HUỶ GIAO DỊCH & ĐỔI TRẢ',
         title: 'IV. CHÍNH SÁCH HUỶ GIAO DỊCH, ĐỔI TRẢ HÀNG',
-        content: <p className="text-gray-600 italic">Nội dung đang được cập nhật...</p>
-    },
+        content: (
+            <div className="space-y-4 text-gray-700 leading-relaxed">
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">1. Chính sách hủy đơn hàng:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Khách hàng có quyền hủy đơn hàng trong vòng 24 giờ kể từ khi đặt hàng.</li>
+                        <li>• Hủy đơn sau 24 giờ nhưng trước khi hàng được giao sẽ chịu phí hủy từ 5-10% giá trị đơn hàng.</li>
+                        <li>• Không thể hủy đơn hàng sau khi hàng đã được giao cho khách hàng.</li>
+                        <li>• Để hủy đơn hàng, khách hàng liên hệ bộ phận CSKH của Anbi hoặc quản lý đơn hàng trên tài khoản của mình.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">2. Chính sách đổi hàng:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Khách hàng có thể đổi hàng trong vòng 7 ngày kể từ ngày nhận hàng.</li>
+                        <li>• Sản phẩm đổi phải còn nguyên vẹn, chưa qua sử dụng, có đầy đủ phụ kiện và hộp đóng gói ban đầu.</li>
+                        <li>• Hàng đổi không được là mặt hàng khác loại, khác phiên bản (trường hợp ngoại lệ cần thương lượng).</li>
+                        <li>• Chi phí vận chuyển để gửi hàng đổi lên do khách hàng chịu, trong khi chi phí gửi hàng mới về tính cước thực tế.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">3. Chính sách hoàn trả hàng:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Khách hàng có thể hoàn trả hàng trong vòng 15 ngày kể từ ngày nhận hàng với những lý do hợp lệ.</li>
+                        <li>• Sản phẩm hoàn trả phải còn nguyên vẹn, chưa qua sử dụng, có đầy đủ phụ kiện và hộp đóng gói.</li>
+                        <li>• Hoàn tiền được thực hiện trong vòng 5-7 ngày làm việc kể từ khi nhận hàng hoàn trả tại kho.</li>
+                        <li>• Với đơn hàng thanh toán bằng chuyển khoản, tiền hoàn sẽ được chuyển lại vào tài khoản ban đầu.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">4. Lý do không được hoàn trả/đổi:</h3>
+                    <ul className="list-none pl-4 space-y-2">
+                        <li>• Sản phẩm đã qua sử dụng hoặc có dấu hiệu sử dụng.</li>
+                        <li>• Hàng bị hư hỏng do va đập, rơi hoặc lỗi người dùng.</li>
+                        <li>• Sản phẩm tiêu hao (tóner, ink, pin) sau khi đốc được.</li>
+                        <li>• Vượt quá thời hạn 15 ngày kể từ ngày giao hàng.</li>
+                        <li>• Thiếu phụ kiện, hộp đóng gói hoặc không còn nguyên vẹn.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3 className="font-bold text-gray-900 mb-2">5. Quy trình hoàn trả/đổi hàng:</h3>
+                    <ol className="list-decimal pl-6 space-y-2">
+                        <li>Khách hàng liên hệ bộ phận hỗ trợ khách hàng để thông báo muốn hoàn trả/đổi hàng.</li>
+                        <li>Anbi xác nhận yêu cầu và cấp phiếu hoàn trả/đổi hàng.</li>
+                        <li>Khách hàng đóng gói sản phẩm theo hướng dẫn và gửi về kho theo địa chỉ cung cấp.</li>
+                        <li>Anbi kiểm tra sản phẩm nhận được và xác nhận.</li>
+                        <li>Thực hiện hoàn tiền hoặc gửi sản phẩm thay thế.</li>
+                    </ol>
+                </section>
+            </div>
+        )
+    }
 ];
 
 function Tospage() {

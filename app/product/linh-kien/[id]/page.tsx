@@ -512,6 +512,7 @@ export default function ProductDetailPage() {
             '#FFC0CB': 'Hồng nhạt',
             '#FFD700': 'Vàng gold',
             '#C0C0C0': 'Bạc',
+            '#3C8796': 'Xanh biển'
         };
         return colorMap[hexColor.toUpperCase()] || hexColor;
     };
@@ -836,11 +837,11 @@ export default function ProductDetailPage() {
                                                 Giảm giá {Math.round(((product.originalPrice - product.sellingPrice) / product.originalPrice) * 100)}%
                                             </span>
                                         )}
-                                        {product.isDiscount && (
+                                        {/* {product.isDiscount && (
                                             <span className="bg-blue-500 text-white px-3 py-1 rounded text-xs font-semibold">
                                                 Trả góp 0%
                                             </span>
-                                        )}
+                                        )} */}
                                         {product.isFeatured && (
                                             <span className="bg-orange-500 text-white px-3 py-1 rounded text-xs font-semibold">
                                                 Bán chạy

@@ -16,6 +16,7 @@
     "animejs": "^4.2.2",
     "axios": "^1.13.2",
     "cloudinary": "^2.8.0",
+    "color-namer": "^1.4.0",
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",
     "firebase": "^12.6.0",

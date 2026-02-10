@@ -37,12 +37,12 @@ export async function DELETE(req: Request) {
 export async function POST(req: Request) {
   try {
     await connectDB();
-    const { url, alt } = await req.json();
+    const { url, alt, link } = await req.json();
     if (!url) return NextResponse.json({ error: 'Missing url' }, { status: 400 });
     const mongoose = await connectDB();
     if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
     const banners = mongoose.connection.db.collection('banners');
-    const result = await banners.insertOne({ url, alt });
+    const result = await banners.insertOne({ url, alt, link });
     return NextResponse.json({ success: true, id: result.insertedId });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
@@ -57,6 +57,32 @@ export async function GET() {
     const banners = mongoose.connection.db.collection('banners');
     const list = await banners.find({}).toArray();
     return NextResponse.json({ banners: list });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}
+
+// PATCH - Cập nhật thông tin banner (tên và link)
+export async function PATCH(req: Request) {
+  try {
+    await connectDB();
+    const { id, alt, link } = await req.json();
+    if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    
+    const mongoose = await connectDB();
+    if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
+    const banners = mongoose.connection.db.collection('banners');
+    
+    const result = await banners.updateOne(
+      { _id: new mongoose.mongo.ObjectId(id) },
+      { $set: { alt, link } }
+    );
+    
+    if (result.matchedCount === 0) {
+      return NextResponse.json({ error: 'Banner not found' }, { status: 404 });
+    }
+    
+    return NextResponse.json({ success: true });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }

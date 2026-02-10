@@ -6,11 +6,13 @@ import { User, BadgeQuestionMark, Award, TrendingUp, Users, Zap, Crown, CheckCir
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 import SidebarUser from "../../components/ui/Slidebar user";
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
 function AccountPage() {
     const { user, loading } = useFirebaseAuth();
     const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+    const router = useRouter();
 
     // Personal info state
     const [displayName, setDisplayName] = useState('');
@@ -302,7 +304,7 @@ function AccountPage() {
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-xl font-bold text-gray-900">Tổng quan</h2>
                                 <button
-                                    onClick={() => setShowRankModal(true)}
+                                    onClick={() => router.push('/user/inforrank')}
                                     className="p-2 hover:bg-gray-100 rounded-lg transition"
                                 >
                                     <BadgeQuestionMark size={20} className="text-gray-500" />

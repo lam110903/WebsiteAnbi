@@ -3,10 +3,22 @@ import { MongoClient, ObjectId } from 'mongodb';
 import { v2 as cloudinary } from 'cloudinary';
 
 // Configure Cloudinary
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
+const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
+
+if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+  console.warn('⚠️ Cloudinary environment variables missing:', {
+    hasCloudName: !!CLOUDINARY_CLOUD_NAME,
+    hasApiKey: !!CLOUDINARY_API_KEY,
+    hasApiSecret: !!CLOUDINARY_API_SECRET,
+  });
+}
+
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
+  cloud_name: CLOUDINARY_CLOUD_NAME,
+  api_key: CLOUDINARY_API_KEY,
+  api_secret: CLOUDINARY_API_SECRET,
 });
 
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -81,6 +93,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Validate Cloudinary configuration
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      console.error('❌ Cloudinary configuration missing');
+      return NextResponse.json(
+        { 
+          error: 'Cloudinary không được cấu hình. Vui lòng kiểm tra environment variables.',
+          details: 'Missing CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, or CLOUDINARY_API_SECRET'
+        },
+        { status: 500 }
+      );
+    }
+
     const formData = await req.formData();
     const file = formData.get('file') as File;
     const name = formData.get('name') as string;
@@ -98,8 +122,7 @@ export async function POST(req: NextRequest) {
     // Upload to Cloudinary
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-
-    const cloudinaryResult = await new Promise((resolve, reject) => {
+    const cloudinaryResult = await new Promise<CloudinaryResult>((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           resource_type: 'auto',
@@ -107,13 +130,22 @@ export async function POST(req: NextRequest) {
           public_id: `${Date.now()}-${file.name.split('.')[0]}`,
         },
         (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
+          if (error) {
+            console.error('❌ Cloudinary upload error:', error);
+            reject(error);
+          } else {
+            resolve(result as CloudinaryResult);
+          }
         }
       );
 
+      uploadStream.on('error', (error) => {
+        console.error('❌ Cloudinary stream error:', error);
+        reject(error);
+      });
+
       uploadStream.end(buffer);
-    }) as unknown as CloudinaryResult;
+    });
 
     // Save to MongoDB
     const client = new MongoClient(MONGODB_URI);
@@ -146,11 +178,26 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Lỗi POST shop images:', error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('❌ Lỗi POST shop images:', errorMessage);
+
+    // Check for Cloudinary configuration error
+    if (errorMessage.includes('cloud_name')) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Lỗi cấu hình Cloudinary. Vui lòng kiểm tra environment variables.',
+          details: 'Thiếu CLOUDINARY_CLOUD_NAME hoặc cấu hình Cloudinary không hợp lệ',
+        },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Lỗi khi tải ảnh lên',
+        error: errorMessage || 'Lỗi khi tải ảnh lên',
+        details: error instanceof Error ? error.message : undefined,
       },
       { status: 500 }
     );
@@ -163,6 +210,18 @@ export async function PUT(req: NextRequest) {
     if (!MONGODB_URI) {
       return NextResponse.json(
         { error: 'MONGODB_URI không được cấu hình' },
+        { status: 500 }
+      );
+    }
+
+    // Validate Cloudinary configuration
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      console.error('❌ Cloudinary configuration missing');
+      return NextResponse.json(
+        { 
+          error: 'Cloudinary không được cấu hình. Vui lòng kiểm tra environment variables.',
+          details: 'Missing CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, or CLOUDINARY_API_SECRET'
+        },
         { status: 500 }
       );
     }
@@ -214,7 +273,7 @@ export async function PUT(req: NextRequest) {
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);
 
-        const cloudinaryResult = await new Promise((resolve, reject) => {
+        const cloudinaryResult = await new Promise<CloudinaryResult>((resolve, reject) => {
           const uploadStream = cloudinary.uploader.upload_stream(
             {
               resource_type: 'auto',
@@ -222,21 +281,43 @@ export async function PUT(req: NextRequest) {
               public_id: `${Date.now()}-${file.name.split('.')[0]}`,
             },
             (error, result) => {
-              if (error) reject(error);
-              else resolve(result);
+              if (error) {
+                console.error('❌ Cloudinary upload error:', error);
+                reject(error);
+              } else {
+                resolve(result as CloudinaryResult);
+              }
             }
           );
 
+          uploadStream.on('error', (error) => {
+            console.error('❌ Cloudinary stream error:', error);
+            reject(error);
+          });
+
           uploadStream.end(buffer);
-        }) as unknown as CloudinaryResult;
+        });
 
         imageUrl = cloudinaryResult.secure_url;
         cloudinaryPublicId = cloudinaryResult.public_id;
       } catch (uploadError) {
-        console.error('Lỗi upload ảnh mới:', uploadError);
+        const uploadErrorMsg = uploadError instanceof Error ? uploadError.message : String(uploadError);
+        console.error('❌ Lỗi upload ảnh mới:', uploadErrorMsg);
         await client.close();
+
+        // Check for Cloudinary configuration error
+        if (uploadErrorMsg.includes('cloud_name')) {
+          return NextResponse.json(
+            { 
+              error: 'Lỗi cấu hình Cloudinary. Vui lòng kiểm tra environment variables.',
+              details: 'Thiếu CLOUDINARY_CLOUD_NAME hoặc cấu hình Cloudinary không hợp lệ'
+            },
+            { status: 500 }
+          );
+        }
+
         return NextResponse.json(
-          { error: 'Lỗi khi upload ảnh mới', details: String(uploadError) },
+          { error: 'Lỗi khi upload ảnh mới', details: uploadErrorMsg },
           { status: 500 }
         );
       }
@@ -282,9 +363,23 @@ export async function PUT(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Lỗi PUT shop images:', error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('❌ Lỗi PUT shop images:', errorMessage);
+
+    // Check for Cloudinary configuration error
+    if (errorMessage.includes('cloud_name')) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Lỗi cấu hình Cloudinary. Vui lòng kiểm tra environment variables.',
+          details: 'Thiếu CLOUDINARY_CLOUD_NAME hoặc cấu hình Cloudinary không hợp lệ',
+        },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json(
-      { error: 'Lỗi khi cập nhật ảnh', details: String(error) },
+      { error: 'Lỗi khi cập nhật ảnh', details: errorMessage },
       { status: 500 }
     );
   }

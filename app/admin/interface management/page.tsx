@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from 'react';
-import { LayoutDashboard, Image, Trash2, Plus, AlertTriangle, X, Images, Edit2, Link2, Award, Ban } from 'lucide-react';
+import { LayoutDashboard, Image, Trash2, Plus, AlertTriangle, X, Images, Edit2, Link2, Award } from 'lucide-react';
 import ImageProduct from '../components/interface management/ImageProduct';
 import ImageShop from '../components/interface management/ImageShop';
 // Khởi tạo State với dữ liệu RỖNG
@@ -8,6 +8,7 @@ interface Banner {
     _id: string;
     url: string;
     alt?: string;
+    link?: string;
 }
 
 interface SliderImage {
@@ -61,6 +62,9 @@ function InterfaceManagementPage() {
     const [banners, setBanners] = useState<Banner[]>(INITIAL_BANNERS_STATE);
     const [sliders, setSliders] = useState<SliderImage[]>(INITIAL_SLIDERS_STATE);
     const [logos, setLogos] = useState<Logo[]>(INITIAL_LOGOS_STATE);
+    const [editingBanner, setEditingBanner] = useState<string | null>(null);
+    const [editBannerName, setEditBannerName] = useState<string>('');
+    const [editBannerLink, setEditBannerLink] = useState<string>('');
 
     React.useEffect(() => {
         // Lấy danh sách banner từ DB khi trang mở
@@ -212,6 +216,36 @@ function InterfaceManagementPage() {
     const handleSaveBanners = () => {
         console.log('Dữ liệu Banners sẽ gửi đi:', banners);
         showModal('CHỨC NĂNG (MOCK): Đã gửi dữ liệu Banners lên Backend để lưu.');
+    }
+
+    // Cập nhật thông tin banner (tên và link)
+    const handleUpdateBanner = async (id: string) => {
+        if (!editBannerName.trim()) {
+            showModal('Tên banner không được để trống.');
+            return;
+        }
+        try {
+            const res = await fetch('/api/banners', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, alt: editBannerName.trim(), link: editBannerLink.trim() }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Lấy lại danh sách banner từ DB
+                const listRes = await fetch('/api/banners');
+                const listData = await listRes.json();
+                if (listData.banners) setBanners(listData.banners);
+                setEditingBanner(null);
+                setEditBannerName('');
+                setEditBannerLink('');
+                showModal('Đã cập nhật banner thành công!');
+            } else {
+                showModal('Cập nhật thất bại: ' + (data.error || 'Không rõ lý do'));
+            }
+        } catch (err) {
+            showModal('Lỗi cập nhật: ' + String(err));
+        }
     }
 
     // Xử lý upload ảnh slider lên Cloudinary
@@ -476,29 +510,98 @@ function InterfaceManagementPage() {
                             banners.map((banner) => (
                                 <div
                                     key={banner._id}
-                                    className="relative bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
+                                    className="relative bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group"
                                 >
                                     {/* Image Preview */}
                                     <div className="w-full h-32 bg-gray-200 flex items-center justify-center text-gray-600 font-medium text-sm">
                                         <img src={banner.url} alt={banner.alt || 'Banner'} style={{ maxWidth: '100%', maxHeight: '120px', objectFit: 'cover' }} />
                                     </div>
 
-                                    <div className="p-4">
-                                        <p className="font-semibold text-gray-700 truncate mb-1" title={banner.alt}>
-                                            Mô tả: **{banner.alt || 'Không có mô tả'}**
-                                        </p>
-                                        <p className="text-xs text-indigo-500 truncate" title={banner.url}>
-                                            URL: {banner.url}
-                                        </p>
+                                    {/* Delete Button */}
+                                    <button
+                                        onClick={() => handleDeleteBanner(banner._id)}
+                                        className="absolute top-3 right-3 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-all shadow-md opacity-0 group-hover:opacity-100 z-10"
+                                        title="Xóa Banner này"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
 
-                                        {/* Delete Button */}
-                                        <button
-                                            onClick={() => handleDeleteBanner(banner._id)}
-                                            className="absolute top-3 right-3 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-all shadow-md"
-                                            title="Xóa Banner này"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
+                                    <div className="p-4">
+                                        {editingBanner === banner._id ? (
+                                            // Mode chỉnh sửa
+                                            <div className="space-y-2">
+                                                <input
+                                                    type="text"
+                                                    value={editBannerName}
+                                                    onChange={(e) => setEditBannerName(e.target.value)}
+                                                    placeholder="Tên banner"
+                                                    className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"
+                                                    autoFocus
+                                                />
+                                                <input
+                                                    type="text"
+                                                    value={editBannerLink}
+                                                    onChange={(e) => setEditBannerLink(e.target.value)}
+                                                    placeholder="Link (để trống nếu không cần)"
+                                                    className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"
+                                                />
+                                                <div className="flex gap-1">
+                                                    <button
+                                                        onClick={() => handleUpdateBanner(banner._id)}
+                                                        className="flex-1 px-2 py-1 bg-green-500 text-white text-xs rounded hover:bg-green-600"
+                                                    >
+                                                        Lưu
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            setEditingBanner(null);
+                                                            setEditBannerName('');
+                                                            setEditBannerLink('');
+                                                        }}
+                                                        className="flex-1 px-2 py-1 bg-gray-400 text-white text-xs rounded hover:bg-gray-500"
+                                                    >
+                                                        Hủy
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            // Mode hiển thị
+                                            <div>
+                                                <div className="flex items-center justify-between">
+                                                    <p className="font-semibold text-gray-700 truncate flex-1" title={banner.alt}>
+                                                        {banner.alt || 'Chưa có tên'}
+                                                    </p>
+                                                    <button
+                                                        onClick={() => {
+                                                            setEditingBanner(banner._id);
+                                                            setEditBannerName(banner.alt || '');
+                                                            setEditBannerLink(banner.link || '');
+                                                        }}
+                                                        className="ml-2 p-1 text-gray-400 hover:text-indigo-500 transition-colors"
+                                                        title="Chỉnh sửa"
+                                                    >
+                                                        <Edit2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                                {banner.link && (
+                                                    <div className="flex items-center gap-1 mt-2">
+                                                        <Link2 className="w-3 h-3 text-blue-500" />
+                                                        <a
+                                                            href={banner.link}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="text-xs text-blue-500 hover:underline truncate"
+                                                            title={banner.link}
+                                                        >
+                                                            {banner.link.length > 30 ? banner.link.substring(0, 30) + '...' : banner.link}
+                                                        </a>
+                                                    </div>
+                                                )}
+                                                {!banner.link && (
+                                                    <p className="text-xs text-gray-400 mt-2">Chưa có link</p>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ))

@@ -5,6 +5,7 @@ import Link from "next/link";
 export interface BannerItem {
     url: string;
     alt?: string;
+    link?: string;
 }
 
 export default function Banner() {
@@ -55,12 +56,17 @@ export default function Banner() {
     return (
         <div className="relative w-full h-80 md:h-[530px] overflow-hidden flex items-center justify-center">
             {banners.map((banner, i) => (
-                <img
+                <div
                     key={banner.url + i}
-                    src={banner.url}
-                    alt={banner.alt || `Banner ${i + 1}`}
-                    className={`absolute top-0 left-0 w-full h-full object-cover transition-opacity duration-700 ${i === index ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
-                />
+                    onClick={() => banner.link && (window.location.href = banner.link)}
+                    className={`absolute top-0 left-0 w-full h-full transition-opacity duration-700 ${i === index ? 'opacity-100 z-10' : 'opacity-0 z-0'} ${banner.link ? 'cursor-pointer' : ''}`}
+                >
+                    <img
+                        src={banner.url}
+                        alt={banner.alt || `Banner ${i + 1}`}
+                        className="w-full h-full object-cover"
+                    />
+                </div>
             ))}
             {/* Headline and buttons */}
             <div className="relative z-20 w-full flex flex-col items-center justify-center">
