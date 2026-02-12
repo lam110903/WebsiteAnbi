@@ -30,7 +30,7 @@ export default function BuyNow({ productName, productPrice, productOriginalPrice
                     className="relative group flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-2xl font-bold shadow-[0_10px_20px_-10px_rgba(234,88,12,0.5)] hover:shadow-[0_20px_30px_-10px_rgba(234,88,12,0.5)] transition-all duration-300"
                 >
                     <ShoppingCart size={20} />
-                    <span>MUA NGAY</span>
+                    <span>ĐẶT NGAY</span>
                     <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </motion.button>
             </div>

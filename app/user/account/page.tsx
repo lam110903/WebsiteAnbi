@@ -227,29 +227,45 @@ function AccountPage() {
         })();
     }, [user]);
 
+    // Function để fetch dữ liệu user từ server
+    const fetchWebUserMeta = useCallback(async () => {
+        if (!user) return;
+        try {
+            const res = await fetch(`/api/admin/users/list?t=${Date.now()}`, {
+                cache: 'no-store',
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            const match = (data.users || []).find((u: { id: string }) => u.id === user.uid);
+            if (match) {
+                setWebUserMeta({
+                    balance: typeof match.balance === 'number' ? match.balance : 0,
+                    totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
+                    group: match.group || 'Member',
+                    points: typeof match.points === 'number' ? match.points : 0,
+                });
+            } else {
+                setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
+            }
+        } catch (e) {
+            console.error('Failed to fetch web user meta', e);
+        }
+    }, [user]);
+
+    // Load initial data và setup polling để cập nhật realtime
     useEffect(() => {
         if (!user) return;
-        (async () => {
-            try {
-                const res = await fetch('/api/admin/users/list');
-                if (!res.ok) return setWebUserMeta(null);
-                const data = await res.json();
-                const match = (data.users || []).find((u: { id: string }) => u.id === user.uid);
-                if (match) {
-                    setWebUserMeta({
-                        balance: typeof match.balance === 'number' ? match.balance : 0,
-                        totalRecharged: typeof match.totalRecharged === 'number' ? match.totalRecharged : 0,
-                        group: match.group || 'Member',
-                        points: typeof match.points === 'number' ? match.points : 0,
-                    });
-                } else {
-                    setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
-                }
-            } catch (e) {
-                console.error('Failed to fetch web user meta', e);
-            }
-        })();
-    }, [user]);
+
+        // Load immediately
+        fetchWebUserMeta();
+
+        // Setup polling mỗi 5 giây để cập nhật dữ liệu từ admin
+        const interval = setInterval(() => {
+            fetchWebUserMeta();
+        }, 5000);
+
+        return () => clearInterval(interval);
+    }, [user, fetchWebUserMeta]);
 
     if (loading) {
         return (

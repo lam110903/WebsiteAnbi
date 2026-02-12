@@ -64,8 +64,8 @@ function DesignSoftware(): ReactElement {
     }, [fetchFields, fetchSoftwares]);
 
     const stats = [
-        { value: "500+", label: "Dự Án\nERP, CRM , HRM , DMS , LMS , PMS", gradient: "from-orange-400 to-pink-500" },
-        { value: "9008+", label: "Doanh Nghiệp\n hợp tác , đồng hành ", gradient: "from-indigo-500 to-purple-600" },
+        { value: "735+", label: "Dự Án\nERP, CRM , HRM , DMS , LMS , PMS", gradient: "from-orange-400 to-pink-500" },
+        { value: "600+", label: "Doanh Nghiệp\n hợp tác , đồng hành ", gradient: "from-indigo-500 to-purple-600" },
         { value: "500+", label: "Phần Mềm Lập Trình \ntheo yêu cầu", gradient: "from-pink-500 to-fuchsia-600" },
         { value: "490+", label: "Phần mềm\nđang vận hành", gradient: "from-sky-400 to-blue-600" },
         { value: "80+", label: "Dự án media\nthành công", gradient: "from-purple-600 to-indigo-800" },
@@ -133,6 +133,26 @@ function DesignSoftware(): ReactElement {
                         </button>
                     ))}
                 </div>
+
+                {/* Price Notice Banner */}
+                <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5 }}
+                    className="mb-8 p-4 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 flex items-start gap-3"
+                >
+                    <div className="flex-shrink-0">
+                        <svg className="w-6 h-6 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M18 5v8a2 2 0 01-2 2h-5l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2h12a2 2 0 012 2zm-11-1a1 1 0 11-2 0 1 1 0 012 0z" clipRule="evenodd" />
+                        </svg>
+                    </div>
+                    <div className="flex-1">
+                        <p className="text-sm text-blue-900 font-semibold mb-1">Lưu ý về giá</p>
+                        <p className="text-sm text-blue-800 leading-relaxed">
+                            Giá đề xuất mỗi phần mềm có thể <span className="font-bold">tăng hoặc giảm</span> tùy theo quy mô doanh nghiệp/dự án của bạn sao cho phù hợp. Vui lòng <span className="font-bold">liên hệ với chúng tôi</span> để nhận báo giá chính xác và tư vấn giải pháp tốt nhất cho nhu cầu của bạn.
+                        </p>
+                    </div>
+                </motion.div>
 
                 {/* Software Grid với Layout Animation */}
                 <motion.div

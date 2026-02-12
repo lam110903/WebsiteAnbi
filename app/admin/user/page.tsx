@@ -191,6 +191,33 @@ export default function UserPage() {
         }
     };
 
+    // Tăng/giảm điểm
+    const [pointTarget, setPointTarget] = useState<(User & { isDeduct?: boolean }) | null>(null);
+    const handleChangePoints = async (userId: string, amount: number, isDeduct: boolean = false) => {
+        if (amount === 0) return;
+        try {
+            const finalAmount = isDeduct ? -Math.abs(amount) : Math.abs(amount);
+            const res = await fetch('/api/admin/users/points', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, amount: finalAmount }),
+            });
+            if (!res.ok) throw new Error('Transaction failed');
+            await res.json();
+            setAllUsers(prev => prev.map(u => {
+                if (u.id === userId) {
+                    const newPoints = (u.points || 0) + finalAmount;
+                    return { ...u, points: newPoints };
+                }
+                return u;
+            }));
+            setPointTarget(null);
+        } catch (error) {
+            console.error('Point transaction error:', error);
+            alert(isDeduct ? 'Trừ điểm thất bại. Vui lòng thử lại.' : 'Cộng điểm thất bại. Vui lòng thử lại.');
+        }
+    };
+
     // Thay đổi nhóm khách hàng
     const [changingGroupId, setChangingGroupId] = useState<string | null>(null);
     const handleChangeGroup = async (userId: string, group: string) => {
@@ -327,7 +354,19 @@ export default function UserPage() {
                                             )}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                            {typeof user.points === 'number' ? user.points : '-'}
+                                            <div className="flex items-center gap-1">
+                                                {typeof user.points === 'number' ? user.points : '-'}
+                                                <button
+                                                    onClick={() => setPointTarget(user)}
+                                                    className="ml-2 px-2 py-0.5 bg-green-500 text-white rounded hover:bg-green-600 text-xs"
+                                                    title="Cộng điểm"
+                                                >+ Điểm</button>
+                                                <button
+                                                    onClick={() => setPointTarget({ ...user, isDeduct: true })}
+                                                    className="ml-1 px-2 py-0.5 bg-red-500 text-white rounded hover:bg-red-600 text-xs"
+                                                    title="Trừ điểm"
+                                                >- Điểm</button>
+                                            </div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                                             <div className="flex items-center gap-2">
@@ -359,6 +398,16 @@ export default function UserPage() {
                             </tbody>
                         </table>
                     </div>
+                )}
+
+                {/* MODAL CỘNG/TRỪ ĐIỂM */}
+                {pointTarget && (
+                    <PointModal
+                        user={pointTarget}
+                        onClose={() => setPointTarget(null)}
+                        onConfirm={(amount) => handleChangePoints(pointTarget.id, amount, pointTarget.isDeduct)}
+                        isDeduct={pointTarget.isDeduct}
+                    />
                 )}
 
                 {/* TOP-UP MODAL */}
@@ -588,6 +637,75 @@ function UserDetailModal({
                         className="px-4 py-2 rounded-lg bg-gray-200 text-gray-800 hover:bg-gray-300 transition"
                     >
                         Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Modal cộng/trừ điểm (client-side)
+function PointModal({
+    user,
+    onClose,
+    onConfirm,
+    isDeduct = false,
+}: {
+    user: User;
+    onClose: () => void;
+    onConfirm: (amount: number) => void;
+    isDeduct?: boolean;
+}) {
+    const [amount, setAmount] = useState<number>(0);
+    const [processing, setProcessing] = useState(false);
+
+    const submit = async () => {
+        if (amount <= 0) return alert('Vui lòng nhập số điểm hợp lệ');
+        if (isDeduct && amount > (user.points || 0)) {
+            return alert('Số điểm trừ không được vượt quá điểm hiện tại');
+        }
+        setProcessing(true);
+        try {
+            await onConfirm(amount);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/40" onClick={onClose}></div>
+            <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6 z-10">
+                <h3 className="text-lg font-semibold mb-2">
+                    {isDeduct ? 'Trừ điểm cho: ' : 'Cộng điểm cho: '}{user.name}
+                </h3>
+                <p className="text-sm text-gray-500 mb-4">Điểm hiện tại: {typeof user.points === 'number' ? user.points : '-'}</p>
+
+                <label className="block text-sm font-medium text-gray-700">Số điểm</label>
+                <input
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(Number(e.target.value))}
+                    className="mt-2 w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    min={0}
+                />
+
+                {isDeduct && (
+                    <p className="mt-2 text-xs text-red-600">
+                        Điểm sau khi trừ: {typeof user.points === 'number' ? ((user.points || 0) - amount) : '-'}
+                    </p>
+                )}
+
+                <div className="mt-4 flex justify-end gap-2">
+                    <button onClick={onClose} className="px-4 py-2 rounded-lg border">Hủy</button>
+                    <button
+                        onClick={submit}
+                        disabled={processing}
+                        className={`px-4 py-2 rounded-lg text-white disabled:opacity-50 ${isDeduct ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'}`}
+                    >
+                        {processing ? 'Đang xử lý...' : (isDeduct ? 'Xác nhận trừ' : 'Xác nhận cộng')}
                     </button>
                 </div>
             </div>

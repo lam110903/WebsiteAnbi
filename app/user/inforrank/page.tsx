@@ -25,7 +25,7 @@ function InforRankPage() {
             color: 'from-amber-500 via-orange-400 to-red-500',
             bgColor: 'bg-amber-50',
             icon: <Flame className="w-12 h-12" />,
-            benefits: ['Tất cả ưu đãi của Member', 'Ưu đãi đặc biệt', 'Giảm giá 5-10%', 'Giao hàng miễn phí 100k+', 'Tặng 1 voucher 150k khi lên hạng VIP Member', 'Giảm thêm 10% cho các dịch vụ như thiết kế website,lập trình phần mềm, marketing...( Mỗi tháng được sử dụng 1 lần )'],
+            benefits: ['Tất cả ưu đãi của Member', 'Ưu đãi đặc biệt', 'Giảm giá 5-10%', 'Giao hàng miễn phí 100k+', 'Ưu đãi sinh nhật: Tặng 1 voucher 150k hoặc 150k tiền mặt', 'Tặng 1 voucher 150k khi lên hạng VIP Member', 'Giảm thêm 10% cho các dịch vụ như thiết kế website,lập trình phần mềm, marketing...( Mỗi tháng được sử dụng 1 lần )'],
             vouchers: '2 voucher/tháng',
             description: 'Nâng cấp nhanh hơn'
         },
@@ -35,7 +35,7 @@ function InforRankPage() {
             color: 'from-purple-500 via-pink-500 to-rose-500',
             bgColor: 'bg-purple-50',
             icon: <Crown className="w-12 h-12" />,
-            benefits: ['Bao gồm tất cả ưu đãi của Member Plus + Member', 'Dịch vụ cao cấp', 'Giảm giá 10-15%', 'Giao hàng miễn phí', 'Ưu đãi sinh nhật: Tặng 1 voucher 300k hoặc 300k tiền mặt', 'Tặng 1 voucher hoặc 500k vào dịp lễ lớn', 'Giảm thêm 10% cho các dịch vụ như thiết kế website,lập trình phần mềm, marketing...( Mỗi tháng được sử dụng 2 lần )'],
+            benefits: ['Bao gồm tất cả ưu đãi của Member Plus + Member', 'Dịch vụ cao cấp', 'Giảm giá 10-15%', 'Giao hàng miễn phí', 'Ưu đãi sinh nhật: Tặng 1 voucher 300k hoặc 300k tiền mặt', 'Tặng 1 voucher hoặc 500k vào dịp lễ lớn', 'Giảm thêm 10% cho các dịch vụ như thiết kế website,lập trình phần mềm, marketing...( Mỗi tháng được sử dụng 2 lần )', 'Ưu đãi độc quyền: Tham gia các sự kiện bốc thăm đặc biệt vào cuối năm chỉ dành cho Member Plus (giải thưởng các sản phẩm công nghệ giá trị từ 10.000.000đ trở lên)'],
             vouchers: '3 voucher/tháng',
             description: 'Đặc quyền VIP'
         },
