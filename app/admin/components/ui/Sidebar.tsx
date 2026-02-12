@@ -19,6 +19,8 @@ import {
     ChartNoAxesCombined,
     CircleDollarSign,
     Clapperboard,
+    Radio,
+    Pen,
 
 } from 'lucide-react';
 
@@ -248,7 +250,27 @@ export default function Sidebar() {
             key: "video-manage",
             icon: Clapperboard,
             label: "Quản lý Video",
-        }
+        },
+        {
+            key: "aa",
+            icon: Radio,
+            label: "Quản lý Mạng xã hội",
+            children: [
+                { key: "smm-interface", label: "Giao diện Mạng xã hội" },
+                { key: "smm-category", label: "Danh mục mạng xã hội" },
+                { key: "smm-order", label: "Đơn hàng Mạng xã hội" },
+            ],
+        },
+        {
+            key: "seo",
+            icon: Pen,
+            label: "Quản lý SEO",
+            children: [
+                { key: "seo-interface", label: "Giao diện SEO" },
+                { key: "seo-category", label: "Danh mục SEO" },
+                { key: "seo-order", label: "Đơn hàng SEO" },
+            ],
+        },
 
     ];
 
