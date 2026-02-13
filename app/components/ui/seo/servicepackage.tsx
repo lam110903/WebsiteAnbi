@@ -33,6 +33,9 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
         website: '',
         message: ''
     });
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
+    const [isLoading, setIsLoading] = useState(false);
+    const [submitMessage, setSubmitMessage] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     const handleOpenModal = (pkg: Package) => {
         setSelectedPackage(pkg);
@@ -50,6 +53,8 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
             website: '',
             message: ''
         });
+        setErrors({});
+        setSubmitMessage(null);
     };
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -60,11 +65,89 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
         }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const validateForm = (): boolean => {
+        const newErrors: { [key: string]: string } = {};
+
+        // Validate email format
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            newErrors.email = 'Vui lòng nhập đúng định dạng email (example@gmail.com)';
+        }
+
+        // Validate phone number: must start with 0 and have exactly 10 digits
+        const phoneRegex = /^0\d{9}$/;
+        if (!phoneRegex.test(formData.phone)) {
+            newErrors.phone = 'Số điện thoại phải bắt đầu từ 0 và có đủ 10 số';
+        }
+
+        // Validate website URL if provided
+        if (formData.website.trim()) {
+            try {
+                new URL(formData.website);
+            } catch {
+                newErrors.website = 'Vui lòng nhập đúng định dạng URL (https://example.com)';
+            }
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('Form submitted:', { package: selectedPackage?.name, ...formData });
-        // Thêm logic gửi form ở đây
-        handleCloseModal();
+        setSubmitMessage(null);
+
+        if (!validateForm()) {
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            const response = await fetch('/api/service-packages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    fullName: formData.fullName,
+                    email: formData.email,
+                    phone: formData.phone,
+                    company: formData.company,
+                    website: formData.website,
+                    message: formData.message,
+                    packageName: selectedPackage?.name,
+                    packagePrice: selectedPackage?.price
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setSubmitMessage({
+                    type: 'success',
+                    message: 'Đăng ký gói dịch vụ thành công! Chúng tôi sẽ liên hệ với bạn trong thời gian sớm nhất.'
+                });
+
+                // Close modal after 2 seconds
+                setTimeout(() => {
+                    handleCloseModal();
+                }, 2000);
+            } else {
+                setSubmitMessage({
+                    type: 'error',
+                    message: data.error || 'Lỗi khi gửi đăng ký. Vui lòng thử lại.'
+                });
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+            setSubmitMessage({
+                type: 'error',
+                message: 'Lỗi khi kết nối đến máy chủ. Vui lòng thử lại sau.'
+            });
+        } finally {
+            setIsLoading(false);
+        }
     };
     return (
         <div>
@@ -189,9 +272,15 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
                                                 value={formData.email}
                                                 onChange={handleInputChange}
                                                 required
-                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${errors.email
+                                                    ? 'border-red-500 focus:ring-red-500'
+                                                    : 'border-gray-300 focus:ring-orange-500'
+                                                    }`}
                                                 placeholder="example@email.com"
                                             />
+                                            {errors.email && (
+                                                <p className="text-red-600 text-sm mt-1">{errors.email}</p>
+                                            )}
                                         </div>
 
                                         <div>
@@ -204,9 +293,15 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
                                                 value={formData.phone}
                                                 onChange={handleInputChange}
                                                 required
-                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${errors.phone
+                                                    ? 'border-red-500 focus:ring-red-500'
+                                                    : 'border-gray-300 focus:ring-orange-500'
+                                                    }`}
                                                 placeholder="0901234567"
                                             />
+                                            {errors.phone && (
+                                                <p className="text-red-600 text-sm mt-1">{errors.phone}</p>
+                                            )}
                                         </div>
                                     </div>
 
@@ -233,9 +328,15 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
                                             name="website"
                                             value={formData.website}
                                             onChange={handleInputChange}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent resize-none ${errors.website
+                                                ? 'border-red-500 focus:ring-red-500'
+                                                : 'border-gray-300 focus:ring-orange-500'
+                                                }`}
                                             placeholder="https://example.com (tùy chọn)"
                                         />
+                                        {errors.website && (
+                                            <p className="text-red-600 text-sm mt-1">{errors.website}</p>
+                                        )}
                                     </div>
 
                                     <div>
@@ -269,20 +370,48 @@ function ServicePackage({ packages, packagesRef, packagesVisible }: ServicePacka
                                 </div>
                             </div>
 
+                            {/* Success/Error Message */}
+                            {submitMessage && (
+                                <div
+                                    className={`rounded-lg p-4 border ${submitMessage.type === 'success'
+                                            ? 'bg-green-50 border-green-200'
+                                            : 'bg-red-50 border-red-200'
+                                        }`}
+                                >
+                                    <p
+                                        className={`text-sm font-medium ${submitMessage.type === 'success'
+                                                ? 'text-green-700'
+                                                : 'text-red-700'
+                                            }`}
+                                    >
+                                        {submitMessage.message}
+                                    </p>
+                                </div>
+                            )}
+
                             {/* Buttons */}
                             <div className="border-t pt-6 flex gap-4">
                                 <button
                                     type="button"
                                     onClick={handleCloseModal}
-                                    className="flex-1 px-6 py-3 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 transition"
+                                    disabled={isLoading}
+                                    className="flex-1 px-6 py-3 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Hủy
                                 </button>
                                 <button
                                     type="submit"
-                                    className="flex-1 px-6 py-3 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition"
+                                    disabled={isLoading}
+                                    className="flex-1 px-6 py-3 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                 >
-                                    Gửi đăng ký
+                                    {isLoading ? (
+                                        <>
+                                            <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                            Đang gửi...
+                                        </>
+                                    ) : (
+                                        'Gửi đăng ký'
+                                    )}
                                 </button>
                             </div>
                         </form>

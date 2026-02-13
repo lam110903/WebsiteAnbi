@@ -331,3 +331,175 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
         console.error('❌ Error sending order email:', error);
     }
 }
+
+/**
+ * Send confirmation email to customer when they register for a service package
+ */
+export async function sendServicePackageConfirmationEmail(data: {
+    fullName: string;
+    email: string;
+    phone: string;
+    packageName: string;
+    packagePrice: string;
+    company?: string;
+    website?: string;
+    message?: string;
+}): Promise<void> {
+    if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+        console.warn('Gmail SMTP not configured. Skipping email notification.');
+        return;
+    }
+
+    try {
+        const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+        
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.GMAIL_USER,
+                pass: gmailPass,
+            },
+        });
+
+        const htmlContent = `
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8fafc; }
+        .container { max-width: 600px; margin: 0 auto; background: #ffffff; }
+        .header { background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%); padding: 40px 30px; text-align: center; }
+        .logo { height: 50px; margin-bottom: 16px; }
+        .header-title { color: #ffffff; font-size: 28px; font-weight: bold; margin: 0; }
+        .header-subtitle { color: #ffe0d0; font-size: 16px; margin: 8px 0 0 0; }
+        .content { padding: 40px 30px; }
+        .alert-badge { background: #10b981; color: white; display: inline-block; padding: 10px 20px; border-radius: 25px; font-size: 14px; font-weight: 600; margin-bottom: 24px; }
+        .section { margin-bottom: 32px; }
+        .section-title { color: #ff6b35; font-size: 18px; font-weight: 600; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #ffe0d0; }
+        .info-row { display: flex; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+        .info-label { color: #64748b; font-size: 14px; font-weight: 500; min-width: 140px; }
+        .info-value { color: #1e293b; font-size: 14px; font-weight: 600; flex: 1; }
+        .price-highlight { color: #ff6b35; font-size: 20px; font-weight: 700; }
+        .note-box { background: #fff7f0; padding: 16px; border-left: 4px solid #ff6b35; border-radius: 4px; margin: 20px 0; }
+        .note-text { color: #7c2d12; font-size: 14px; margin: 0; }
+        .cta-button { display: inline-block; background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%); color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 16px; margin: 24px 0; }
+        .footer { background: #f8fafc; padding: 24px 30px; text-align: center; color: #64748b; font-size: 13px; border-top: 1px solid #e2e8f0; }
+        .footer-link { color: #ff6b35; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://res.cloudinary.com/dg6pbubrz/image/upload/v1764504642/logi_Anbi_owe5c2.png" alt="Anbi Company" class="logo">
+            <h1 class="header-title">✅ Đã Nhận Đơn Đăng Ký</h1>
+            <p class="header-subtitle">Dịch vụ SEO Website tổng thể</p>
+        </div>
+        
+        <div class="content">
+            <div class="alert-badge">🎉 ĐƠN ĐĂNG KÝ THÀNH CÔNG</div>
+            
+            <p style="color: #1e293b; font-size: 16px; line-height: 1.6;">
+                Xin chào <strong>${data.fullName}</strong>,<br><br>
+                Cảm ơn bạn đã đăng ký dịch vụ SEO Website tổng thể tại Anbi. Chúng tôi đã nhận được đơn đăng ký của bạn và sẽ liên hệ với bạn trong thời gian sớm nhất để tư vấn chi tiết.
+            </p>
+            
+            <div class="section">
+                <div class="section-title">📋 Thông tin đơn đăng ký</div>
+                <div class="info-row">
+                    <div class="info-label">Gói dịch vụ:</div>
+                    <div class="info-value">${data.packageName}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Giá:</div>
+                    <div class="info-value"><span class="price-highlight">${data.packagePrice}</span></div>
+                </div>
+                ${data.company ? `
+                <div class="info-row">
+                    <div class="info-label">Công ty:</div>
+                    <div class="info-value">${data.company}</div>
+                </div>
+                ` : ''}
+                ${data.website ? `
+                <div class="info-row">
+                    <div class="info-label">Website:</div>
+                    <div class="info-value"><a href="${data.website}" style="color: #ff6b35; text-decoration: none;">${data.website}</a></div>
+                </div>
+                ` : ''}
+            </div>
+
+            <div class="section">
+                <div class="section-title">👤 Thông tin liên hệ</div>
+                <div class="info-row">
+                    <div class="info-label">Họ và tên:</div>
+                    <div class="info-value">${data.fullName}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Số điện thoại:</div>
+                    <div class="info-value"><a href="tel:${data.phone}" style="color: #ff6b35; text-decoration: none;">${data.phone}</a></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Email:</div>
+                    <div class="info-value"><a href="mailto:${data.email}" style="color: #ff6b35; text-decoration: none;">${data.email}</a></div>
+                </div>
+            </div>
+
+            ${data.message ? `
+            <div class="section">
+                <div class="section-title">💬 Ghi chú</div>
+                <p style="color: #1e293b; font-size: 14px; margin: 0;">${data.message}</p>
+            </div>
+            ` : ''}
+
+            <div class="note-box">
+                <p class="note-text">
+                    <strong>📞 Bước tiếp theo:</strong> Chúng tôi sẽ gọi điện thoại hoặc gửi email để tư vấn chi tiết về gói dịch vụ của bạn trong vòng 24 giờ.
+                </p>
+            </div>
+
+            <p style="color: #64748b; font-size: 14px; text-align: center; margin-top: 32px;">
+                Nếu có bất kỳ câu hỏi nào, vui lòng liên hệ với chúng tôi.
+            </p>
+        </div>
+
+        <div class="footer">
+            <p style="margin: 0 0 8px 0;">© 2024 Anbi Company. Tất cả các quyền được bảo lưu.</p>
+            <p style="margin: 0;">
+                <a href="https://anbi.vn" class="footer-link">Truy cập website</a> | 
+                <a href="mailto:contact@anbi.vn" class="footer-link">Liên hệ</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>
+`;
+
+        const textContent = [
+            `Xin chào ${data.fullName},`,
+            `Cảm ơn bạn đã đăng ký dịch vụ SEO Website tại Anbi.`,
+            `Thông tin đơn đăng ký:`,
+            `- Gói dịch vụ: ${data.packageName}`,
+            `- Giá: ${data.packagePrice}`,
+            data.company && `- Công ty: ${data.company}`,
+            data.website && `- Website: ${data.website}`,
+            ``,
+            `Chúng tôi sẽ liên hệ với bạn trong thời gian sớm nhất để tư vấn chi tiết.`,
+            ``,
+            `Số điện thoại liên hệ: ${data.phone}`,
+            `Email: ${data.email}`,
+        ].filter(Boolean).join('\n');
+
+        await transporter.sendMail({
+            from: `Anbi SEO <${process.env.GMAIL_USER}>`,
+            to: data.email,
+            subject: `✅ Xác nhận đơn đăng ký dịch vụ SEO - ${data.packageName}`,
+            text: textContent,
+            html: htmlContent,
+        });
+        console.log(`✅ Service package confirmation email sent to ${data.email}`);
+    } catch (error) {
+        console.error('❌ Error sending service package confirmation email:', error);
+        // Don't throw error - registration is already saved, email is just a bonus feature
+    }
+}

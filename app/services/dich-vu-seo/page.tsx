@@ -1,6 +1,7 @@
 'use client';
 import React, { useRef, useEffect, useState, RefObject } from 'react';
-import { Check, TrendingUp, Zap, Search, BarChart, Link2, FileText, Settings, Users } from 'lucide-react';
+import Image from 'next/image';
+import { Check, TrendingUp, Zap, Search, BarChart, Link2, FileText, Settings, Users, Target, MapPin } from 'lucide-react';
 import Header from '../../components/layout/Header';
 import Footer from '../../components/layout/Footer';
 import Achievements from '@/app/components/ui/seo/achievements';
@@ -60,6 +61,7 @@ export default function SEOServicePage() {
             desc: "Anbi bắt đầu bằng việc lắng nghe và thu thập đầy đủ thông tin từ khách hàng, bao gồm mục tiêu kinh doanh, thị trường mục tiêu và các từ khóa mong muốn.",
             subDesc: "Chúng tôi phân tích website hiện tại, đánh giá điểm mạnh, hạn chế để định hướng chiến lược SEO tổng thể, mang lại hiệu quả nhanh chóng và bền vững.",
             icon: Users,
+            image: "/stepseo/tiepnhan.png"
         },
         {
             num: "02",
@@ -67,6 +69,7 @@ export default function SEOServicePage() {
             desc: "Tiến hành nghiên cứu từ khóa dựa trên hành vi tìm kiếm, thị trường và đối thủ. Mục tiêu là xác định những từ khóa có lượng tìm kiếm cao và phù hợp ngành nghề.",
             subDesc: "Phân loại từ khóa theo mục tiêu: tăng traffic, tăng chuyển đổi hoặc thương hiệu. Đây là nền tảng giúp tiếp cận khách hàng tiềm năng chính xác nhất.",
             icon: Search,
+            image: "/stepseo/nghiencuu.png"
         },
         {
             num: "03",
@@ -74,6 +77,7 @@ export default function SEOServicePage() {
             desc: "Đánh giá cấu trúc website, tốc độ tải trang và khả năng hiển thị di động. Xác định những điểm cần cải thiện để website thân thiện với thuật toán Google.",
             subDesc: "Thực hiện tối ưu On-Page (sitemap, schema, meta tags...) đảm bảo mọi trang trên website chuẩn SEO và sẵn sàng cho chiến dịch lên TOP.",
             icon: Settings,
+            image: "/stepseo/phantichweb.png"
         },
         {
             num: "04",
@@ -81,6 +85,7 @@ export default function SEOServicePage() {
             desc: "Nội dung là cốt lõi. Chúng tôi xây dựng bài viết, hình ảnh, video đảm bảo từ khóa xuất hiện tự nhiên, vừa thỏa mãn Google vừa đáp ứng nhu cầu người dùng.",
             subDesc: "Triển khai Content Marketing chuyên sâu giúp tăng thời gian truy cập, giảm tỷ lệ thoát trang và nâng cao độ uy tín (E-E-A-T) của website.",
             icon: FileText,
+            image: "/stepseo/toiuu.png"
         },
         {
             num: "05",
@@ -88,6 +93,7 @@ export default function SEOServicePage() {
             desc: "Triển khai chiến lược link building uy tín từ website có thẩm quyền, mạng xã hội và diễn đàn. Điều này giúp tăng sức mạnh SEO và hỗ trợ từ khóa lên TOP.",
             subDesc: "Chú trọng chất lượng liên kết tự nhiên, không vi phạm chính sách Google, giúp duy trì thứ hạng bền vững trước mọi cập nhật thuật toán.",
             icon: Link2,
+            image: "/stepseo/xaydung.png"
         },
         {
             num: "06",
@@ -95,6 +101,7 @@ export default function SEOServicePage() {
             desc: "Giám sát thứ hạng, lưu lượng truy cập và hành vi người dùng bằng công cụ chuyên nghiệp. Báo cáo định kỳ minh bạch để khách hàng nắm rõ hiệu quả.",
             subDesc: "Điều chỉnh chiến lược liên tục dựa trên dữ liệu thực tế, đảm bảo duy trì vị thế dẫn đầu và tối ưu tỷ lệ chuyển đổi cho doanh nghiệp.",
             icon: BarChart,
+            image: "/stepseo/danhgia.png"
         },
     ];
 
@@ -216,12 +223,15 @@ export default function SEOServicePage() {
                                     </div>
                                 </div>
                             </div>
-                            <div className="hidden md:flex">
-                                <div className="w-full h-96 bg-gradient-to-b from-orange-50 to-orange-100 rounded-2xl flex items-center justify-center">
-                                    <div className="text-center">
-                                        <div className="text-6xl mb-4">📊</div>
-                                        <p className="text-gray-700 font-medium">SEO Analytics & Performance</p>
-                                    </div>
+                            <div className="w-full flex justify-center md:justify-end">
+                                <div className="w-full md:w-full max-w-sm md:max-w-none h-80 md:h-96 relative">
+                                    <Image
+                                        src="/images/seo-analytics.png"
+                                        alt="SEO Analytics & Performance"
+                                        fill
+                                        className="object-contain rounded-xl md:rounded-2xl"
+                                        priority
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -243,33 +253,39 @@ export default function SEOServicePage() {
                         <div className="grid md:grid-cols-2 gap-12">
                             <div>
                                 <p className="text-lg text-gray-700 leading-relaxed mb-6">
-                                    SEO (Search Engine Optimization) là quá trình tối ưu hóa website để đạt được xếp hạng cao hơn trong kết quả tìm kiếm. Chúng tôi cung cấp dịch vụ SEO toàn diện với các chiến lược được chứng minh hiệu quả.
+                                    SEO (Search Engine Optimization) là quá trình tối ưu hóa website để đạt được xếp hạng cao hơn trong kết quả tìm kiếm. Đến với <strong className="font-bold text-gray-900">Anbi</strong> sẽ cung cấp dịch vụ SEO <strong className="font-bold text-gray-900">toàn diện</strong> với các chiến lược được <strong className="font-bold text-gray-900">chứng minh hiệu quả</strong> từ 90% - 99 %.
                                 </p>
                                 <p className="text-lg text-gray-700 leading-relaxed">
-                                    Với đội ngũ chuyên gia SEO có kinh nghiệm 8+ năm, chúng tôi sẽ giúp website tiếp cận đúng khách hàng tiềm năng thông qua tìm kiếm hữu cơ.
+                                    Tại Anbi Với đội ngũ <strong className="font-bold text-gray-900">chuyên gia SEO</strong> có kinh nghiệm 8+ năm trong mọi lĩnh vực của kinh doanh từ doanh nghiệp nhỏ đến tập đoàn lớn, Anbi sẽ giúp website tiếp cận đúng <strong className="font-bold text-gray-900">khách hàng tiềm năng</strong> thông qua tìm kiếm trên Google.
+                                </p>
+                                <p className="text-lg text-gray-700 leading-relaxed italic">
+                                    &ldquo; SEO không chỉ là về thứ hạng, mà là về việc mang lại <strong className="font-bold text-orange-600">giá trị thực sự</strong> cho khách hàng của bạn &rdquo; - Anbi
                                 </p>
                             </div>
                             <div className="grid grid-cols-2 gap-6">
                                 {[
-                                    { icon: "🔍", label: "Tìm Kiếm", value: "100%+" },
-                                    { icon: "📈", label: "Tăng Trưởng", value: "300%+" },
-                                    { icon: "🎯", label: "Xếp Hạng", value: "Top 10" },
-                                    { icon: "⚡", label: "Tốc Độ", value: "1-6M" },
-                                ].map((item, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="bg-white border border-gray-200 rounded-xl p-6 text-center hover:border-orange-200 transition-all duration-700"
-                                        style={{
-                                            opacity: aboutVisible ? 1 : 0,
-                                            transform: aboutVisible ? `translateY(0) scale(1)` : `translateY(20px) scale(0.95)`,
-                                            transitionDelay: aboutVisible ? `${idx * 100}ms` : '0ms'
-                                        }}
-                                    >
-                                        <div className="text-4xl mb-3">{item.icon}</div>
-                                        <div className="text-2xl font-bold text-gray-900 mb-1">{item.value}</div>
-                                        <div className="text-gray-600 text-sm">{item.label}</div>
-                                    </div>
-                                ))}
+                                    { icon: Search, label: "Tìm Kiếm", value: "100%+" },
+                                    { icon: TrendingUp, label: "Tăng Trưởng", value: "300%+" },
+                                    { icon: Target, label: "Xếp Hạng", value: "Top 10" },
+                                    { icon: Zap, label: "Tốc Độ", value: "1-6M" },
+                                ].map((item, idx) => {
+                                    const IconComponent = item.icon;
+                                    return (
+                                        <div
+                                            key={idx}
+                                            className="bg-white border border-gray-200 rounded-xl p-6 text-center hover:border-orange-200 transition-all duration-700"
+                                            style={{
+                                                opacity: aboutVisible ? 1 : 0,
+                                                transform: aboutVisible ? `translateY(0) scale(1)` : `translateY(20px) scale(0.95)`,
+                                                transitionDelay: aboutVisible ? `${idx * 100}ms` : '0ms'
+                                            }}
+                                        >
+                                            <IconComponent className="w-10 h-10 text-orange-600 mx-auto mb-3" />
+                                            <div className="text-2xl font-bold text-gray-900 mb-1">{item.value}</div>
+                                            <div className="text-gray-600 text-sm">{item.label}</div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </section>
@@ -290,27 +306,30 @@ export default function SEOServicePage() {
                         <div className="w-16 h-1 bg-orange-600 mb-12 rounded-full"></div>
                         <div className="grid md:grid-cols-3 gap-8">
                             {[
-                                { title: "On-Page SEO", desc: "Tối ưu tiêu đề, mô tả, heading, nội dung", icon: "📄" },
-                                { title: "Nghiên Cứu Từ Khóa", desc: "Tìm từ khóa giá trị cao, lưu lượng chất lượng", icon: "🔍" },
-                                { title: "Xây Dựng Liên Kết", desc: "Liên kết chất lượng từ web uy tín", icon: "🔗" },
-                                { title: "Technical SEO", desc: "Tối ưu cấu trúc, tốc độ, Mobile-friendly", icon: "⚙️" },
-                                { title: "Tốc Độ Trang", desc: "Giảm thời gian tải, cải thiện UX", icon: "⚡" },
-                                { title: "SEO Local", desc: "Google Business Profile & Local SEO", icon: "📍" },
-                            ].map((service, idx) => (
-                                <div
-                                    key={idx}
-                                    className="bg-white border border-gray-200 rounded-xl p-8 hover:border-orange-300 hover:shadow-md transition-all duration-700"
-                                    style={{
-                                        opacity: servicesVisible ? 1 : 0,
-                                        transform: servicesVisible ? `translateY(0) scale(1)` : `translateY(20px) scale(0.95)`,
-                                        transitionDelay: servicesVisible ? `${idx * 100}ms` : '0ms'
-                                    }}
-                                >
-                                    <div className="text-4xl mb-4">{service.icon}</div>
-                                    <h3 className="text-xl font-semibold text-gray-900 mb-3">{service.title}</h3>
-                                    <p className="text-gray-600">{service.desc}</p>
-                                </div>
-                            ))}
+                                { title: "On-Page SEO", desc: "Tối ưu tiêu đề, mô tả, heading, nội dung", icon: FileText },
+                                { title: "Nghiên Cứu Từ Khóa", desc: "Tìm từ khóa giá trị cao, lưu lượng chất lượng", icon: Search },
+                                { title: "Xây Dựng Liên Kết", desc: "Liên kết chất lượng từ web uy tín", icon: Link2 },
+                                { title: "Technical SEO", desc: "Tối ưu cấu trúc, tốc độ, Mobile-friendly", icon: Settings },
+                                { title: "Tốc Độ Trang", desc: "Giảm thời gian tải, cải thiện UX", icon: Zap },
+                                { title: "SEO Local", desc: "Google Business Profile & Local SEO", icon: MapPin },
+                            ].map((service, idx) => {
+                                const IconComponent = service.icon;
+                                return (
+                                    <div
+                                        key={idx}
+                                        className="bg-white border border-gray-200 rounded-xl p-8 hover:border-orange-300 hover:shadow-md transition-all duration-700"
+                                        style={{
+                                            opacity: servicesVisible ? 1 : 0,
+                                            transform: servicesVisible ? `translateY(0) scale(1)` : `translateY(20px) scale(0.95)`,
+                                            transitionDelay: servicesVisible ? `${idx * 100}ms` : '0ms'
+                                        }}
+                                    >
+                                        <IconComponent className="w-12 h-12 text-orange-600 mb-4" />
+                                        <h3 className="text-xl font-semibold text-gray-900 mb-3">{service.title}</h3>
+                                        <p className="text-gray-600">{service.desc}</p>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </section>
                     <section>
@@ -352,18 +371,14 @@ export default function SEOServicePage() {
                                         >
                                             {/* Image/Illustration Side */}
                                             <div className="w-full md:w-[40%] flex items-center justify-center">
-                                                <div className="w-full h-64 md:h-auto bg-gradient-to-br from-orange-100 to-orange-50 rounded-3xl border-2 border-orange-200 flex items-center justify-center shadow-md hover:shadow-lg transition-shadow p-8">
-                                                    <div className="text-center">
-                                                        <div className="text-6xl md:text-7xl mb-4">
-                                                            {step.num === "01" && "📋"}
-                                                            {step.num === "02" && "🔎"}
-                                                            {step.num === "03" && "⚙️"}
-                                                            {step.num === "04" && "✍️"}
-                                                            {step.num === "05" && "🔗"}
-                                                            {step.num === "06" && "📊"}
-                                                        </div>
-                                                        <p className="text-slate-700 font-semibold text-sm md:text-base">{step.title}</p>
-                                                    </div>
+                                                <div className="w-full h-64 md:h-96 relative rounded-3xl border-2 border-orange-200 overflow-hidden shadow-md hover:shadow-lg transition-shadow">
+                                                    <Image
+                                                        src={step.image}
+                                                        alt={step.title}
+                                                        fill
+                                                        className="object-cover"
+                                                        quality={90}
+                                                    />
                                                 </div>
                                             </div>
 

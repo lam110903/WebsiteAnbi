@@ -116,10 +116,10 @@ function Header() {
             langFull: "Tiếng Việt",
             flag: "🇻🇳",
             services: [
-                { href: "/servicess/design-web", icon: "", vi: "Thiết Kế Website", en: "Web design" },
-                { href: "/servicess/design-software", icon: "", vi: "Lập Trình Phần Mềm", en: "Software development" },
-                { href: "/servicess/dich-vu-seo", icon: "", vi: "Dịch Vụ SEO", en: "SEO Service" },
-                { href: "/servicess/mang-xa-hoi", icon: "", vi: "Mạng Xã Hội", en: "Social Media & SEO" },
+                { href: "/services/design-web", icon: "", vi: "Thiết Kế Website", en: "Web design" },
+                { href: "/services/design-software", icon: "", vi: "Lập Trình Phần Mềm", en: "Software development" },
+                { href: "/services/dich-vu-seo", icon: "", vi: "Dịch Vụ SEO", en: "SEO Service" },
+                { href: "/services/mang-xa-hoi", icon: "", vi: "Mạng Xã Hội", en: "Social Media & SEO" },
             ],
             products: [
                 { href: "/product/linh-kien", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
