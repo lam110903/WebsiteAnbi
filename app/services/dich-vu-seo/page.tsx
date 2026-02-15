@@ -201,14 +201,14 @@ export default function SEOServicePage() {
                                 <p className="text-xl text-gray-600 mb-8 leading-relaxed">
                                     Tăng thứ hạng website trên Google, nhận khách hàng tiềm năng từ tìm kiếm hữu cơ với các chiến lược SEO được chứng minh hiệu quả.
                                 </p>
-                                <div className="flex gap-4 flex-wrap mb-12">
+                                {/* <div className="flex gap-4 flex-wrap mb-12">
                                     <button className="bg-orange-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-orange-700 transition">
                                         Liên Hệ Tư Vấn
                                     </button>
                                     <button className="border-2 border-orange-600 text-orange-600 px-8 py-3 rounded-lg font-semibold hover:bg-orange-50 transition">
                                         Tìm Hiểu Thêm
                                     </button>
-                                </div>
+                                </div> */}
                                 <div className="grid grid-cols-3 gap-8">
                                     <div>
                                         <div className="text-3xl font-bold text-orange-600">500+</div>
@@ -333,7 +333,7 @@ export default function SEOServicePage() {
                             })}
                         </div>
                     </section>
-                    <section>
+                    <section ref={packagesRef}>
                         <ServicePackage packages={packages} packagesRef={packagesRef} packagesVisible={packagesVisible} />
                     </section>
                     <section
@@ -419,7 +419,10 @@ export default function SEOServicePage() {
 
                             {/* Bottom CTA within section */}
                             <div className="mt-20 text-center">
-                                <button className="bg-slate-900 text-white px-10 py-4 rounded-full font-bold hover:bg-orange-600 transition-all shadow-xl shadow-slate-200">
+                                <button
+                                    onClick={() => packagesRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                                    className="bg-slate-900 text-white px-10 py-4 rounded-full font-bold hover:bg-orange-600 transition-all shadow-xl shadow-slate-200"
+                                >
                                     Bắt đầu dự án cùng Anbi
                                 </button>
                             </div>

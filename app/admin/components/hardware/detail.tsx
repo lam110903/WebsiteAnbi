@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { generateOrderPDF } from "@/lib/pdfExportService";
+import Image from "next/image";
 
 interface Voucher {
     code: string;
@@ -25,6 +25,11 @@ interface Product {
     price: number;
     image?: string;
     originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
 }
 interface Order {
     _id: string;
@@ -145,22 +150,26 @@ const HardwareOrderDetailModal: React.FC<HardwareOrderDetailModalProps> = ({
                             <tr className="bg-gray-100">
                                 <th className="p-2 border">Ảnh</th>
                                 <th className="p-2 border">Tên sản phẩm</th>
+                                <th className="p-2 border">Phiên bản</th>
+                                <th className="p-2 border">Màu sắc</th>
                                 <th className="p-2 border">Số lượng</th>
                                 <th className="p-2 border">Đơn giá</th>
                                 <th className="p-2 border">Thành tiền</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {order.products.map((p) => (
-                                <tr key={p._id}>
+                            {order.products.map((p, idx) => (
+                                <tr key={`${idx}-${p._id}-${p.selectedVersion || ''}-${p.selectedColor || ''}`}>
                                     <td className="p-2 border text-center">
-                                        {p.image ? (
-                                            <img src={p.image} alt={p.name} className="w-14 h-14 object-contain rounded bg-white border mx-auto" />
+                                        {p.selectedColorImage || p.selectedVersionImage || p.image ? (
+                                            <Image src={p.selectedColorImage || p.selectedVersionImage || p.image || 'https://via.placeholder.com/150'} alt={p.name} width={56} height={56} className="w-14 h-14 object-contain rounded bg-white border mx-auto" />
                                         ) : (
                                             <span className="text-gray-400">Không có ảnh</span>
                                         )}
                                     </td>
                                     <td className="p-2 border">{p.name}</td>
+                                    <td className="p-2 border text-gray-600">{p.selectedVersion || '-'}</td>
+                                    <td className="p-2 border text-gray-600">{p.selectedColorCode || p.selectedColor || '-'}</td>
                                     <td className="p-2 border text-center">{p.quantity}</td>
                                     <td className="p-2 border text-right">{formatCurrency(p.price)}</td>
                                     <td className="p-2 border text-right">{formatCurrency(p.price * p.quantity)}</td>

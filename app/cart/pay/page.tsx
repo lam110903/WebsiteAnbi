@@ -31,9 +31,17 @@ interface CartItem {
     _id: string;
     name: string;
     image?: string;
+    subImages?: string[];
     quantity: number;
     price: number;
     originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
+    versions?: (string | { name: string; image?: string; _id?: string })[];
+    colors?: (string | { color: string; image?: string; colorCode?: string })[];
 }
 
 function PayPage() {
@@ -68,32 +76,30 @@ function PayPage() {
 
     // Hàm xóa các sản phẩm đã đặt hàng khỏi giỏ hàng (chỉ xóa sản phẩm đã thanh toán, giữ lại sản phẩm khác)
     const clearCartOnServer = async () => {
-        if (!user || selectedIds.length === 0) return;
+        if (!user || cart.length === 0) return;
         const token = await user.getIdToken();
         try {
             // Gọi API để xóa từng sản phẩm đã chọn khỏi giỏ hàng
-            for (const id of selectedIds) {
+            for (const item of cart) {
                 await fetch('/api/cart', {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify({ productId: id })
+                    body: JSON.stringify({
+                        productId: item._id,
+                        selectedVersion: item.selectedVersion,
+                        selectedColor: item.selectedColor
+                    })
                 });
             }
-        } catch {
-            // Có thể log lỗi nếu cần
+        } catch (err) {
+            console.error('Error clearing cart:', err);
         }
-        // Sau khi xóa, cập nhật lại cart chỉ giữ các sản phẩm chưa thanh toán
-        setCart(prev => prev.filter(item => !selectedIds.includes(item._id)));
-        // Nếu có lưu cart ở localStorage thì cũng cần cập nhật lại (nếu dùng)
-        // const savedCart = localStorage.getItem('cart');
-        // if (savedCart) {
-        //     const cartArr = JSON.parse(savedCart);
-        //     const newCart = cartArr.filter((item: CartItem) => !selectedIds.includes(item._id));
-        //     localStorage.setItem('cart', JSON.stringify(newCart));
-        // }
+        // Xóa checkout info từ localStorage
+        localStorage.removeItem('checkoutInfo');
+        setCart([]);
     };
 
     // PayOS payment state
@@ -104,10 +110,29 @@ function PayPage() {
     const [paymentMethod, setPaymentMethod] = useState<string>('');
     const [paymentError, setPaymentError] = useState<string>('');
 
-    // Lấy sản phẩm đã chọn từ query string (?selected=...) và fetch từ API
+    // Lấy sản phẩm đã chọn từ localStorage (lưu từ confirm page)
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     useEffect(() => {
-        // Lấy danh sách id sản phẩm đã chọn từ query string
+        // Lấy danh sách sản phẩm từ localStorage (từ confirm page)
+        const savedCheckout = typeof window !== 'undefined' ? localStorage.getItem('checkoutInfo') : null;
+        if (savedCheckout) {
+            try {
+                const { form: savedForm, cart: savedCart } = JSON.parse(savedCheckout);
+                if (Array.isArray(savedCart) && savedCart.length > 0) {
+                    setCart(savedCart);
+                    // Lưu form để hiển thị
+                    setForm(prev => ({
+                        ...prev,
+                        ...savedForm
+                    }));
+                    return;
+                }
+            } catch (err) {
+                console.error('Error parsing checkoutInfo from localStorage:', err);
+            }
+        }
+
+        // Fallback: Lấy dari query string nếu không có localStorage
         const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
         const selected = searchParams ? searchParams.get('selected') : null;
         const ids = selected ? selected.split(',') : [];
@@ -115,26 +140,26 @@ function PayPage() {
     }, []);
 
     useEffect(() => {
-        if (!user || selectedIds.length === 0) {
-            setCart([]);
-            return;
+        // Nếu chưa có cart từ localStorage, fetch từ API
+        if (cart.length === 0 && selectedIds.length > 0 && user) {
+            const fetchCart = async () => {
+                try {
+                    const token = await user.getIdToken();
+                    const res = await fetch('/api/cart', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    const allItems = data.cart || [];
+                    const filtered = allItems.filter((item: CartItem) => selectedIds.includes(item._id));
+                    setCart(filtered);
+                } catch (err) {
+                    console.error('Error fetching cart:', err);
+                    setCart([]);
+                }
+            };
+            fetchCart();
         }
-        const fetchCart = async () => {
-            try {
-                const token = await user.getIdToken();
-                const res = await fetch('/api/cart', {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const data = await res.json();
-                const allItems = data.cart || [];
-                const filtered = allItems.filter((item: CartItem) => selectedIds.includes(item._id));
-                setCart(filtered);
-            } catch {
-                setCart([]);
-            }
-        };
-        fetchCart();
-    }, [user, selectedIds]);
+    }, [user, selectedIds, cart.length]);
 
     // Tổng tiền hàng là tổng giá gốc
     const total = cart.reduce((acc, item) => acc + (item.originalPrice ? item.originalPrice * item.quantity : item.price * item.quantity), 0);
@@ -421,7 +446,7 @@ function PayPage() {
                                     <div className="relative w-16 h-16 flex-shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
-                                            src={item.image || 'https://via.placeholder.com/150'}
+                                            src={item.selectedColorImage || item.selectedVersionImage || item.image || 'https://via.placeholder.com/150'}
                                             alt={item.name}
                                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                                         />
@@ -440,6 +465,12 @@ function PayPage() {
                                                 SL: {item.quantity}
                                             </span>
                                         </div>
+                                        {(item.selectedVersion || item.selectedColor || item.selectedColorCode) && (
+                                            <div className="text-xs text-gray-500 mt-2 space-y-0.5">
+                                                {item.selectedVersion && <div>Phiên bản: <span className="font-semibold text-gray-700">{item.selectedVersion}</span></div>}
+                                                {(item.selectedColorCode || item.selectedColor) && <div>Màu sắc: <span className="font-semibold text-gray-700">{item.selectedColorCode || item.selectedColor}</span></div>}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Giá tiền */}
@@ -596,6 +627,15 @@ function PayPage() {
                             }
                             const token = await user.getIdToken();
                             try {
+                                console.log('💳 [PAY] Creating order with cart data:', cart.map(item => ({
+                                    _id: item._id,
+                                    name: item.name,
+                                    selectedVersion: item.selectedVersion,
+                                    selectedColor: item.selectedColor,
+                                    selectedColorCode: item.selectedColorCode,
+                                    selectedVersionImage: item.selectedVersionImage,
+                                    selectedColorImage: item.selectedColorImage
+                                })));
                                 const payload = {
                                     info: form,
                                     voucher,
@@ -634,6 +674,13 @@ function PayPage() {
                                     return;
                                 }
                                 const token = await user.getIdToken();
+                                console.log('🏦 [PAY] Bank payment - Creating order with cart data:', cart.map(item => ({
+                                    _id: item._id,
+                                    name: item.name,
+                                    selectedVersion: item.selectedVersion,
+                                    selectedColor: item.selectedColor,
+                                    selectedColorCode: item.selectedColorCode
+                                })));
                                 const payload = {
                                     info: form,
                                     voucher,
@@ -771,6 +818,8 @@ function PayPage() {
                                                 <tr className="bg-gray-100">
                                                     <th className="p-2 border">Ảnh</th>
                                                     <th className="p-2 border">Tên sản phẩm</th>
+                                                    <th className="p-2 border">Phiên bản</th>
+                                                    <th className="p-2 border">Màu sắc</th>
                                                     <th className="p-2 border">Giá gốc</th>
                                                     <th className="p-2 border">Giá bán</th>
                                                     <th className="p-2 border">Số lượng</th>
@@ -780,14 +829,16 @@ function PayPage() {
                                                 {cart.map((item, idx) => (
                                                     <tr key={idx}>
                                                         <td className="p-2 border text-center">
-                                                            {item.image ? (
-                                                                <img src={item.image} alt={item.name} className="w-14 h-14 object-contain mx-auto rounded" />
+                                                            {item.selectedColorImage || item.selectedVersionImage || item.image ? (
+                                                                <img src={item.selectedColorImage || item.selectedVersionImage || item.image} alt={item.name} className="w-14 h-14 object-contain mx-auto rounded" />
                                                             ) : (
                                                                 <span className="text-gray-400">Không có ảnh</span>
                                                             )}
                                                         </td>
                                                         <td className="p-2 border font-medium text-gray-800">{item.name}</td>
-                                                        <td className="p-2 border text-gray-400 line-through">{item.originalPrice ? item.originalPrice.toLocaleString('vi-VN') + 'đ' : ''}</td>
+                                                        <td className="p-2 border text-gray-600">{item.selectedVersion || '-'}</td>
+                                                        <td className="p-2 border text-gray-600">{item.selectedColorCode || item.selectedColor || '-'}</td>
+                                                        <td className="p-2 border text-gray-400 line-through">{item.originalPrice ? item.originalPrice.toLocaleString('vi-VN') + 'đ' : '-'}</td>
                                                         <td className="p-2 border text-red-600 font-bold">{item.price.toLocaleString('vi-VN')}đ</td>
                                                         <td className="p-2 border text-center">{item.quantity}</td>
                                                     </tr>

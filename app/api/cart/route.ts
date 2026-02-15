@@ -12,7 +12,7 @@ export async function PUT(req: NextRequest) {
 }
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import Cart from '../../../lib/models/cart';
+import Cart, { ICartItem } from '../../../lib/models/cart';
 import { getAuthUser } from '@/lib/firebaseAdmin';
 
 // GET: Lấy giỏ hàng của user
@@ -25,15 +25,22 @@ export async function GET(req: NextRequest) {
 }
 
 // POST: Thêm/cập nhật sản phẩm vào giỏ hàng
-
 export async function POST(req: NextRequest) {
   await dbConnect();
   const user = await getAuthUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { product, action } = await req.json();
+  console.log('🛒 API POST /cart received product:', JSON.stringify(product, null, 2));
   let cart = await Cart.findOne({ userId: user.uid });
   if (!cart) cart = new Cart({ userId: user.uid, items: [] });
-  const idx = cart.items.findIndex((item: { _id: string }) => item._id === product._id);
+  
+  // Tìm sản phẩm dựa trên _id, selectedVersion, và selectedColor
+  const idx = cart.items.findIndex((item: ICartItem) => 
+    item._id === product._id && 
+    item.selectedVersion === product.selectedVersion && 
+    item.selectedColor === product.selectedColor
+  );
+  
   if (idx >= 0) {
     if (action === 'increment') {
       cart.items[idx].quantity = (cart.items[idx].quantity || 1) + 1;
@@ -44,9 +51,29 @@ export async function POST(req: NextRequest) {
       cart.items[idx].quantity = (cart.items[idx].quantity || 1) + (product.quantity || 1);
     }
   } else {
-    cart.items.push({ ...product, quantity: product.quantity || 1 });
+    // Đảm bảo tất cả field cần thiết được lưu
+    const newItem: ICartItem = {
+      _id: product._id,
+      name: product.name,
+      image: product.image,
+      subImages: product.subImages,
+      stock: product.stock,
+      quantity: product.quantity || 1,
+      price: product.price,
+      originalPrice: product.originalPrice,
+      selectedVersion: product.selectedVersion,
+      selectedColor: product.selectedColor,
+      selectedVersionImage: product.selectedVersionImage,
+      selectedColorImage: product.selectedColorImage,
+      selectedColorCode: product.selectedColorCode,
+      versions: product.versions,
+      colors: product.colors
+    };
+    console.log('📦 Adding new item to cart:', JSON.stringify(newItem, null, 2));
+    cart.items.push(newItem);
   }
   await cart.save();
+  console.log('✅ Cart after save:', JSON.stringify(cart.items, null, 2));
   return NextResponse.json({ success: true, cart: cart.items });
 }
 
@@ -62,7 +89,12 @@ export async function DELETE(req: NextRequest) {
     if (body && body.all) {
       cart.items = [];
     } else if (body && body.productId) {
-      cart.items = cart.items.filter((item: { _id: string }) => item._id !== body.productId);
+      // Xóa dựa trên _id, selectedVersion, và selectedColor
+      cart.items = cart.items.filter((item: ICartItem) => 
+        !(item._id === body.productId && 
+          item.selectedVersion === body.selectedVersion && 
+          item.selectedColor === body.selectedColor)
+      );
     }
     await cart.save();
     return NextResponse.json({ success: true, cart: cart.items });

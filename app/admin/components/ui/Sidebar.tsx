@@ -47,6 +47,9 @@ const PromotionPage = lazy(() => import("../../promotion/page"));
 //seo
 const OderSEOPage = lazy(() => import("../../oderseo/page"));
 const QuestionSeoPage = lazy(() => import("../../questionseo/page"));
+// MMO
+const ProductMMOPage = lazy(() => import("../../productMMO/page"));
+const CategoryMMO = lazy(() => import("../../categoryMMO/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -260,7 +263,8 @@ export default function Sidebar() {
             label: "Quản lý Mạng xã hội",
             children: [
                 { key: "smm-interface", label: "Giao diện Mạng xã hội" },
-                { key: "smm-category", label: "Danh mục mạng xã hội" },
+                { key: "productMMO", label: "Sản phẩm số" },
+                { key: "categoryMMO", label: "Danh mục Sản phẩm số" },
                 { key: "smm-order", label: "Đơn hàng Mạng xã hội" },
             ],
         },
@@ -421,6 +425,19 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <QuestionSeoPage />
+                    </Suspense>
+                );
+            //MMO
+            case "productMMO":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <ProductMMOPage />
+                    </Suspense>
+                );
+            case "categoryMMO":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <CategoryMMO />
                     </Suspense>
                 );
             case "cai-dat":

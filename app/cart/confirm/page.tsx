@@ -24,9 +24,17 @@ interface CartItem {
     _id: string;
     name: string;
     image?: string;
+    subImages?: string[];
     quantity: number;
     price: number;
     originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
+    versions?: (string | { name: string; image?: string; _id?: string })[];
+    colors?: (string | { color: string; image?: string; colorCode?: string })[];
 }
 
 function ConfirmPage() {
@@ -178,16 +186,33 @@ function ConfirmPage() {
     }, [form.district, districtOptions]);
 
     useEffect(() => {
-        // Lấy danh sách id sản phẩm đã chọn từ query string
+        // Lấy danh sách sản phẩm đã chọn từ localStorage hoặc query string (fallback)
+        const selectedProducts: CartItem[] = [];
+
+        // Cách 1: Từ localStorage (ưu tiên)
+        const savedProducts = typeof window !== 'undefined' ? localStorage.getItem('selectedCartProducts') : null;
+        if (savedProducts) {
+            try {
+                const products = JSON.parse(savedProducts);
+                if (Array.isArray(products) && products.length > 0) {
+                    setCart(products);
+                    setTotal(products.reduce((acc, item) => acc + item.price * item.quantity, 0));
+                    return;
+                }
+            } catch { }
+        }
+
+        // Cách 2: Từ query string (fallback cho tương thích cũ)
         const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
         const selected = searchParams ? searchParams.get('selected') : null;
         const selectedIds = selected ? selected.split(',') : [];
-        // Nếu không có selectedIds thì không fetch
+
         if (!user || selectedIds.length === 0) {
             setCart([]);
             setTotal(0);
             return;
         }
+
         // Fetch giỏ hàng từ API và lọc theo selectedIds
         const fetchCart = async () => {
             try {
@@ -358,9 +383,15 @@ function ConfirmPage() {
                             {cart.length === 0 && <div className="text-gray-500 italic">Không có sản phẩm nào , Vui lòng đăng nhập để thêm sản phẩm !</div>}
                             {cart.map((item, idx) => (
                                 <div key={idx} className="flex items-center gap-4 p-3 rounded-lg border border-gray-100 shadow-sm bg-gray-50">
-                                    <Image src={item.image || '/images/default.png'} alt={item.name} width={56} height={56} className="rounded-lg object-contain border border-gray-200 bg-white" />
+                                    <Image src={item.selectedColorImage || item.selectedVersionImage || item.image || '/images/default.png'} alt={item.name} width={56} height={56} className="rounded-lg object-contain border border-gray-200 bg-white" />
                                     <div className="flex-1">
                                         <div className="font-semibold text-base text-gray-800 mb-1 line-clamp-2">{item.name}</div>
+                                        {(item.selectedVersion || item.selectedColor || item.selectedColorCode) && (
+                                            <div className="text-xs text-gray-500 mb-1 space-y-0.5">
+                                                {item.selectedVersion && <div>Phiên bản: <span className="font-semibold text-gray-700">{item.selectedVersion}</span></div>}
+                                                {(item.selectedColorCode || item.selectedColor) && <div>Màu sắc: <span className="font-semibold text-gray-700">{item.selectedColorCode || item.selectedColor}</span></div>}
+                                            </div>
+                                        )}
                                         <div className="text-xs text-gray-500">Số lượng: <span className="font-bold text-gray-700">{item.quantity}</span></div>
                                     </div>
                                     <div className="text-right min-w-[100px]">
@@ -411,9 +442,9 @@ function ConfirmPage() {
                             !wardError &&
                             !addressError
                         ) {
-                            // Lấy danh sách id sản phẩm đã chọn
-                            const selectedIds = cart.map(item => item._id).join(',');
-                            window.location.href = `/cart/pay?selected=${selectedIds}`;
+                            // Lưu thông tin đơn hàng và sản phẩm vào localStorage
+                            localStorage.setItem('checkoutInfo', JSON.stringify({ form, cart }));
+                            window.location.href = '/cart/pay';
                         }
                     }}
                 >

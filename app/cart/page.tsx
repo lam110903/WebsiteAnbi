@@ -13,12 +13,24 @@ interface CartItem {
     _id: string;
     name: string;
     image?: string;
+    subImages?: string[];
     stock?: number;
     quantity: number;
     price: number;
     originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
+    versions?: (string | { name: string; image?: string; _id?: string })[];
+    colors?: (string | { color: string; image?: string; colorCode?: string })[];
 }
 
+// Helper function to create unique key for cart item
+const getCartItemKey = (item: CartItem): string => {
+    return `${item._id}-${item.selectedVersion || ''}-${item.selectedColor || ''}`;
+};
 
 function Cart() {
     const router = useRouter();
@@ -42,6 +54,7 @@ function Cart() {
                     },
                 });
                 const data = await res.json();
+                console.log('📦 Cart loaded from API:', data.cart);
                 setCartItems(data.cart || []);
                 // Tích chọn sản phẩm vừa mua nếu có
                 if (typeof window !== 'undefined') {
@@ -72,7 +85,7 @@ function Cart() {
         if (!user) return;
         if (quantity < 1) return;
         if (itemLoading) return;
-        const item = cartItems.find(i => i._id === id);
+        const item = cartItems.find(i => getCartItemKey(i) === id);
         if (!item) return;
         setItemLoading(id);
         try {
@@ -108,7 +121,11 @@ function Cart() {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ productId: item._id }),
+                body: JSON.stringify({
+                    productId: item._id,
+                    selectedVersion: item.selectedVersion,
+                    selectedColor: item.selectedColor
+                }),
             });
             let data = { cart: [] };
             if (res.ok) {
@@ -129,7 +146,7 @@ function Cart() {
         if (allSelected) {
             setSelectedItems([]);
         } else {
-            setSelectedItems(cartItems.map(item => item._id));
+            setSelectedItems(cartItems.map(item => getCartItemKey(item)));
         }
     };
 
@@ -144,15 +161,22 @@ function Cart() {
         setCartLoading(true);
         try {
             const token = await user.getIdToken();
-            for (const id of selectedItems) {
-                await fetch('/api/cart', {
-                    method: 'DELETE',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({ productId: id }),
-                });
+            for (const itemKey of selectedItems) {
+                const item = cartItems.find(ci => getCartItemKey(ci) === itemKey);
+                if (item) {
+                    await fetch('/api/cart', {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({
+                            productId: item._id,
+                            selectedVersion: item.selectedVersion,
+                            selectedColor: item.selectedColor
+                        }),
+                    });
+                }
             }
             // Làm mới giỏ hàng
             const res = await fetch('/api/cart', {
@@ -169,11 +193,20 @@ function Cart() {
 
     // Đặt hàng nhanh các sản phẩm đã chọn (chuyển sang trang xác nhận với danh sách đã chọn)
     const handleQuickOrder = () => {
-        // Truyền danh sách id sản phẩm đã chọn qua query string
         if (selectedItems.length === 0) return;
-        const params = new URLSearchParams();
-        params.set('selected', selectedItems.join(','));
-        router.push(`/cart/confirm?${params.toString()}`);
+        // Lưu các sản phẩm đã chọn vào localStorage với thông tin đầy đủ
+        const selectedProducts = cartItems.filter(item => selectedItems.includes(getCartItemKey(item)));
+        console.log('🛍️ [CART] Saving selectedCartProducts to localStorage:', selectedProducts.map((p: CartItem) => ({
+            _id: p._id,
+            name: p.name,
+            selectedVersion: p.selectedVersion,
+            selectedColor: p.selectedColor,
+            selectedColorCode: p.selectedColorCode,
+            selectedVersionImage: p.selectedVersionImage,
+            selectedColorImage: p.selectedColorImage
+        })));
+        localStorage.setItem('selectedCartProducts', JSON.stringify(selectedProducts));
+        router.push('/cart/confirm');
     };
 
     return (
@@ -229,19 +262,26 @@ function Cart() {
                                         // Hiển thị đúng giá sản phẩm, nếu không có giá thì hiện 'Liên hệ'
                                         const hasPrice = typeof item.price === 'number' && item.price > 0;
                                         const hasOriginal = typeof item.originalPrice === 'number' && item.originalPrice > 0;
-                                        const checked = selectedItems.includes(item._id);
+                                        const itemKey = getCartItemKey(item);
+                                        const checked = selectedItems.includes(itemKey);
                                         const quantity = typeof item.quantity === 'number' ? Number(item.quantity) : 1;
                                         return (
-                                            <div key={item._id} className="flex items-center gap-4 mb-4 p-4 border border-gray-200 rounded-lg">
+                                            <div key={itemKey} className="flex items-center gap-4 mb-4 p-4 border border-gray-200 rounded-lg">
                                                 <input
                                                     type="checkbox"
                                                     checked={checked}
-                                                    onChange={() => handleSelectItem(item._id)}
+                                                    onChange={() => handleSelectItem(itemKey)}
                                                     className="accent-red-500 w-5 h-5 mr-2"
                                                 />
-                                                <Image src={item.image || '/images/default.png'} alt={item.name} width={64} height={64} className="object-contain rounded" />
+                                                <Image src={item.selectedColorImage || item.selectedVersionImage || item.image || '/images/default.png'} alt={item.name} width={64} height={64} className="object-contain rounded" />
                                                 <div className="flex-1 text-left">
                                                     <div className="font-bold mb-1">{item.name}</div>
+                                                    {(item.selectedVersion || item.selectedColor || item.selectedColorCode) && (
+                                                        <div className="text-xs text-gray-500 mb-2 space-y-0.5">
+                                                            {item.selectedVersion && <div>Phiên bản: <span className="font-semibold text-gray-700">{item.selectedVersion}</span></div>}
+                                                            {(item.selectedColorCode || item.selectedColor) && <div>Màu sắc: <span className="font-semibold text-gray-700">{item.selectedColorCode || item.selectedColor}</span></div>}
+                                                        </div>
+                                                    )}
                                                     <div className="flex items-center gap-2 mb-2">
                                                         {item.originalPrice !== undefined && item.originalPrice > 0 && (
                                                             <span className="text-gray-400 line-through mr-2">
@@ -264,7 +304,7 @@ function Cart() {
                                                             onClick={e => {
                                                                 e.preventDefault();
                                                                 e.stopPropagation();
-                                                                if (quantity > 1) updateQuantity(item._id, quantity - 1);
+                                                                if (quantity > 1) updateQuantity(itemKey, quantity - 1);
                                                             }}
                                                             disabled={quantity <= 1 || cartLoading || !!itemLoading}
                                                         >-</button>
@@ -275,7 +315,7 @@ function Cart() {
                                                             onClick={e => {
                                                                 e.preventDefault();
                                                                 e.stopPropagation();
-                                                                updateQuantity(item._id, quantity + 1);
+                                                                updateQuantity(itemKey, quantity + 1);
                                                             }}
                                                             disabled={cartLoading || !!itemLoading}
                                                         >+</button>
@@ -297,13 +337,13 @@ function Cart() {
                                         <div className="flex-1 text-left">
                                             <div className="font-medium text-base mb-1 sm:mb-0">Tạm tính: <span className="text-red-600 font-bold text-lg">
                                                 {((selectedItems.length > 0
-                                                    ? cartItems.filter(i => selectedItems.includes(i._id)).reduce((acc, item) => acc + (item.price * item.quantity), 0)
+                                                    ? cartItems.filter(i => selectedItems.includes(getCartItemKey(i))).reduce((acc, item) => acc + (item.price * item.quantity), 0)
                                                     : 0
                                                 )).toLocaleString('vi-VN', { minimumFractionDigits: 0 })}đ
                                             </span></div>
                                             <div className="text-sm text-gray-600">Tiết kiệm <span className="text-blue-600 font-bold">
                                                 {((selectedItems.length > 0
-                                                    ? cartItems.filter(i => selectedItems.includes(i._id)).reduce((acc, item) => acc + ((item.originalPrice || 0) - item.price) * item.quantity, 0)
+                                                    ? cartItems.filter(i => selectedItems.includes(getCartItemKey(i))).reduce((acc, item) => acc + ((item.originalPrice || 0) - item.price) * item.quantity, 0)
                                                     : 0
                                                 )).toLocaleString('vi-VN', { minimumFractionDigits: 0 })}đ
                                             </span></div>
@@ -314,7 +354,7 @@ function Cart() {
                                             disabled={selectedItems.length === 0}
                                         >
                                             Mua ngay ({selectedItems.length > 0
-                                                ? cartItems.filter(i => selectedItems.includes(i._id)).reduce((acc, item) => acc + item.quantity, 0)
+                                                ? cartItems.filter(i => selectedItems.includes(getCartItemKey(i))).reduce((acc, item) => acc + item.quantity, 0)
                                                 : 0
                                             })
                                         </button>

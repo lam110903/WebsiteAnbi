@@ -85,6 +85,7 @@ export async function GET(
     userId: order.userId,
     date: order.date,
     products: order.products,
+    submittedProducts: order.submittedProducts || order.products, // Trả về submittedProducts hoặc fallback sang products
     total: order.total,
     finalTotal: order.finalTotal,
     status: statusVi,
@@ -97,6 +98,7 @@ export async function GET(
     voucher: voucher.code ? { code: voucher.code, discount: voucher.discount || 0 } : undefined,
     note: info.note || '',
   };
+  console.log('[API][Order Detail] Returning submittedProducts:', responseOrder.submittedProducts?.length || 0, 'products with variant fields');
   return NextResponse.json({ order: responseOrder });
 }
 

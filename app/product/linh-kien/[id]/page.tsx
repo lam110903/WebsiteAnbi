@@ -18,7 +18,7 @@ interface IProduct {
     slug: string;
     image: string;
     subImages?: string[];
-    colors?: (string | { color: string; image?: string })[];
+    colors?: (string | { color: string; image?: string; colorCode?: string })[];
     originalPrice: number;
     sellingPrice: number;
     rating: number;
@@ -36,6 +36,12 @@ interface IProduct {
 
 interface ICartItem extends IProduct {
     quantity: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
+    price?: number;
 }
 
 interface SimpleReview {
@@ -80,6 +86,9 @@ export default function ProductDetailPage() {
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
     const [selectedVersion, setSelectedVersion] = useState<string>('');
     const [selectedColor, setSelectedColor] = useState<string>('');
+    const [selectedVersionImage, setSelectedVersionImage] = useState<string>('');
+    const [selectedColorImage, setSelectedColorImage] = useState<string>('');
+    const [selectedColorCode, setSelectedColorCode] = useState<string>('');
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [showVideoModal, setShowVideoModal] = useState(false);
 
@@ -289,7 +298,11 @@ export default function ProductDetailPage() {
         const versionName = typeof versionItem === 'string' ? versionItem : versionItem.name;
         const versionImage = typeof versionItem === 'object' && versionItem.image ? versionItem.image : null;
 
+        console.log('📌 handleVersionSelect:', { versionName, versionImage });
         setSelectedVersion(versionName);
+        if (versionImage) {
+            setSelectedVersionImage(versionImage);
+        }
 
         // Nếu phiên bản có ảnh riêng, hiển thị ảnh đó
         if (versionImage) {
@@ -314,22 +327,33 @@ export default function ProductDetailPage() {
 
                 if (matchingColor) {
                     const colorValue = typeof matchingColor === 'string' ? matchingColor : matchingColor.color;
+                    const colorImg = typeof matchingColor === 'object' && matchingColor.image ? matchingColor.image : '';
                     setSelectedColor(colorValue);
+                    setSelectedColorImage(colorImg);
                 }
             }
         } else if (product) {
             // Nếu không có ảnh riêng, quay về ảnh chính
+            setSelectedVersionImage('');
             setSelectedImage(product.image);
             setCurrentImageIndex(0);
         }
     };
 
     // Xử lý khi chọn màu sắc - hiển thị ảnh tương ứng và tự động chọn phiên bản
-    const handleColorSelect = (colorItem: string | { color: string; image?: string }) => {
+    const handleColorSelect = (colorItem: string | { color: string; image?: string; colorCode?: string }) => {
         const colorValue = typeof colorItem === 'string' ? colorItem : colorItem.color;
         const colorImage = typeof colorItem === 'object' && colorItem.image ? colorItem.image : null;
+        const colorCode = typeof colorItem === 'object' && colorItem.colorCode ? colorItem.colorCode : '';
 
+        console.log('🎨 handleColorSelect:', { colorValue, colorImage, colorCode });
         setSelectedColor(colorValue);
+        if (colorImage) {
+            setSelectedColorImage(colorImage);
+        }
+        if (colorCode) {
+            setSelectedColorCode(colorCode);
+        }
 
         // Nếu màu có ảnh riêng, hiển thị ảnh đó
         if (colorImage) {
@@ -354,11 +378,16 @@ export default function ProductDetailPage() {
 
                 if (matchingVersion) {
                     const versionName = typeof matchingVersion === 'string' ? matchingVersion : matchingVersion.name;
+                    const versionImg = typeof matchingVersion === 'object' && matchingVersion.image ? matchingVersion.image : '';
                     setSelectedVersion(versionName);
+                    if (versionImg) {
+                        setSelectedVersionImage(versionImg);
+                    }
                 }
             }
         } else if (product) {
             // Nếu không có ảnh riêng, quay về ảnh chính
+            setSelectedColorImage('');
             setSelectedImage(product.image);
             setCurrentImageIndex(0);
         }
@@ -378,6 +407,7 @@ export default function ProductDetailPage() {
             showNotification('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng', 'info');
             return;
         }
+        console.log('🛒 addToCart called with:', { selectedVersion, selectedColor, selectedVersionImage, selectedColorImage });
         // Thêm đúng số lượng đã chọn
         const existingItem = cart.find(item => item._id === product._id);
         let updatedCart: ICartItem[];
@@ -410,7 +440,11 @@ export default function ProductDetailPage() {
                 manufacturer: product.manufacturer,
                 version: product.version,
                 versions: product.versions,
-                quantity: quantity
+                quantity: quantity,
+                selectedVersion: selectedVersion,
+                selectedColor: selectedColor,
+                selectedVersionImage: selectedVersionImage,
+                selectedColorImage: selectedColorImage
             };
             updatedCart = [...cart, cartItem];
         }
@@ -431,10 +465,18 @@ export default function ProductDetailPage() {
                             _id: product._id,
                             name: product.name,
                             image: product.image,
+                            subImages: product.subImages,
                             stock: product.stock,
                             price: product.sellingPrice,
                             originalPrice: product.originalPrice,
-                            quantity: quantity
+                            quantity: quantity,
+                            selectedVersion: selectedVersion,
+                            selectedColor: selectedColor,
+                            selectedVersionImage: selectedVersionImage,
+                            selectedColorImage: selectedColorImage,
+                            selectedColorCode: selectedColorCode,
+                            versions: product.versions,
+                            colors: product.colors
                         }
                     })
                 })
@@ -972,7 +1014,8 @@ export default function ProductDetailPage() {
                                         <div className="flex flex-wrap gap-2">
                                             {product.colors.map((colorItem, idx) => {
                                                 const colorValue = typeof colorItem === 'string' ? colorItem : colorItem.color;
-                                                const colorName = colorValue.startsWith('#') ? getColorName(colorValue) : colorValue;
+                                                const colorCode = typeof colorItem === 'object' && colorItem.colorCode ? colorItem.colorCode : '';
+                                                const colorName = colorCode || (colorValue.startsWith('#') ? getColorName(colorValue) : colorValue);
                                                 const isSelected = selectedColor === colorValue;
 
                                                 return (
@@ -1078,7 +1121,11 @@ export default function ProductDetailPage() {
                                         } else {
                                             const cartItem = {
                                                 ...product,
-                                                quantity: quantity
+                                                quantity: quantity,
+                                                selectedVersion: selectedVersion,
+                                                selectedColor: selectedColor,
+                                                selectedVersionImage: selectedVersionImage,
+                                                selectedColorImage: selectedColorImage
                                             };
                                             updatedCart = [...cart, cartItem];
                                         }
@@ -1098,10 +1145,17 @@ export default function ProductDetailPage() {
                                                         _id: product._id,
                                                         name: product.name,
                                                         image: product.image,
+                                                        subImages: product.subImages,
                                                         stock: product.stock,
                                                         price: product.sellingPrice,
                                                         originalPrice: product.originalPrice,
-                                                        quantity: quantity
+                                                        quantity: quantity,
+                                                        selectedVersion: selectedVersion,
+                                                        selectedColor: selectedColor,
+                                                        selectedVersionImage: selectedVersionImage,
+                                                        selectedColorImage: selectedColorImage,
+                                                        versions: product.versions,
+                                                        colors: product.colors
                                                     }
                                                 })
                                             });
@@ -1177,6 +1231,7 @@ export default function ProductDetailPage() {
                                 : 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-lg'
                                 }`}
                             onClick={async () => {
+                                console.log('🛍️ MUA NGAY clicked with:', { selectedVersion, selectedColor, selectedVersionImage, selectedColorImage });
                                 // Check if user is logged in
                                 if (!user) {
                                     setShowLoginModal(true);
@@ -1195,7 +1250,12 @@ export default function ProductDetailPage() {
                                 } else {
                                     const cartItem = {
                                         ...product,
-                                        quantity: quantity
+                                        quantity: quantity,
+                                        selectedVersion: selectedVersion,
+                                        selectedColor: selectedColor,
+                                        selectedVersionImage: selectedVersionImage,
+                                        selectedColorImage: selectedColorImage,
+                                        selectedColorCode: selectedColorCode
                                     };
                                     updatedCart = [...cart, cartItem];
                                 }
@@ -1215,10 +1275,18 @@ export default function ProductDetailPage() {
                                                 _id: product._id,
                                                 name: product.name,
                                                 image: product.image,
+                                                subImages: product.subImages,
                                                 stock: product.stock,
                                                 price: product.sellingPrice,
                                                 originalPrice: product.originalPrice,
-                                                quantity: quantity
+                                                quantity: quantity,
+                                                selectedVersion: selectedVersion,
+                                                selectedColor: selectedColor,
+                                                selectedVersionImage: selectedVersionImage,
+                                                selectedColorImage: selectedColorImage,
+                                                selectedColorCode: selectedColorCode,
+                                                versions: product.versions,
+                                                colors: product.colors
                                             }
                                         })
                                     });

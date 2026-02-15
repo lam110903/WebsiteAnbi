@@ -21,6 +21,11 @@ interface OrderProduct {
     quantity: number;
     price: number;
     originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
 }
 
 interface Voucher {
@@ -169,6 +174,8 @@ function OrderDetailPage() {
                                 <tr className="bg-gray-100">
                                     <th className="p-2 border">Ảnh</th>
                                     <th className="p-2 border">Tên sản phẩm</th>
+                                    <th className="p-2 border">Phiên bản</th>
+                                    <th className="p-2 border">Màu sắc</th>
                                     <th className="p-2 border">Giá gốc</th>
                                     <th className="p-2 border">Giá bán</th>
                                     <th className="p-2 border">Số lượng</th>
@@ -176,15 +183,17 @@ function OrderDetailPage() {
                             </thead>
                             <tbody>
                                 {order.products.map((item: OrderProduct, idx: number) => (
-                                    <tr key={item._id || idx}>
+                                    <tr key={`${idx}-${item._id}-${item.selectedVersion || ''}-${item.selectedColor || ''}`}>
                                         <td className="p-2 border text-center">
-                                            {item.image ? (
-                                                <Image src={item.image} alt={item.name} width={56} height={56} className="w-14 h-14 object-contain mx-auto rounded" />
+                                            {item.selectedColorImage || item.selectedVersionImage || item.image ? (
+                                                <Image src={item.selectedColorImage || item.selectedVersionImage || item.image || 'https://via.placeholder.com/150'} alt={item.name} width={56} height={56} className="w-14 h-14 object-contain mx-auto rounded" />
                                             ) : (
                                                 <span className="text-gray-400">Không có ảnh</span>
                                             )}
                                         </td>
                                         <td className="p-2 border font-medium text-gray-800">{item.name}</td>
+                                        <td className="p-2 border text-gray-600">{item.selectedVersion || '-'}</td>
+                                        <td className="p-2 border text-gray-600">{item.selectedColorCode || item.selectedColor || '-'}</td>
                                         <td className="p-2 border text-gray-400 line-through">{item.originalPrice ? item.originalPrice.toLocaleString('vi-VN') + 'đ' : ''}</td>
                                         <td className="p-2 border text-red-600 font-bold">{item.price.toLocaleString('vi-VN')}đ</td>
                                         <td className="p-2 border text-center">{item.quantity}</td>

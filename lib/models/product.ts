@@ -8,7 +8,7 @@ export interface IProduct extends Document {
   description: string;
   image: string; // ảnh chính
   subImages: string[]; // 5 ảnh phụ
-  colors: { color: string; image?: string }[]; // danh sách màu sắc với ảnh
+  colors: { color: string; image?: string; colorCode?: string }[]; // danh sách màu sắc với ảnh và mã màu
   version?: string; // phiên bản sản phẩm (legacy)
   versions?: { name: string; image?: string }[]; // danh sách phiên bản với ảnh
   originalPrice: number;
@@ -36,8 +36,9 @@ const ProductSchema: Schema = new Schema({
   subImages: { type: [String], default: [] }, // 5 ảnh phụ
   colors: [{ 
     color: { type: String, required: true },
-    image: { type: String }
-  }], // danh sách màu với ảnh
+    image: { type: String },
+    colorCode: { type: String }
+  }], // danh sách màu với ảnh và mã màu
   version: { type: String }, // phiên bản (legacy)
   versions: [{
     name: { type: String, required: true },

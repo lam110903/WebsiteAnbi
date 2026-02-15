@@ -8,6 +8,15 @@ export interface IOrder extends Document {
     name: string;
     quantity: number;
     price: number;
+    image?: string;
+    originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
+    versions?: Array<{ version: string; image?: string }>;
+    colors?: Array<{ color: string; image?: string; colorCode?: string }>;
   }>;
   submittedProducts?: Array<{
     _id: string;
@@ -16,6 +25,13 @@ export interface IOrder extends Document {
     price?: number;
     image?: string;
     originalPrice?: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedVersionImage?: string;
+    selectedColorImage?: string;
+    selectedColorCode?: string;
+    versions?: Array<{ version: string; image?: string }>;
+    colors?: Array<{ color: string; image?: string; colorCode?: string }>;
   }>;
   total: number;
   status: string;
@@ -34,6 +50,13 @@ const OrderSchema: Schema = new Schema({
       price: Number,
       image: String,
       originalPrice: Number,
+      selectedVersion: String,
+      selectedColor: String,
+      selectedVersionImage: String,
+      selectedColorImage: String,
+      selectedColorCode: String,
+      versions: [{ version: String, image: String }],
+      colors: [{ color: String, image: String, colorCode: String }],
     }
   ],
   submittedProducts: [
@@ -44,6 +67,13 @@ const OrderSchema: Schema = new Schema({
       price: Number,
       image: String,
       originalPrice: Number,
+      selectedVersion: String,
+      selectedColor: String,
+      selectedVersionImage: String,
+      selectedColorImage: String,
+      selectedColorCode: String,
+      versions: [{ version: String, image: String }],
+      colors: [{ color: String, image: String, colorCode: String }],
     }
   ],
   total: Number,

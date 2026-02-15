@@ -50,7 +50,7 @@ const tabsData: ITab[] = [
             "Phân tích dữ liệu và dashboard trực quan hỗ trợ quyết định kinh doanh."
         ],
         ctaText: "Tìm hiểu giải pháp ERP",
-        ctaLink: "/servicess/design-software",
+        ctaLink: "/services/design-software",
         imageSrc: { phone: "/images/mockup/phone-erp.png", tablet: "/images/mockup/tablet-erp.png" },
         imageAlt: "Giao diện hệ thống quản trị doanh nghiệp trên máy tính"
     },
@@ -98,7 +98,7 @@ const tabsData: ITab[] = [
             "Tư vấn chiến lược nội dung và phân tích đối thủ cạnh tranh."
         ],
         ctaText: "Khám phá công cụ Marketing",
-        ctaLink: "/marketing-tools",
+        ctaLink: "/services/dich-vu-seo",
         imageSrc: { phone: "/images/mockup/phone-marketing.png", tablet: "/images/mockup/tablet-marketing.png" },
         imageAlt: "Biểu đồ marketing và công cụ quảng cáo trên thiết bị"
     },

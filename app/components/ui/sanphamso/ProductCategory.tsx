@@ -1,0 +1,158 @@
+'use client';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+
+interface Product {
+    _id?: string;
+    name: string;
+    sellingPrice: number;
+    originalPrice: number;
+    category: string;
+    images: string[];
+    inventory: number;
+}
+
+interface Category {
+    _id: string;
+    name: string;
+}
+
+function ProductCategory() {
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchCategoriesAndProducts();
+    }, []);
+
+    const fetchCategoriesAndProducts = async () => {
+        try {
+            const [categoriesRes, productsRes] = await Promise.all([
+                fetch('/api/admin/categories-mmo'),
+                fetch('/api/admin/products-mmo')
+            ]);
+
+            if (!categoriesRes.ok || !productsRes.ok) throw new Error('Failed to fetch data');
+
+            const categoriesData = await categoriesRes.json();
+            const productsData = await productsRes.json();
+
+            setCategories(Array.isArray(categoriesData.data) ? categoriesData.data : []);
+            setProducts(Array.isArray(productsData.data) ? productsData.data : []);
+        } catch (error) {
+            console.error('Error fetching data:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const getProductsByCategory = (categoryName: string) => {
+        return products.filter(p => p.category === categoryName);
+    };
+
+    if (loading) {
+        return (
+            <div className="flex justify-center items-center py-20">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-600"></div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="w-full py-10 bg-gray-50/50">
+            <div className="max-w-7xl mx-auto px-4">
+                {categories.length === 0 ? (
+                    <div className="text-center py-20 bg-white rounded-xl shadow-sm">
+                        <p className="text-gray-500">Chưa có dữ liệu danh mục</p>
+                    </div>
+                ) : (
+                    <div className="space-y-16">
+                        {categories.map((category) => {
+                            const categoryProducts = getProductsByCategory(category.name);
+                            if (categoryProducts.length === 0) return null; // Ẩn danh mục không có sản phẩm
+
+                            return (
+                                <div key={category._id} className="group">
+                                    {/* --- CẤU TRÚC HEADER GIỐNG ẢNH MẪU --- */}
+                                    <div className="relative mb-8">
+                                        <div className="flex items-end">
+                                            {/* Khung tên danh mục */}
+                                            <div
+                                                className="relative bg-red-600 text-white px-8 py-2.5 font-bold uppercase tracking-wider text-lg md:text-xl shadow-lg z-10"
+                                                style={{ clipPath: 'polygon(0 0, 92% 0, 100% 100%, 0% 100%)' }}
+                                            >
+                                                {category.name}
+                                                {/* Hiệu ứng bóng chéo nhẹ ở cạnh */}
+                                                <div className="absolute top-0 right-0 w-4 h-full bg-red-700 opacity-30 transform translate-x-2"></div>
+                                            </div>
+
+                                            {/* Đường line kẻ dài phía sau */}
+                                            <div className="flex-1 h-[3px] bg-red-600 mb-[1px] relative">
+                                                <div className="absolute left-0 top-0 h-full w-20 bg-gradient-to-r from-red-600 to-transparent"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Products Grid */}
+                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                                        {categoryProducts.map((product) => {
+                                            const mainImage = product.images?.[0] || '/images/placeholder.jpg';
+                                            const discount = product.originalPrice > product.sellingPrice
+                                                ? Math.round(((product.originalPrice - product.sellingPrice) / product.originalPrice) * 100)
+                                                : 0;
+
+                                            return (
+                                                <Link key={product._id} href={`/product/san-pham-so/${product._id}`}>
+                                                <div className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer">
+                                                    <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
+                                                        <img
+                                                            src={mainImage}
+                                                            alt={product.name}
+                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                        />
+                                                        {discount > 0 && (
+                                                            <div className="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded">
+                                                                -{discount}%
+                                                            </div>
+                                                        )}
+                                                        {product.inventory === 0 && (
+                                                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                                                <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="p-4 flex flex-col flex-grow">
+                                                        <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
+                                                            {product.name}
+                                                        </h3>
+                                                        <div className="mt-auto">
+                                                            <div className="flex flex-col">
+                                                                <span className="text-red-600 font-black text-base">
+                                                                    {product.sellingPrice.toLocaleString('vi-VN')}đ
+                                                                </span>
+                                                                {discount > 0 && (
+                                                                    <span className="text-[10px] text-gray-400 line-through">
+                                                                        {product.originalPrice.toLocaleString('vi-VN')}đ
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export default ProductCategory;

@@ -413,7 +413,7 @@ function Outstanding() {
                                 </div>
 
                                 {/* Add to Cart Button */}
-                                <button
+                                {/* <button
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleAddToCart(p);
@@ -432,7 +432,7 @@ function Outstanding() {
                                             <span>{p.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}</span>
                                         </>
                                     )}
-                                </button>
+                                </button> */}
                             </div>
                         </div>
                     ))}

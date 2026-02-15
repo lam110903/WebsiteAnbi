@@ -89,20 +89,20 @@ function TopUpPage() {
             fee: 'Phí 0%'
         },
         {
-            id: 'MoMo',
-            name: 'Nạp tự động qua MoMo',
-            description: 'Thanh toán nhanh qua ví MoMo, phí giao dịch 2%',
-            icon: <img src="/images/momo.png" alt="MoMo" className="w-6 h-6" />,
-            iconBg: 'bg-pink-100',
-            fee: 'Phí 2%'
-        },
-        {
             id: 'viettel-card',
             name: 'Nạp tiền qua thẻ cào Viettel',
             description: 'Nạp tiền qua thẻ cào Viettel, phí giao dịch 30%',
             icon: <img src="/images/viettel.png" alt="Viettel Card" className="w-10 h-10" />,
             iconBg: 'bg-green-100',
             fee: 'Phí 30%'
+        },
+        {
+            id: 'MoMo',
+            name: 'Nạp tự động qua MoMo',
+            description: 'Thanh toán nhanh qua ví MoMo, phí giao dịch 2%',
+            icon: <img src="/images/momo.png" alt="MoMo" className="w-6 h-6" />,
+            iconBg: 'bg-pink-100',
+            fee: 'Phí 2%'
         },
         {
             id: 'vnpay',
@@ -140,9 +140,9 @@ function TopUpPage() {
             const res = await fetch('/api/topup/payos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    amount: parseInt(amount, 10), 
-                    userId: user.uid, 
+                body: JSON.stringify({
+                    amount: parseInt(amount, 10),
+                    userId: user.uid,
                     orderCode,
                     email: user.email || '' // Gửi email
                 }),

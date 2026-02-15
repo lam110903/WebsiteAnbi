@@ -105,7 +105,7 @@ function About() {
                                 </motion.div>
 
                                 <motion.div variants={fadeInUp} className="pt-4">
-                                    <button onClick={() => window.location.href = '/servicess/design-software'} className="group flex items-center space-x-4 px-8 py-4 bg-gray-900 text-white rounded-full hover:bg-red-500 transition-all duration-300 shadow-xl hover:shadow-red-200">
+                                    <button onClick={() => window.location.href = '/services/design-software'} className="group flex items-center space-x-4 px-8 py-4 bg-gray-900 text-white rounded-full hover:bg-red-500 transition-all duration-300 shadow-xl hover:shadow-red-200">
                                         <span className="font-bold tracking-wider uppercase text-sm">Khám phá giải pháp</span>
                                         <div className="bg-white text-black p-1 rounded-full group-hover:rotate-90 transition-transform">
                                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -125,17 +125,17 @@ function About() {
                                 variants={staggerContainer}
                             >
                                 <motion.div variants={fadeInUp} className="col-span-8 row-span-2 relative rounded-3xl overflow-hidden shadow-2xl group border border-gray-100">
-                                    <Image src="/images/team-large.jpg" layout="fill" objectFit="cover" className="group-hover:scale-105 transition duration-1000" alt="Anbi Team" />
+                                    <Image src="/images/nv.png" layout="fill" objectFit="cover" className="group-hover:scale-105 transition duration-1000" alt="Anbi Team" />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                                 </motion.div>
 
-                                <motion.div variants={fadeInUp} className="col-span-4 row-span-1 relative rounded-3xl overflow-hidden shadow-lg bg-red-500 flex flex-col items-center justify-center text-white p-4">
+                                <motion.div variants={fadeInUp} className="col-span-4 row-span-1 relative rounded-3xl overflow-hidden shadow-lg bg-orange-500 flex flex-col items-center justify-center text-white p-4">
                                     <span className="text-4xl font-black">8+</span>
                                     <span className="text-[10px] font-bold uppercase tracking-widest text-center mt-1">Năm Phát Triển</span>
                                 </motion.div>
 
                                 <motion.div variants={fadeInUp} className="col-span-4 row-span-1 relative rounded-3xl overflow-hidden shadow-lg border-4 border-white">
-                                    <Image src="/images/office.jpg" layout="fill" objectFit="cover" alt="Anbi Solution" />
+                                    <Image src="/images/solution.png" layout="fill" objectFit="cover" alt="Anbi Solution" />
                                 </motion.div>
                             </motion.div>
                         </div>
@@ -202,7 +202,7 @@ function About() {
                                     className="text-3xl md:text-4xl font-bold text-white mb-6 leading-tight"
                                 >
                                     SỨ MỆNH NÂNG TẦM <br />
-                                    <span className="text-orange-500 uppercase">Doanh nghiệp Việt</span>
+                                    <span className="text-orange-500 uppercase">Doanh nghiệp</span>
                                 </motion.h3>
                                 <motion.p
                                     className="text-gray-400 text-lg leading-relaxed font-light"
@@ -214,13 +214,13 @@ function About() {
                                     Công nghệ - Sáng tạo - Tử tế
                                 </div>
                             </div>
-                            <div className="md:w-1/2 relative min-h-[400px]">
+                            <div className="md:w-1/2 relative min-h-[100px] rounded-3xl overflow-hidden">
                                 <Image
-                                    src="/images/mission-bottom.jpg"
+                                    src="/images/cty anbi.png"
                                     alt="Anbi Technology Mission"
                                     layout="fill"
                                     objectFit="cover"
-                                    className="grayscale hover:grayscale-0 transition duration-700"
+                                    className="transition duration-700"
                                 />
                             </div>
                         </motion.div>

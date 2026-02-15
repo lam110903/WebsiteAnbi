@@ -37,6 +37,17 @@ function CheckoutPage() {
     }, [orderId]);
     React.useEffect(() => {
         console.log('[Checkout] order object:', order);
+        if (order?.submittedProducts) {
+            console.log('[Checkout] ✅ submittedProducts with variants:', order.submittedProducts.map((p: { _id?: string; name?: string; selectedVersion?: string; selectedColor?: string; selectedColorCode?: string; selectedVersionImage?: string; selectedColorImage?: string }) => ({
+                _id: p._id,
+                name: p.name,
+                selectedVersion: p.selectedVersion,
+                selectedColor: p.selectedColor,
+                selectedColorCode: p.selectedColorCode,
+                selectedVersionImage: p.selectedVersionImage,
+                selectedColorImage: p.selectedColorImage
+            })));
+        }
     }, [order]);
 
     // Memoize products to avoid dependency warning
@@ -47,6 +58,11 @@ function CheckoutPage() {
         quantity: number;
         price: number;
         originalPrice?: number;
+        selectedVersion?: string;
+        selectedColor?: string;
+        selectedVersionImage?: string;
+        selectedColorImage?: string;
+        selectedColorCode?: string;
     };
     const products: Product[] = React.useMemo(() => {
         if (!order) return [];
@@ -219,6 +235,8 @@ function CheckoutPage() {
                                 <tr>
                                     <th className="p-3 text-left font-semibold text-gray-700">Ảnh</th>
                                     <th className="p-3 text-left font-semibold text-gray-700">Tên sản phẩm</th>
+                                    <th className="p-3 text-center font-semibold text-gray-700">Phiên bản</th>
+                                    <th className="p-3 text-center font-semibold text-gray-700">Màu sắc</th>
                                     <th className="p-3 text-center font-semibold text-gray-700">Giá gốc</th>
                                     <th className="p-3 text-center font-semibold text-gray-700">Giá bán</th>
                                     <th className="p-3 text-center font-semibold text-gray-700">Số lượng</th>
@@ -226,18 +244,30 @@ function CheckoutPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {products.map((p) => (
-                                    <tr key={p._id} className="border-b hover:bg-gray-50 transition">
-                                        <td className="p-2 text-center">
-                                            <Image src={p.image || '/images/default.png'} alt={p.name} width={64} height={64} className="w-16 h-16 object-contain rounded border bg-white mx-auto" />
-                                        </td>
-                                        <td className="p-2 font-medium text-gray-800 max-w-[200px] truncate">{p.name}</td>
-                                        <td className="p-2 text-center text-gray-400 line-through">{p.originalPrice ? formatCurrency(p.originalPrice) : ''}</td>
-                                        <td className="p-2 text-center text-red-600 font-bold">{formatCurrency(p.price)}</td>
-                                        <td className="p-2 text-center">{p.quantity}</td>
-                                        <td className="p-2 text-right font-semibold">{formatCurrency(p.price * p.quantity)}</td>
-                                    </tr>
-                                ))}
+                                {products.map((p, idx) => {
+                                    console.log(`[Checkout] Product ${idx}:`, {
+                                        name: p.name,
+                                        selectedVersion: p.selectedVersion,
+                                        selectedColor: p.selectedColor,
+                                        selectedColorCode: p.selectedColorCode,
+                                        selectedVersionImage: p.selectedVersionImage,
+                                        selectedColorImage: p.selectedColorImage
+                                    });
+                                    return (
+                                        <tr key={`${idx}-${p._id}-${p.selectedVersion || ''}-${p.selectedColor || ''}`} className="border-b hover:bg-gray-50 transition">
+                                            <td className="p-2 text-center">
+                                                <Image src={p.selectedColorImage || p.selectedVersionImage || p.image || '/images/default.png'} alt={p.name} width={64} height={64} className="w-16 h-16 object-contain rounded border bg-white mx-auto" />
+                                            </td>
+                                            <td className="p-2 font-medium text-gray-800 max-w-[200px] truncate">{p.name}</td>
+                                            <td className="p-2 text-center text-gray-600">{p.selectedVersion || '-'}</td>
+                                            <td className="p-2 text-center text-gray-600">{p.selectedColorCode || p.selectedColor || '-'}</td>
+                                            <td className="p-2 text-center text-gray-400 line-through">{p.originalPrice ? formatCurrency(p.originalPrice) : ''}</td>
+                                            <td className="p-2 text-center text-red-600 font-bold">{formatCurrency(p.price)}</td>
+                                            <td className="p-2 text-center">{p.quantity}</td>
+                                            <td className="p-2 text-right font-semibold">{formatCurrency(p.price * p.quantity)}</td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

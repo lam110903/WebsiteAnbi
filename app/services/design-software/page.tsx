@@ -170,7 +170,7 @@ function DesignSoftware(): ReactElement {
                                 transition={{ duration: 0.3 }}
                                 className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-orange-100 transition-all duration-300 flex flex-col h-full border border-gray-100"
                             >
-                                <Link href={`/servicess/design-software/${s.id}`} className="block w-full h-48 bg-gray-100 overflow-hidden relative group">
+                                <Link href={`/services/design-software/${s.id}`} className="block w-full h-48 bg-gray-100 overflow-hidden relative group">
                                     {s.imageData ? (
                                         <Image src={s.imageData} alt={s.name || 'image'} fill className="object-cover transition-transform duration-500 group-hover:scale-110" unoptimized sizes="(max-width: 1024px) 100vw, 33vw" />
                                     ) : (
@@ -183,7 +183,7 @@ function DesignSoftware(): ReactElement {
                                     <div className="text-[10px] font-bold text-orange-500 uppercase tracking-widest mb-2">
                                         {fields.find(f => f._id === s.fieldId)?.name || 'Software'}
                                     </div>
-                                    <Link href={`/servicess/design-software/${s.id}`} className="flex-1">
+                                    <Link href={`/services/design-software/${s.id}`} className="flex-1">
                                         <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-orange-600 transition-colors">{s.name}</h3>
                                         <div className="text-sm text-orange-600 font-extrabold mb-3">
                                             {s.price ? `Giá: từ ${s.price.toLocaleString('vi-VN')} ₫` : 'Liên hệ để nhận báo giá'}
@@ -195,7 +195,7 @@ function DesignSoftware(): ReactElement {
                                     </Link>
 
                                     <div className="pt-4 border-t border-gray-50 mt-auto">
-                                        <Link href={`/servicess/design-software/${s.id}`} className="text-slate-900 font-bold text-sm inline-flex items-center gap-2 group/btn">
+                                        <Link href={`/services/design-software/${s.id}`} className="text-slate-900 font-bold text-sm inline-flex items-center gap-2 group/btn">
                                             XEM CHI TIẾT
                                             <motion.span animate={{ x: [0, 5, 0] }} transition={{ repeat: Infinity, duration: 1.5 }}>
                                                 <ArrowRight size={16} className="text-orange-500" />

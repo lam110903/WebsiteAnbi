@@ -80,7 +80,14 @@ export async function POST(req: NextRequest) {
         quantity: typeof p.quantity === 'number' ? p.quantity : 1,
         price: typeof p.price === 'number' ? p.price : 0,
         originalPrice: typeof p.originalPrice === 'number' ? p.originalPrice : undefined,
-        category: found?.category
+        category: found?.category,
+        selectedVersion: p.selectedVersion,
+        selectedColor: p.selectedColor,
+        selectedVersionImage: p.selectedVersionImage,
+        selectedColorImage: p.selectedColorImage,
+        selectedColorCode: p.selectedColorCode,
+        versions: p.versions,
+        colors: p.colors,
       };
     });
   } else if (serverCart && Array.isArray(serverCart.items)) {
@@ -90,12 +97,29 @@ export async function POST(req: NextRequest) {
       const found = categories.find((c) => c._id === p._id);
       return {
         ...p,
-        category: found?.category
+        category: found?.category,
+        selectedVersion: p.selectedVersion,
+        selectedColor: p.selectedColor,
+        selectedVersionImage: p.selectedVersionImage,
+        selectedColorImage: p.selectedColorImage,
+        selectedColorCode: p.selectedColorCode,
+        versions: p.versions,
+        colors: p.colors,
       };
     });
   }
 
   const computedTotal = finalProducts.reduce((acc: number, p) => acc + (Number(p.price || 0) * Number(p.quantity || 0)), 0);
+  
+  // Log variant fields để debug
+  console.log('[API][Orders][POST] finalProducts with variants:', finalProducts.map((p: ProductWithCategory) => ({
+    _id: p._id,
+    name: p.name,
+    selectedVersion: p.selectedVersion,
+    selectedColor: p.selectedColor,
+    selectedColorCode: p.selectedColorCode,
+  })));
+  
   // Nếu client gửi finalTotal (tổng tiền đã giảm), ưu tiên dùng, nếu không thì tự tính
   const paidTotal = typeof finalTotal === 'number' ? finalTotal : (typeof total === 'number' && total === computedTotal) ? total : computedTotal;
 
@@ -110,6 +134,7 @@ export async function POST(req: NextRequest) {
   const order = new Order({
     userId: user.uid,
     products: finalProducts,
+    submittedProducts: finalProducts, // Lưu vào submittedProducts để giữ lại tất cả variant fields
     total: computedTotal,
     finalTotal: paidTotal,
     info,
@@ -120,6 +145,11 @@ export async function POST(req: NextRequest) {
     orderCode
   });
   await order.save();
-  console.log('[API][Orders][POST] Saved order _id:', order._id, 'products count:', (order.products || []).length);
+  console.log('[API][Orders][POST] Saved order _id:', order._id, 'submittedProducts count:', (order.submittedProducts || []).length, 'with variants:', order.submittedProducts?.map((p: { name?: string; selectedVersion?: string; selectedColor?: string; selectedColorCode?: string }) => ({
+    name: p.name,
+    selectedVersion: p.selectedVersion,
+    selectedColor: p.selectedColor,
+    selectedColorCode: p.selectedColorCode
+  })));
   return NextResponse.json({ success: true, order });
 }

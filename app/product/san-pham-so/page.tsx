@@ -3,6 +3,13 @@ import React, { useState, useEffect } from 'react';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import { FiSearch } from 'react-icons/fi';
+import BannerSps from '@/app/components/ui/sanphamso/Banner';
+import ImageMMO from '@/app/components/ui/sanphamso/ImageMMO';
+import Notification from '@/app/components/ui/sanphamso/Notification';
+import OutstandingMMO from '@/app/components/ui/sanphamso/OutstandingMMO';
+import SellWell from '@/app/components/ui/sanphamso/SellWell';
+import Discount from '@/app/components/ui/sanphamso/Discount';
+import ProductCategory from '@/app/components/ui/sanphamso/ProductCategory';
 
 function SanPhamSo() {
     const [searchValue, setSearchValue] = useState('');
@@ -24,72 +31,39 @@ function SanPhamSo() {
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
-            {/* Floating Search and Navigation Bar Section */}
-            <div className="fixed top-0 left-0 right-0 z-40">
-                <div className="bg-transparent">
-                    <div className="max-w-full mx-auto px-4 py-3">
-                        {/* Search Bar */}
-                        <form onSubmit={handleSearch} className="relative w-full flex justify-center mb-3">
-                            <div className="group flex items-center bg-gray-50 rounded-full border border-gray-200 hover:border-blue-400 hover:bg-white transition-all duration-300 overflow-hidden shadow-inner w-full sm:max-w-md">
-                                <input
-                                    type="text"
-                                    placeholder="Tìm sản phẩm số..."
-                                    value={searchValue}
-                                    onChange={(e) => setSearchValue(e.target.value)}
-                                    className="flex-1 px-5 py-2.5 bg-transparent outline-none text-sm text-gray-700 placeholder-gray-400"
-                                />
-                                <button
-                                    type="submit"
-                                    className="pr-4 pl-2 text-gray-400 group-hover:text-blue-500 transition-colors"
-                                >
-                                    <FiSearch size={20} />
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+            <Header />
+            {/* Fixed Search Bar Section */}
+            <div className="fixed top-23 left-0 right-0 z-40 bg-white border-b border-gray-100 shadow-sm">
+                <div className="max-w-full mx-auto px-4 py-3">
+                    {/* Search Bar */}
+                    <form onSubmit={handleSearch} className="relative w-full flex justify-center">
+                        <div className="group flex items-center bg-gray-50 rounded-full border border-gray-200 hover:border-blue-400 hover:bg-white transition-all duration-300 overflow-hidden shadow-inner w-full sm:max-w-md">
+                            <input
+                                type="text"
+                                placeholder="Tìm sản phẩm số..."
+                                value={searchValue}
+                                onChange={(e) => setSearchValue(e.target.value)}
+                                className="flex-1 px-5 py-2.5 bg-transparent outline-none text-sm text-gray-700 placeholder-gray-400"
+                            />
+                            <button
+                                type="submit"
+                                className="pr-4 pl-2 text-gray-400 group-hover:text-blue-500 transition-colors"
+                            >
+                                <FiSearch size={20} />
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
-
-            {/* Navigation Bar */}
-            <div className='fixed top-[80px] left-0 right-0 w-full z-30'>
-                <div className='bg-red-500 h-auto flex flex-col sm:flex-row items-center justify-between px-4 sm:px-6 py-3 text-white gap-4 sm:gap-0'>
-                    <div className='flex flex-wrap gap-3 sm:gap-8 justify-center sm:justify-start'>
-                        <button className='flex items-center gap-2 hover:opacity-80 text-sm sm:text-base'>
-                            <span>📋</span>
-                            <span>Danh mục</span>
-                        </button>
-                        <button className='flex items-center gap-2 hover:opacity-80 text-sm sm:text-base'>
-                            <span>📍</span>
-                            <span>Hướng dẫn</span>
-                        </button>
-                        <button className='flex items-center gap-2 hover:opacity-80 text-sm sm:text-base'>
-                            <span>🏪</span>
-                            <span>Cửa hàng</span>
-                        </button>
-                        <button className='flex items-center gap-2 hover:opacity-80 text-sm sm:text-base'>
-                            <span>📞</span>
-                            <span>Yêu cầu</span>
-                        </button>
-                        <button className='flex items-center gap-2 hover:opacity-80 text-sm sm:text-base'>
-                            <span>💬</span>
-                            <span>Liên hệ</span>
-                        </button>
-                    </div>
-                    <div className='bg-yellow-300 text-red-600 px-3 sm:px-4 py-2 rounded font-bold text-sm sm:text-base whitespace-nowrap'>
-                        DEAL GIÁ SỐC
-                    </div>
-                </div>
-            </div>
-
+            <BannerSps />
+            <ImageMMO />
+            <Notification />
+            <OutstandingMMO />
+            <SellWell />
+            <Discount />
+            <ProductCategory />
             {/* Main Content */}
-            {/* Tạo khoảng trống để không bị Search Bar và Navigation Bar (fixed) che mất */}
-            <main className="flex-grow max-w-6xl mx-auto px-4 pt-44 sm:pt-52 pb-20">
-                <div className="mb-8">
-                    <a href="/d" className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors">
-                        <span>←</span>
-                        <span>Trở về trang chủ</span>
-                    </a>
-                </div>
+            <main className="flex-grow max-w-6xl mx-auto px-4 pt-24 pb-20">
                 <div className="max-w-3xl">
                     <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
                         Sản phẩm số

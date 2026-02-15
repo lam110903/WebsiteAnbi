@@ -120,7 +120,7 @@ export default async function SoftwareDetailPage({ params }: { params: { id: str
                     <h2 className="text-lg font-semibold mb-4">Dự án liên quan</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         {related.length ? related.map(r => (
-                            <Link key={r._id} href={`/servicess/design-software/${r.slug || r._id}`} className="group bg-white rounded-2xl overflow-hidden border border-slate-100 hover:shadow-xl transition-shadow flex flex-col h-full">
+                            <Link key={r._id} href={`/services/design-software/${r.slug || r._id}`} className="group bg-white rounded-2xl overflow-hidden border border-slate-100 hover:shadow-xl transition-shadow flex flex-col h-full">
                                 <div className="relative w-full h-44 bg-gray-100 flex-shrink-0">
                                     {r.imageData ? (
                                         // eslint-disable-next-line @next/next/no-img-element

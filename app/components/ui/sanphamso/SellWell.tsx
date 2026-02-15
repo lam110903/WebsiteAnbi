@@ -1,0 +1,131 @@
+'use client';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+
+interface Product {
+    _id?: string;
+    name: string;
+    sellingPrice: number;
+    originalPrice: number;
+    images: string[];
+    isBestSelling: boolean;
+    sold: number;
+    inventory: number;
+}
+
+function SellWell() {
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchBestSellingProducts();
+    }, []);
+
+    const fetchBestSellingProducts = async () => {
+        try {
+            const response = await fetch('/api/admin/products-mmo');
+            if (!response.ok) throw new Error('Failed to fetch products');
+            const data = await response.json();
+            const bestSelling = Array.isArray(data.data)
+                ? data.data.filter((p: Product) => p.isBestSelling === true)
+                : [];
+            setProducts(bestSelling);
+        } catch (error) {
+            console.error('Error fetching best selling products:', error);
+            setProducts([]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const calculateDiscount = (originalPrice: number, sellingPrice: number): number => {
+        if (originalPrice === 0) return 0;
+        return Math.round(((originalPrice - sellingPrice) / originalPrice) * 100);
+    };
+
+    return (
+        <div className="w-full py-12 bg-gradient-to-b from-green-50 to-white">
+            <div className="max-w-7xl mx-auto px-4">
+                <div className="text-center mb-10">
+                    <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Sản phẩm số bán chạy</h2>
+                    <p className="text-gray-600 max-w-2xl mx-auto">
+                        Khám phá những sản phẩm số được yêu thích nhất.
+                    </p>
+                </div>
+
+                {loading ? (
+                    <div className="flex justify-center items-center py-12">
+                        <div className="text-gray-500">Đang tải sản phẩm...</div>
+                    </div>
+                ) : products.length === 0 ? (
+                    <div className="text-center py-12">
+                        <p className="text-gray-500">Không có sản phẩm bán chạy</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {products.map((product) => {
+                            const discountPercent = calculateDiscount(product.originalPrice, product.sellingPrice);
+                            const mainImage = product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg';
+
+                            return (
+                                <Link key={product._id} href={`/product/san-pham-so/${product._id}`}>
+                                <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
+                                    {/* Image Container */}
+                                    <div className="relative w-full h-48 bg-gray-200 overflow-hidden group">
+                                        <img
+                                            src={mainImage}
+                                            alt={product.name}
+                                            className={`w-full h-full object-cover transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
+                                                }`}
+                                        />
+                                        {product.inventory === 0 && (
+                                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                                <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                            </div>
+                                        )}
+                                        {discountPercent > 0 && (
+                                            <div className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
+                                                -{discountPercent}%
+                                            </div>
+                                        )}
+                                        <div className="absolute top-2 left-2 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                                            Bán chạy
+                                        </div>
+                                        {/* Sold Counter */}
+                                        <div className="absolute bottom-2 left-2 bg-green-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+                                            Đã bán: {product.sold}
+                                        </div>
+                                    </div>
+
+                                    {/* Product Info */}
+                                    <div className="p-4">
+                                        <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-[3rem]">
+                                            {product.name}
+                                        </h3>
+
+                                        {/* Prices */}
+                                        <div className="mb-3">
+                                            <div className="flex items-baseline gap-2 mb-1">
+                                                <span className="text-lg font-bold text-green-600">
+                                                    {product.sellingPrice.toLocaleString('vi-VN')} đ
+                                                </span>
+                                                {product.originalPrice > product.sellingPrice && (
+                                                    <span className="text-sm text-gray-400 line-through">
+                                                        {product.originalPrice.toLocaleString('vi-VN')} đ
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export default SellWell;

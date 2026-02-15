@@ -11,6 +11,11 @@ interface OrderForPDF {
         quantity: number;
         price: number;
         image?: string;
+        selectedVersion?: string;
+        selectedColor?: string;
+        selectedColorCode?: string;
+        selectedVersionImage?: string;
+        selectedColorImage?: string;
     }>;
     total: number;
     status: string;
@@ -144,6 +149,8 @@ export const generateOrderPDF = (order: OrderForPDF): void => {
                 <thead>
                     <tr style="background-color: #f0f0f0;">
                         <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Tên sản phẩm</th>
+                        <th style="padding: 10px; border: 1px solid #ddd; text-align: center;">Phiên bản</th>
+                        <th style="padding: 10px; border: 1px solid #ddd; text-align: center;">Màu sắc</th>
                         <th style="padding: 10px; border: 1px solid #ddd; text-align: center;">Số lượng</th>
                         <th style="padding: 10px; border: 1px solid #ddd; text-align: right;">Đơn giá</th>
                         <th style="padding: 10px; border: 1px solid #ddd; text-align: right;">Thành tiền</th>
@@ -155,6 +162,8 @@ export const generateOrderPDF = (order: OrderForPDF): void => {
                             (p) => `
                         <tr>
                             <td style="padding: 10px; border: 1px solid #ddd;">${p.name}</td>
+                            <td style="padding: 10px; border: 1px solid #ddd; text-align: center;">${p.selectedVersion || '-'}</td>
+                            <td style="padding: 10px; border: 1px solid #ddd; text-align: center;">${p.selectedColorCode || p.selectedColor || '-'}</td>
                             <td style="padding: 10px; border: 1px solid #ddd; text-align: center;">${p.quantity}</td>
                             <td style="padding: 10px; border: 1px solid #ddd; text-align: right;">${formatCurrency(p.price)}</td>
                             <td style="padding: 10px; border: 1px solid #ddd; text-align: right;">${formatCurrency(p.price * p.quantity)}</td>
