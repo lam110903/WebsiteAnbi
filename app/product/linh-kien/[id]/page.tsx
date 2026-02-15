@@ -372,6 +372,12 @@ export default function ProductDetailPage() {
     };
 
     const addToCart = (product: IProduct) => {
+        // Check if user is logged in
+        if (!user) {
+            setShowLoginModal(true);
+            showNotification('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng', 'info');
+            return;
+        }
         // Thêm đúng số lượng đã chọn
         const existingItem = cart.find(item => item._id === product._id);
         let updatedCart: ICartItem[];
@@ -1054,6 +1060,12 @@ export default function ProductDetailPage() {
                                         : 'bg-red-600 text-white hover:bg-red-700'
                                         }`}
                                     onClick={async () => {
+                                        // Check if user is logged in
+                                        if (!user) {
+                                            setShowLoginModal(true);
+                                            showNotification('Vui lòng đăng nhập để mua sản phẩm', 'info');
+                                            return;
+                                        }
                                         // Thêm vào giỏ hàng (giống addToCart)
                                         const existingItem = cart.find(item => item._id === product._id);
                                         let updatedCart;
@@ -1164,6 +1176,60 @@ export default function ProductDetailPage() {
                                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                                 : 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-lg'
                                 }`}
+                            onClick={async () => {
+                                // Check if user is logged in
+                                if (!user) {
+                                    setShowLoginModal(true);
+                                    showNotification('Vui lòng đăng nhập để mua sản phẩm', 'info');
+                                    return;
+                                }
+                                // Thêm vào giỏ hàng
+                                const existingItem = cart.find(item => item._id === product._id);
+                                let updatedCart;
+                                if (existingItem) {
+                                    updatedCart = cart.map(item =>
+                                        item._id === product._id
+                                            ? { ...item, quantity: item.quantity + quantity }
+                                            : item
+                                    );
+                                } else {
+                                    const cartItem = {
+                                        ...product,
+                                        quantity: quantity
+                                    };
+                                    updatedCart = [...cart, cartItem];
+                                }
+                                setCart(updatedCart);
+                                localStorage.setItem('cart', JSON.stringify(updatedCart));
+                                // Gọi API để đồng bộ với backend nếu đã đăng nhập
+                                if (user) {
+                                    const token = await user.getIdToken();
+                                    await fetch('/api/cart', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'Authorization': `Bearer ${token}`,
+                                        },
+                                        body: JSON.stringify({
+                                            product: {
+                                                _id: product._id,
+                                                name: product.name,
+                                                image: product.image,
+                                                stock: product.stock,
+                                                price: product.sellingPrice,
+                                                originalPrice: product.originalPrice,
+                                                quantity: quantity
+                                            }
+                                        })
+                                    });
+                                }
+                                // Lưu id sản phẩm vừa mua để tích chọn sẵn khi vào giỏ hàng
+                                localStorage.setItem('selectedCartItems', JSON.stringify([product._id]));
+                                if (typeof window !== 'undefined') {
+                                    window.dispatchEvent(new Event('cart-updated'));
+                                }
+                                router.push('/cart');
+                            }}
                         >
                             <div className="text-sm">MUA NGAY</div>
                         </button>

@@ -117,12 +117,13 @@ export default function SEOServicePage() {
             description: "Dành cho doanh nghiệp Startup",
             features: [
                 "Cam kết 50-60% từ khóa nằm trong top 10",
-                "Cam kết 30% từ khóa nằm trong top 5",
+                "Cam kết 50% từ khóa nằm trong top 5",
                 "Mức độ cạnh tranh thị trường dễ",
                 "Tăng lưu lượng truy cập tự nhiên",
                 "Tối ưu tỷ lệ chuyển đổi",
                 "Báo cáo tiến độ công việc hàng tuần",
                 "Bảo hành dịch vụ 3 tháng",
+                "Hỗ trợ liên tục khi có vấn đề kỹ thuật",
             ],
             notIncluded: [],
             recommended: false,
@@ -137,8 +138,8 @@ export default function SEOServicePage() {
             buttonColor: "bg-orange-600 hover:bg-orange-700 text-white",
             description: "Dành cho doanh nghiệp vừa",
             features: [
-                "Cam kết trên 80% từ khóa nằm trong top 10",
-                "Cam kết trên 30% từ khóa nằm trong top 5",
+                "Cam kết trên 60%-70% từ khóa nằm trong top 10",
+                "Cam kết trên 60% từ khóa nằm trong top 5",
                 "Mức độ cạnh tranh thị trường trung bình",
                 "Tăng lưu lượng tự nhiên",
                 "Tối ưu tỷ lệ chuyển đổi",
@@ -162,7 +163,7 @@ export default function SEOServicePage() {
             description: "Dành cho doanh nghiệp lớn",
             features: [
                 "Cam kết trên 80% từ khóa nằm trong top 10",
-                "Cam kết trên 30 từ khóa nằm trong top 5",
+                "Cam kết trên 80 từ khóa nằm trong top 5",
                 "Mức độ cạnh tranh thị trường cao",
                 "Nội dung hấp dẫn, gia tăng tỷ lệ khách hàng quay lại",
                 "Website chuẩn SEO toàn diện, thân thiện với mọi thiết bị",
@@ -431,49 +432,13 @@ export default function SEOServicePage() {
                         <OurSEO />
                     </section>
 
-                    {/* Lợi Ích */}
-                    <section
-                        ref={benefitsRef}
-                        className="mb-24 transition-all duration-1000"
-                        style={{
-                            opacity: benefitsVisible ? 1 : 0,
-                            transform: benefitsVisible ? 'translateY(0)' : 'translateY(30px)'
-                        }}
-                    >
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">Lợi Ích Dịch Vụ SEO</h2>
-                        <div className="w-16 h-1 bg-orange-600 mb-12 rounded-full"></div>
-                        <div className="grid md:grid-cols-2 gap-6">
-                            {[
-                                "Tăng lưu lượng truy cập tự nhiên mà không cần PPC",
-                                "Cải thiện độ tin cậy và uy tín website",
-                                "Giảm chi phí tiếp thị dài hạn",
-                                "Tăng tỷ lệ chuyển đổi khách hàng",
-                                "Xây dựng sự hiện diện lâu dài",
-                                "Cạnh tranh hiệu quả với đối thủ",
-                                "Tiếp cận khách hàng tìm kiếm",
-                                "ROI cao từ dài hạn"
-                            ].map((benefit, idx) => (
-                                <div
-                                    key={idx}
-                                    className="flex gap-4 bg-white border border-gray-200 rounded-lg p-6 transition-all duration-700 hover:border-orange-300 hover:shadow-md"
-                                    style={{
-                                        opacity: benefitsVisible ? 1 : 0,
-                                        transform: benefitsVisible ? `translateY(0) scale(1)` : `translateY(20px) scale(0.95)`,
-                                        transitionDelay: benefitsVisible ? `${idx * 100}ms` : '0ms'
-                                    }}
-                                >
-                                    <Check className="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" />
-                                    <span className="text-gray-700">{benefit}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
+
                     <section>
                         <SeoQuestions />
                     </section>
 
                     {/* CTA Section */}
-                    <section className="bg-gray-900 text-white rounded-2xl p-16 text-center">
+                    {/* <section className="bg-gray-900 text-white rounded-2xl p-16 text-center">
                         <h2 className="text-4xl font-bold mb-6">Sẵn Sàng Tăng Thứ Hạng Website?</h2>
                         <p className="text-xl text-gray-300 mb-12 max-w-2xl mx-auto">
                             Liên hệ với chúng tôi hôm nay để nhận tư vấn SEO miễn phí và tìm hiểu cách tăng traffic hữu cơ
@@ -486,7 +451,7 @@ export default function SEOServicePage() {
                                 💬 Chat Với Chúng Tôi
                             </button>
                         </div>
-                    </section>
+                    </section> */}
                 </div>
             </main>
             <Footer />

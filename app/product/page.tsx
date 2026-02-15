@@ -12,8 +12,6 @@ export default function page() {
     return (
         <>
             <Header />
-
-
         </>
     );
 

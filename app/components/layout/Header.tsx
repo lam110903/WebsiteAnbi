@@ -119,11 +119,11 @@ function Header() {
                 { href: "/services/design-web", icon: "", vi: "Thiết Kế Website", en: "Web design" },
                 { href: "/services/design-software", icon: "", vi: "Lập Trình Phần Mềm", en: "Software development" },
                 { href: "/services/dich-vu-seo", icon: "", vi: "Dịch Vụ SEO", en: "SEO Service" },
-                { href: "/services/mang-xa-hoi", icon: "", vi: "Mạng Xã Hội", en: "Social Media & SEO" },
+                // { href: "/services/mang-xa-hoi", icon: "", vi: "Mạng Xã Hội", en: "Social Media & SEO" },
             ],
             products: [
                 { href: "/product/linh-kien", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
-                // { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
+                { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
             ]
         },
         en: {

@@ -46,6 +46,7 @@ const PageProductPage = lazy(() => import("../../pageproduct/page"));
 const PromotionPage = lazy(() => import("../../promotion/page"));
 //seo
 const OderSEOPage = lazy(() => import("../../oderseo/page"));
+const QuestionSeoPage = lazy(() => import("../../questionseo/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -269,7 +270,7 @@ export default function Sidebar() {
             label: "Quản lý SEO",
             children: [
                 { key: "seo-interface", label: "Giao diện SEO" },
-                { key: "seo-category", label: "Danh mục SEO" },
+                { key: "question-seo", label: "Câu hỏi về SEO" },
                 { key: "oderseo", label: "Đơn hàng SEO" },
             ],
         },
@@ -414,6 +415,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <OderSEOPage />
+                    </Suspense>
+                );
+            case "question-seo":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <QuestionSeoPage />
                     </Suspense>
                 );
             case "cai-dat":

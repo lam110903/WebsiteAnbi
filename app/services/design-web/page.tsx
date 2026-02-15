@@ -164,6 +164,38 @@ function DesignWebPage() {
         }
     };
 
+    // Helper: chuyển tên website thành URL slug (hỗ trợ tiếng Việt)
+    const getProductSlug = (name: string) => {
+        let slug = name.toLowerCase().trim();
+
+        // Map Vietnamese characters to Latin
+        const vietnameseMap: Record<string, string> = {
+            'à': 'a', 'á': 'a', 'ả': 'a', 'ã': 'a', 'ạ': 'a',
+            'ă': 'a', 'ằ': 'a', 'ắ': 'a', 'ẳ': 'a', 'ẵ': 'a', 'ặ': 'a',
+            'â': 'a', 'ầ': 'a', 'ấ': 'a', 'ẩ': 'a', 'ẫ': 'a', 'ậ': 'a',
+            'è': 'e', 'é': 'e', 'ẻ': 'e', 'ẽ': 'e', 'ẹ': 'e',
+            'ê': 'e', 'ề': 'e', 'ế': 'e', 'ể': 'e', 'ễ': 'e', 'ệ': 'e',
+            'ì': 'i', 'í': 'i', 'ỉ': 'i', 'ĩ': 'i', 'ị': 'i',
+            'ò': 'o', 'ó': 'o', 'ỏ': 'o', 'õ': 'o', 'ọ': 'o',
+            'ô': 'o', 'ồ': 'o', 'ố': 'o', 'ổ': 'o', 'ỗ': 'o', 'ộ': 'o',
+            'ơ': 'o', 'ờ': 'o', 'ớ': 'o', 'ở': 'o', 'ỡ': 'o', 'ợ': 'o',
+            'ù': 'u', 'ú': 'u', 'ủ': 'u', 'ũ': 'u', 'ụ': 'u',
+            'ư': 'u', 'ừ': 'u', 'ứ': 'u', 'ử': 'u', 'ữ': 'u', 'ự': 'u',
+            'ỳ': 'y', 'ý': 'y', 'ỷ': 'y', 'ỹ': 'y', 'ỵ': 'y',
+            'đ': 'd'
+        };
+
+        for (const [vietnamese, latin] of Object.entries(vietnameseMap)) {
+            slug = slug.replaceAll(vietnamese, latin);
+        }
+
+        return slug
+            .replace(/\s+/g, '-')      // thay khoảng trắng bằng dấu gạch ngang
+            .replace(/[^a-z0-9-]/g, '') // loại bỏ ký tự đặc biệt
+            .replace(/-+/g, '-')        // loại bỏ gạch ngang liên tiếp
+            .replace(/^-+|-+$/g, '');   // loại bỏ dấu gạch đầu/cuối
+    };
+
     // State cho swipe/drag
     const [isDragging, setIsDragging] = useState(false);
     const [startX, setStartX] = useState(0);
@@ -723,6 +755,13 @@ function DesignWebPage() {
                         </p>
                     </div>
 
+                    {/* Lưu ý về giá */}
+                    <div className="bg-blue-50 border-l-4 border-blue-500 px-4 py-3 mb-10 max-w-4xl mx-auto inline-block">
+                        <p className="text-sm text-gray-700">
+                            <span className="font-semibold text-blue-600">Lưu ý:</span> Giá đã bao gồm thiết kế + tên miền (1 năm) và bảo hành 6 tháng. Website sẽ được chỉnh sửa theo nhu cầu của bạn
+                        </p>
+                    </div>
+
                     {/* Grid hiển thị templates lấy từ API quản trị */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {loadingProducts ? (
@@ -790,7 +829,7 @@ function DesignWebPage() {
                                             {/* Overlay khi hover - lớn hơn, có label */}
                                             <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                                                 <div className="flex items-center gap-4 px-4">
-                                                    <a href={`/servicess/design-web/${prod._id}`} className="flex flex-col items-center">
+                                                    <a href={`/services/design-web/${getProductSlug(prod.name)}`} className="flex flex-col items-center">
                                                         <span className="p-3 sm:p-4 bg-white rounded-full text-gray-900 shadow-md transform transition-all duration-200 hover:scale-105 hover:bg-orange-500 hover:text-white">
                                                             <Eye size={20} />
                                                         </span>
@@ -809,8 +848,8 @@ function DesignWebPage() {
                                         </div>
                                         <div className="p-5 flex flex-col flex-1 gap-2">
                                             <div className="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <h3 className="text-lg font-bold text-gray-800 leading-tight mb-1 truncate">{prod.name}</h3>
+                                                <div className="flex-1">
+                                                    <h3 className="text-lg font-bold text-gray-800 leading-tight mb-1">{prod.name}</h3>
                                                     <p className="text-xs text-gray-500">{typeof prod.category === 'object' ? (prod.category as WebCategory).name : ''}</p>
                                                 </div>
                                                 <div className="text-right min-w-[90px]">
@@ -830,7 +869,7 @@ function DesignWebPage() {
                                                     Xem thử
                                                 </a>
                                                 <a
-                                                    href={`/servicess/design-web/${prod._id}`}
+                                                    href={`/services/design-web/${getProductSlug(prod.name)}`}
                                                     className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 text-center transition-all duration-200"
                                                     style={{ minWidth: 90 }}
                                                 >
