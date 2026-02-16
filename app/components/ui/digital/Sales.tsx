@@ -545,7 +545,7 @@ function SalesPage() {
                                             </div>
 
                                             {/* Add to Cart Button */}
-                                            <button
+                                            {/* <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleAddToCart(product);
@@ -564,7 +564,7 @@ function SalesPage() {
                                                         {product.stock > 0 ? 'Thêm vào giỏ hàng' : 'Hết hàng'}
                                                     </>
                                                 )}
-                                            </button>
+                                            </button> */}
                                         </div>
                                     </div>
                                 );

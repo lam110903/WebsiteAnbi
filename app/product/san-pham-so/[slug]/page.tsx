@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import { FiShoppingCart, FiHeart, FiShare2 } from 'react-icons/fi';
+import { CreditCard } from 'lucide-react';
 
 interface Product {
     _id?: string;
@@ -170,9 +171,11 @@ function ProductDetail() {
                 <div className="max-w-7xl mx-auto px-4">
                     {/* Breadcrumb */}
                     <div className="flex items-center gap-2 text-sm text-gray-600 mb-8">
-                        <span>Trang chủ</span>
+                        <button onClick={() => window.location.href = '/'} className="text-black-600 hover:underline">Trang chủ</button>
                         <span>/</span>
-                        <span>Sản phẩm số</span>
+                        <button onClick={() => window.history.back()} className="text-black-600 hover:underline">
+                            Sản phẩm số
+                        </button>
                         <span>/</span>
                         <span className="text-gray-900 font-medium">{product.name}</span>
                     </div>
@@ -373,8 +376,8 @@ function ProductDetail() {
                                         : 'bg-gray-400 cursor-not-allowed'
                                         }`}
                                 >
-                                    <FiShoppingCart className="w-5 h-5" />
-                                    {variantInventory > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}
+                                    <CreditCard className="w-5 h-5" />
+                                    {variantInventory > 0 ? 'Mua Ngay' : 'Hết hàng'}
                                 </button>
                             </div>
 

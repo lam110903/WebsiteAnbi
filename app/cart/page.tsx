@@ -279,7 +279,22 @@ function Cart() {
                                                     {(item.selectedVersion || item.selectedColor || item.selectedColorCode) && (
                                                         <div className="text-xs text-gray-500 mb-2 space-y-0.5">
                                                             {item.selectedVersion && <div>Phiên bản: <span className="font-semibold text-gray-700">{item.selectedVersion}</span></div>}
-                                                            {(item.selectedColorCode || item.selectedColor) && <div>Màu sắc: <span className="font-semibold text-gray-700">{item.selectedColorCode || item.selectedColor}</span></div>}
+                                                            {/* Hiển thị đúng tên màu admin đã chọn */}
+                                                            {(() => {
+                                                                // Nếu có selectedColorCode (tên màu), ưu tiên hiển thị
+                                                                if (item.selectedColorCode && item.selectedColorCode.trim()) {
+                                                                    return <div>Màu sắc: <span className="font-semibold text-gray-700">{item.selectedColorCode}</span></div>;
+                                                                }
+                                                                // Nếu selectedColor là hex code, không hiển thị hex mà chỉ hiển thị tên nếu có
+                                                                if (item.selectedColor && /^#[0-9A-Fa-f]{6}$/.test(item.selectedColor)) {
+                                                                    return null;
+                                                                }
+                                                                // Nếu selectedColor là tên màu, hiển thị
+                                                                if (item.selectedColor && item.selectedColor.trim()) {
+                                                                    return <div>Màu sắc: <span className="font-semibold text-gray-700">{item.selectedColor}</span></div>;
+                                                                }
+                                                                return null;
+                                                            })()}
                                                         </div>
                                                     )}
                                                     <div className="flex items-center gap-2 mb-2">

@@ -21,7 +21,7 @@ interface IProduct {
     description: string;
     image: string;
     subImages?: string[];
-    colors?: { color: string; image?: string }[];
+    colors?: { color: string; image?: string; colorCode?: string }[];
     version?: string;
     versions?: { name: string; image?: string }[];
     originalPrice: number;
@@ -56,7 +56,7 @@ const ListProduct = () => {
     const [dragActive, setDragActive] = useState(false);
     const [versions, setVersions] = useState<{ name: string; image?: string }[]>([]);
     const [newVersion, setNewVersion] = useState('');
-    const [colors, setColors] = useState<{ color: string; image?: string }[]>([]);
+    const [colors, setColors] = useState<{ color: string; image?: string; colorCode?: string }[]>([]);
 
     // State cho việc upload và gán ảnh
     const [variantImages, setVariantImages] = useState<string[]>([]); // Danh sách ảnh đã upload
@@ -441,10 +441,10 @@ const ListProduct = () => {
             const url = editingId ? "/api/admin/products" : "/api/admin/products";
             const method = editingId ? "PUT" : "POST";
 
-            // Gộp versions vào formData trước khi gửi
+            // Gộp versions và colors vào formData trước khi gửi
             const payload = editingId
-                ? { ...formData, versions, id: editingId }
-                : { ...formData, versions };
+                ? { ...formData, versions, colors, id: editingId }
+                : { ...formData, versions, colors };
 
             console.log('Sending payload:', payload);
 
@@ -583,6 +583,17 @@ const ListProduct = () => {
                                             <td className="p-4">
                                                 <div className="text-red-600 font-bold">{product.sellingPrice.toLocaleString()}đ</div>
                                                 <div className="text-xs text-gray-400 line-through">{product.originalPrice.toLocaleString()}đ</div>
+                                                {/* Hiển thị màu đã gán */}
+                                                {product.colors && product.colors.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1 mt-2">
+                                                        {product.colors.map((colorObj, idx) => (
+                                                            <span key={idx} className="flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs" style={{ backgroundColor: '#fff', borderColor: colorObj.color }}>
+                                                                <span className="inline-block w-3 h-3 rounded-full border" style={{ backgroundColor: colorObj.color, borderColor: '#ccc' }} />
+                                                                <span>{colorObj.colorCode || colorObj.color}</span>
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </td>
                                             {/* Đánh giá */}
                                             <td className="p-4 text-center">
@@ -1121,7 +1132,7 @@ const ListProduct = () => {
                                     {/* Danh sách màu đã chọn */}
                                     {colors.length > 0 && (
                                         <div className="space-y-2 mt-2">
-                                            {colors.map((colorObj, idx) => (
+                                            {colors.map((colorObj: { color: string; image?: string; colorCode?: string }, idx) => (
                                                 <div key={idx} className="flex items-center gap-2 p-2 bg-white rounded border">
                                                     <div className="flex-shrink-0 w-12 h-12 bg-gray-100 rounded border flex items-center justify-center relative overflow-hidden">
                                                         {colorObj.image ? (
@@ -1138,7 +1149,17 @@ const ListProduct = () => {
                                                         style={{ backgroundColor: colorObj.color }}
                                                         title={colorObj.color}
                                                     />
-                                                    <span className="flex-1 text-sm">{colorObj.color}</span>
+                                                    {/* Input để sửa tên màu */}
+                                                    <input
+                                                        type="text"
+                                                        value={colorObj.colorCode || ''}
+                                                        placeholder="Nhập tên màu (VD: Đỏ, Xanh...)"
+                                                        className="flex-1 text-sm border rounded px-2 py-1"
+                                                        onChange={e => {
+                                                            const newName = e.target.value;
+                                                            setColors(prev => prev.map((c, i) => i === idx ? { ...c, colorCode: newName } : c));
+                                                        }}
+                                                    />
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveColor(colorObj.color)}

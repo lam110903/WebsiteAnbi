@@ -334,7 +334,7 @@ function InterfacePage() {
                                                                 <div
                                                                     key={product._id}
                                                                     onClick={() => handleOpenProductDetail(product)}
-                                                                    className="bg-white border border-gray-100 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group flex-shrink-0 w-36 sm:w-48 md:w-48 lg:w-56 flex flex-col h-full hover:border-gray-200 cursor-pointer"
+                                                                    className="relative bg-white border border-gray-100 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group flex-shrink-0 w-36 sm:w-48 md:w-48 lg:w-56 flex flex-col h-full hover:border-gray-200 cursor-pointer"
                                                                 >
                                                                     {/* Product Image */}
                                                                     <div className="relative w-full aspect-square md:aspect-4/3 bg-gray-100 overflow-hidden">
@@ -357,6 +357,30 @@ function InterfacePage() {
                                                                                 <span className="text-white font-bold">Hết hàng</span>
                                                                             </div>
                                                                         )}
+
+                                                                        {/* Heart Button - Top Right */}
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleToggleFavorite(product._id);
+                                                                            }}
+                                                                            disabled={favoriteLoading === product._id}
+                                                                            className={`absolute top-2 right-2 p-2 rounded-full border border-gray-200 hover:border-gray-300 transition-all duration-200 flex items-center justify-center z-10 ${wishlist.includes(product._id)
+                                                                                ? 'bg-red-50 border-red-200'
+                                                                                : 'bg-white hover:bg-gray-50'
+                                                                                }`}
+                                                                        >
+                                                                            {favoriteLoading === product._id ? (
+                                                                                <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-gray-400 border-t-orange-500 rounded-full animate-spin" />
+                                                                            ) : (
+                                                                                <Heart
+                                                                                    className={`w-4 h-4 sm:w-5 sm:h-5 transition-all ${wishlist.includes(product._id)
+                                                                                        ? 'fill-red-500 text-red-500'
+                                                                                        : 'text-gray-400 hover:text-red-500'
+                                                                                        }`}
+                                                                                />
+                                                                            )}
+                                                                        </button>
                                                                     </div>
 
                                                                     {/* Product Info */}
@@ -411,43 +435,7 @@ function InterfacePage() {
 
                                                                         {/* Actions */}
                                                                         <div className="flex gap-2 sm:gap-3 mt-auto">
-                                                                            <button
-                                                                                onClick={() => handleAddToCart(product)}
-                                                                                disabled={product.stock === 0 || addingToCart === product._id}
-                                                                                className="flex-1 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 text-white disabled:text-gray-500 font-semibold py-2 sm:py-2.5 md:py-2 px-2 sm:px-3 md:px-3 rounded-md transition-all duration-200 text-xs sm:text-sm md:text-xs flex items-center justify-center gap-1 sm:gap-1.5 md:gap-1 hover:shadow-md disabled:shadow-none disabled:cursor-not-allowed whitespace-nowrap"
-                                                                            >
-                                                                                {addingToCart === product._id ? (
-                                                                                    <>
-                                                                                        <Loader className="w-4 h-4 animate-spin flex-shrink-0" />
-                                                                                        <span className="hidden sm:inline">Đang thêm...</span>
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                        <ShoppingCart className="w-4 h-4 flex-shrink-0" />
-                                                                                        <span className="hidden sm:inline">Thêm vào giỏ</span>
-                                                                                        <span className="sm:hidden">Mua</span>
-                                                                                    </>
-                                                                                )}
-                                                                            </button>
-                                                                            <button
-                                                                                onClick={() => handleToggleFavorite(product._id)}
-                                                                                disabled={favoriteLoading === product._id}
-                                                                                className={`px-2 sm:px-3 py-2 sm:py-2.5 md:py-2 border border-gray-200 hover:border-gray-300 hover:bg-gray-50 rounded-md transition-all duration-200 flex items-center justify-center ${wishlist.includes(product._id)
-                                                                                    ? 'bg-red-50 border-red-200'
-                                                                                    : 'bg-white'
-                                                                                    }`}
-                                                                            >
-                                                                                {favoriteLoading === product._id ? (
-                                                                                    <div className="w-4 h-4 border-2 border-gray-400 border-t-orange-500 rounded-full animate-spin" />
-                                                                                ) : (
-                                                                                    <Heart
-                                                                                        className={`w-4 h-4 sm:w-5 sm:h-5 transition-all ${wishlist.includes(product._id)
-                                                                                            ? 'fill-red-500 text-red-500'
-                                                                                            : 'text-gray-400 hover:text-red-500'
-                                                                                            }`}
-                                                                                    />
-                                                                                )}
-                                                                            </button>
+                                                                            {/* Cart button and favorite button removed */}
                                                                         </div>
                                                                     </div>
                                                                 </div>

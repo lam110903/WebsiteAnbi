@@ -386,7 +386,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                                     </div>
 
                                     {/* Add to Cart Button */}
-                                    <button
+                                    {/* <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleAddToCart(product);
@@ -405,7 +405,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                                                 <span>{product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}</span>
                                             </>
                                         )}
-                                    </button>
+                                    </button> */}
                                 </div>
                             </div>
                         ))}

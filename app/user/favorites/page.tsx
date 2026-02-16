@@ -288,7 +288,7 @@ function FavoritesPage() {
                                                         )}
                                                     </div>
 
-                                                    <button
+                                                    {/* <button
                                                         disabled={p.stock === 0 || addingToCart === p._id}
                                                         className={`w-full py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 ${p.stock === 0
                                                             ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
@@ -349,7 +349,7 @@ function FavoritesPage() {
                                                                 {p.stock === 0 ? 'Hết hàng' : 'Thêm giỏ hàng'}
                                                             </>
                                                         )}
-                                                    </button>
+                                                    </button> */}
 
                                                 </div>
                                             </div>

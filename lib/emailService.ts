@@ -169,6 +169,9 @@ interface OrderProduct {
     name: string;
     quantity: number;
     price: number;
+    selectedVersion?: string;
+    selectedColor?: string;
+    selectedColorCode?: string;
 }
 
 interface OrderEmailData {
@@ -208,7 +211,7 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
         }
         tgMessage += `---\n`;
         tgMessage += `<b>Sản phẩm:</b>\n`;
-        tgMessage += data.products.map(p => `- ${p.name} x${p.quantity} (${p.price.toLocaleString('vi-VN')}₫)`).join('\n');
+        tgMessage += data.products.map(p => `- ${p.name}${p.selectedVersion ? ` (v${p.selectedVersion}` : ''}${p.selectedColorCode || p.selectedColor ? `, ${p.selectedColorCode || p.selectedColor}` : ''}${p.selectedVersion ? ')' : ''} x${p.quantity} (${p.price.toLocaleString('vi-VN')}₫)`).join('\n');
         tgMessage += `\nTạm tính: <b>${data.total.toLocaleString('vi-VN')}₫</b>`;
         if (data.discount) tgMessage += `\nGiảm giá: <b>-${data.discount.toLocaleString('vi-VN')}₫</b>`;
         tgMessage += `\nTổng thanh toán: <b>${data.totalAfterDiscount.toLocaleString('vi-VN')}₫</b>`;
@@ -257,7 +260,7 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
         .info-row { margin-bottom: 8px; }
         .info-label { color: #64748b; min-width: 120px; display: inline-block; }
         .info-value { color: #1e293b; font-weight: 600; }
-        .product-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        .product-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
         .product-table th, .product-table td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
         .product-table th { background: #f1f5f9; }
         .total { color: #dc2626; font-size: 18px; font-weight: 700; }
@@ -282,10 +285,10 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
             <div class="section-title" style="margin-top:24px;">Sản phẩm</div>
             <table class="product-table">
                 <thead>
-                    <tr><th>Tên sản phẩm</th><th>Số lượng</th><th>Đơn giá</th></tr>
+                    <tr><th>Tên sản phẩm</th><th>Phiên bản</th><th>Màu sắc</th><th>Số lượng</th><th>Đơn giá</th></tr>
                 </thead>
                 <tbody>
-                    ${data.products.map(p => `<tr><td>${p.name}</td><td>${p.quantity}</td><td>${p.price.toLocaleString('vi-VN')}₫</td></tr>`).join('')}
+                    ${data.products.map(p => `<tr><td>${p.name}</td><td>${p.selectedVersion || '-'}</td><td>${p.selectedColorCode || p.selectedColor || '-'}</td><td>${p.quantity}</td><td>${p.price.toLocaleString('vi-VN')}₫</td></tr>`).join('')}
                 </tbody>
             </table>
             <div class="info-row" style="margin-top:16px;"><span class="info-label">Tạm tính:</span> <span class="info-value">${data.total.toLocaleString('vi-VN')}₫</span></div>
@@ -309,7 +312,7 @@ export async function sendOrderEmail(data: OrderEmailData): Promise<void> {
             data.note ? `Ghi chú: ${data.note}` : '',
             '',
             'Sản phẩm:',
-            ...data.products.map(p => `- ${p.name} x${p.quantity} (${p.price.toLocaleString('vi-VN')}₫)`),
+            ...data.products.map(p => `- ${p.name}${p.selectedVersion ? ` (v${p.selectedVersion}` : ''}${p.selectedColorCode || p.selectedColor ? `, ${p.selectedColorCode || p.selectedColor}` : ''}${p.selectedVersion ? ')' : ''} x${p.quantity} (${p.price.toLocaleString('vi-VN')}₫)`),
             '',
             `Tạm tính: ${data.total.toLocaleString('vi-VN')}₫`,
             data.discount ? `Giảm giá: -${data.discount.toLocaleString('vi-VN')}₫` : '',

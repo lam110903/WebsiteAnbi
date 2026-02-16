@@ -575,7 +575,7 @@ function Promotion() {
                                                         </div>
 
                                                         {/* Add to Cart Button */}
-                                                        <button
+                                                        {/* <button
                                                             onClick={(e) => {
                                                                 e.preventDefault();
                                                                 handleAddToCart(product);
@@ -594,7 +594,7 @@ function Promotion() {
                                                                     <span>{(product.stock ?? 0) > 0 ? 'Thêm vào giỏ hàng' : 'Hết hàng'}</span>
                                                                 </>
                                                             )}
-                                                        </button>
+                                                        </button> */}
 
                                                         {/* Gift Products Section */}
                                                         {productIdToPromotions.get(product._id) && productIdToPromotions.get(product._id)!.length > 0 && (

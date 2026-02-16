@@ -122,7 +122,14 @@ function CheckoutPage() {
                     total,
                     discount,
                     totalAfterDiscount,
-                    products: products.map(p => ({ name: p.name, quantity: p.quantity, price: p.price })),
+                    products: products.map(p => ({
+                        name: p.name,
+                        quantity: p.quantity,
+                        price: p.price,
+                        selectedVersion: p.selectedVersion,
+                        selectedColor: p.selectedColor,
+                        selectedColorCode: p.selectedColorCode
+                    })),
                     createdAt,
                     note: order.note || '',
                 })

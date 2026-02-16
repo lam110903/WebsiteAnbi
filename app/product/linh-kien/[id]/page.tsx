@@ -135,29 +135,59 @@ export default function ProductDetailPage() {
     useEffect(() => {
         if (product) {
             let initialImage = product.image;
+            let initialVersion = '';
+            let initialVersionImage = '';
+            let initialColor = '';
+            let initialColorImage = '';
+            let initialColorCode = '';
 
-            // Set version đầu tiên từ versions array, hoặc fallback về version string
+            // Ưu tiên version đầu tiên nếu có
             if (product.versions && product.versions.length > 0) {
                 const firstVersion = product.versions[0];
-                setSelectedVersion(typeof firstVersion === 'string' ? firstVersion : firstVersion.name);
-                // Nếu phiên bản đầu tiên có ảnh, dùng ảnh đó
+                initialVersion = typeof firstVersion === 'string' ? firstVersion : firstVersion.name;
                 if (typeof firstVersion === 'object' && firstVersion.image) {
+                    initialVersionImage = firstVersion.image;
                     initialImage = firstVersion.image;
                 }
             } else if (product.version) {
-                setSelectedVersion(product.version);
+                initialVersion = product.version;
             }
 
-            // Set màu đầu tiên
-            if (product.colors && product.colors.length > 0) {
-                const firstColor = product.colors[0];
-                setSelectedColor(typeof firstColor === 'string' ? firstColor : firstColor.color);
-                // Nếu màu đầu tiên có ảnh và chưa có ảnh từ version, dùng ảnh màu
-                if (typeof firstColor === 'object' && firstColor.image && initialImage === product.image) {
-                    initialImage = firstColor.image;
+            // Nếu có ảnh version, tìm màu có cùng ảnh để auto chọn
+            if (initialVersionImage && product.colors && product.colors.length > 0) {
+                const matchingColor = product.colors.find(c => {
+                    const colorImage = typeof c === 'object' && c.image ? c.image : null;
+                    return colorImage === initialVersionImage;
+                });
+                if (matchingColor) {
+                    initialColor = typeof matchingColor === 'string' ? matchingColor : matchingColor.color;
+                    initialColorImage = typeof matchingColor === 'object' && matchingColor.image ? matchingColor.image : '';
+                    initialColorCode = typeof matchingColor === 'object' && matchingColor.colorCode ? matchingColor.colorCode : '';
                 }
             }
 
+            // Nếu chưa có màu từ version, lấy màu đầu tiên
+            if (!initialColor && product.colors && product.colors.length > 0) {
+                const firstColor = product.colors[0];
+                initialColor = typeof firstColor === 'string' ? firstColor : firstColor.color;
+                initialColorImage = typeof firstColor === 'object' && firstColor.image ? firstColor.image : '';
+                initialColorCode = typeof firstColor === 'object' && firstColor.colorCode ? firstColor.colorCode : '';
+                // Nếu màu đầu tiên có ảnh và chưa có ảnh từ version, dùng ảnh màu
+                if (initialColorImage && !initialVersionImage && initialImage === product.image) {
+                    initialImage = initialColorImage;
+                }
+            }
+
+            // Nếu có màu đã chọn, ưu tiên ảnh màu
+            if (initialColorImage) {
+                initialImage = initialColorImage;
+            }
+
+            setSelectedVersion(initialVersion);
+            setSelectedVersionImage(initialVersionImage);
+            setSelectedColor(initialColor);
+            setSelectedColorImage(initialColorImage);
+            setSelectedColorCode(initialColorCode);
             setSelectedImage(initialImage);
 
             // Tìm index của ảnh ban đầu trong danh sách tất cả ảnh
@@ -298,25 +328,15 @@ export default function ProductDetailPage() {
         const versionName = typeof versionItem === 'string' ? versionItem : versionItem.name;
         const versionImage = typeof versionItem === 'object' && versionItem.image ? versionItem.image : null;
 
-        console.log('📌 handleVersionSelect:', { versionName, versionImage });
         setSelectedVersion(versionName);
-        if (versionImage) {
-            setSelectedVersionImage(versionImage);
-        }
+        setSelectedVersionImage(versionImage || '');
 
         // Nếu phiên bản có ảnh riêng, hiển thị ảnh đó
         if (versionImage) {
-            // Tìm index của ảnh trong danh sách tất cả ảnh
             const allImages = getAllImages();
             const imageIndex = allImages.indexOf(versionImage);
-
-            if (imageIndex !== -1) {
-                setSelectedImage(versionImage);
-                setCurrentImageIndex(imageIndex);
-            } else {
-                setSelectedImage(versionImage);
-                setCurrentImageIndex(0);
-            }
+            setSelectedImage(versionImage);
+            setCurrentImageIndex(imageIndex !== -1 ? imageIndex : 0);
 
             // Tự động chọn màu nếu có màu nào có cùng ảnh
             if (product?.colors) {
@@ -324,50 +344,48 @@ export default function ProductDetailPage() {
                     const colorImage = typeof c === 'object' && c.image ? c.image : null;
                     return colorImage === versionImage;
                 });
-
                 if (matchingColor) {
                     const colorValue = typeof matchingColor === 'string' ? matchingColor : matchingColor.color;
                     const colorImg = typeof matchingColor === 'object' && matchingColor.image ? matchingColor.image : '';
+                    const colorCode = typeof matchingColor === 'object' && matchingColor.colorCode ? matchingColor.colorCode : '';
                     setSelectedColor(colorValue);
                     setSelectedColorImage(colorImg);
+                    setSelectedColorCode(colorCode);
                 }
             }
         } else if (product) {
-            // Nếu không có ảnh riêng, quay về ảnh chính
             setSelectedVersionImage('');
             setSelectedImage(product.image);
             setCurrentImageIndex(0);
+            // Nếu không có ảnh riêng, tự động chọn màu đầu tiên nếu có
+            if (product.colors && product.colors.length > 0) {
+                const firstColor = product.colors[0];
+                const colorValue = typeof firstColor === 'string' ? firstColor : firstColor.color;
+                const colorImg = typeof firstColor === 'object' && firstColor.image ? firstColor.image : '';
+                const colorCode = typeof firstColor === 'object' && firstColor.colorCode ? firstColor.colorCode : '';
+                setSelectedColor(colorValue);
+                setSelectedColorImage(colorImg);
+                setSelectedColorCode(colorCode);
+            }
         }
     };
 
     // Xử lý khi chọn màu sắc - hiển thị ảnh tương ứng và tự động chọn phiên bản
     const handleColorSelect = (colorItem: string | { color: string; image?: string; colorCode?: string }) => {
         const colorValue = typeof colorItem === 'string' ? colorItem : colorItem.color;
-        const colorImage = typeof colorItem === 'object' && colorItem.image ? colorItem.image : null;
+        const colorImage = typeof colorItem === 'object' && colorItem.image ? colorItem.image : '';
         const colorCode = typeof colorItem === 'object' && colorItem.colorCode ? colorItem.colorCode : '';
 
-        console.log('🎨 handleColorSelect:', { colorValue, colorImage, colorCode });
         setSelectedColor(colorValue);
-        if (colorImage) {
-            setSelectedColorImage(colorImage);
-        }
-        if (colorCode) {
-            setSelectedColorCode(colorCode);
-        }
+        setSelectedColorImage(colorImage);
+        setSelectedColorCode(colorCode);
 
         // Nếu màu có ảnh riêng, hiển thị ảnh đó
         if (colorImage) {
-            // Tìm index của ảnh trong danh sách tất cả ảnh
             const allImages = getAllImages();
             const imageIndex = allImages.indexOf(colorImage);
-
-            if (imageIndex !== -1) {
-                setSelectedImage(colorImage);
-                setCurrentImageIndex(imageIndex);
-            } else {
-                setSelectedImage(colorImage);
-                setCurrentImageIndex(0);
-            }
+            setSelectedImage(colorImage);
+            setCurrentImageIndex(imageIndex !== -1 ? imageIndex : 0);
 
             // Tự động chọn phiên bản nếu có phiên bản nào có cùng ảnh
             if (product?.versions) {
@@ -375,21 +393,24 @@ export default function ProductDetailPage() {
                     const versionImage = typeof v === 'object' && v.image ? v.image : null;
                     return versionImage === colorImage;
                 });
-
                 if (matchingVersion) {
                     const versionName = typeof matchingVersion === 'string' ? matchingVersion : matchingVersion.name;
                     const versionImg = typeof matchingVersion === 'object' && matchingVersion.image ? matchingVersion.image : '';
                     setSelectedVersion(versionName);
-                    if (versionImg) {
-                        setSelectedVersionImage(versionImg);
-                    }
+                    setSelectedVersionImage(versionImg);
                 }
             }
         } else if (product) {
-            // Nếu không có ảnh riêng, quay về ảnh chính
-            setSelectedColorImage('');
             setSelectedImage(product.image);
             setCurrentImageIndex(0);
+            // Nếu không có ảnh riêng, tự động chọn phiên bản đầu tiên nếu có
+            if (product.versions && product.versions.length > 0) {
+                const firstVersion = product.versions[0];
+                const versionName = typeof firstVersion === 'string' ? firstVersion : firstVersion.name;
+                const versionImg = typeof firstVersion === 'object' && firstVersion.image ? firstVersion.image : '';
+                setSelectedVersion(versionName);
+                setSelectedVersionImage(versionImg);
+            }
         }
     };
 
@@ -408,13 +429,19 @@ export default function ProductDetailPage() {
             return;
         }
         console.log('🛒 addToCart called with:', { selectedVersion, selectedColor, selectedVersionImage, selectedColorImage });
-        // Thêm đúng số lượng đã chọn
-        const existingItem = cart.find(item => item._id === product._id);
+        // Thêm đúng số lượng đã chọn, phân biệt theo phiên bản và màu sắc
+        const existingItem = cart.find(item =>
+            item._id === product._id &&
+            item.selectedVersion === selectedVersion &&
+            item.selectedColor === selectedColor
+        );
         let updatedCart: ICartItem[];
 
         if (existingItem) {
             updatedCart = cart.map(item =>
-                item._id === product._id
+                item._id === product._id &&
+                    item.selectedVersion === selectedVersion &&
+                    item.selectedColor === selectedColor
                     ? { ...item, quantity: item.quantity + quantity }
                     : item
             );
@@ -444,7 +471,8 @@ export default function ProductDetailPage() {
                 selectedVersion: selectedVersion,
                 selectedColor: selectedColor,
                 selectedVersionImage: selectedVersionImage,
-                selectedColorImage: selectedColorImage
+                selectedColorImage: selectedColorImage,
+                selectedColorCode: selectedColorCode
             };
             updatedCart = [...cart, cartItem];
         }
@@ -775,7 +803,9 @@ export default function ProductDetailPage() {
 
                                                         if (matchingVersion) {
                                                             const versionName = typeof matchingVersion === 'string' ? matchingVersion : matchingVersion.name;
+                                                            const versionImg = typeof matchingVersion === 'object' && matchingVersion.image ? matchingVersion.image : '';
                                                             setSelectedVersion(versionName);
+                                                            setSelectedVersionImage(versionImg);
                                                         }
                                                     }
 
@@ -788,7 +818,11 @@ export default function ProductDetailPage() {
 
                                                         if (matchingColor) {
                                                             const colorValue = typeof matchingColor === 'string' ? matchingColor : matchingColor.color;
+                                                            const colorImg = typeof matchingColor === 'object' && matchingColor.image ? matchingColor.image : '';
+                                                            const colorCode = typeof matchingColor === 'object' && matchingColor.colorCode ? matchingColor.colorCode : '';
                                                             setSelectedColor(colorValue);
+                                                            setSelectedColorImage(colorImg);
+                                                            setSelectedColorCode(colorCode);
                                                         }
                                                     }
                                                 }}
@@ -1109,12 +1143,18 @@ export default function ProductDetailPage() {
                                             showNotification('Vui lòng đăng nhập để mua sản phẩm', 'info');
                                             return;
                                         }
-                                        // Thêm vào giỏ hàng (giống addToCart)
-                                        const existingItem = cart.find(item => item._id === product._id);
+                                        // Thêm vào giỏ hàng, phân biệt theo phiên bản và màu sắc
+                                        const existingItem = cart.find(item =>
+                                            item._id === product._id &&
+                                            item.selectedVersion === selectedVersion &&
+                                            item.selectedColor === selectedColor
+                                        );
                                         let updatedCart;
                                         if (existingItem) {
                                             updatedCart = cart.map(item =>
-                                                item._id === product._id
+                                                item._id === product._id &&
+                                                    item.selectedVersion === selectedVersion &&
+                                                    item.selectedColor === selectedColor
                                                     ? { ...item, quantity: item.quantity + quantity }
                                                     : item
                                             );
@@ -1125,7 +1165,8 @@ export default function ProductDetailPage() {
                                                 selectedVersion: selectedVersion,
                                                 selectedColor: selectedColor,
                                                 selectedVersionImage: selectedVersionImage,
-                                                selectedColorImage: selectedColorImage
+                                                selectedColorImage: selectedColorImage,
+                                                selectedColorCode: selectedColorCode
                                             };
                                             updatedCart = [...cart, cartItem];
                                         }
@@ -1154,14 +1195,15 @@ export default function ProductDetailPage() {
                                                         selectedColor: selectedColor,
                                                         selectedVersionImage: selectedVersionImage,
                                                         selectedColorImage: selectedColorImage,
+                                                        selectedColorCode: selectedColorCode,
                                                         versions: product.versions,
                                                         colors: product.colors
                                                     }
                                                 })
                                             });
                                         }
-                                        // Lưu id sản phẩm vừa mua để tích chọn sẵn khi vào giỏ hàng
-                                        localStorage.setItem('selectedCartItems', JSON.stringify([product._id]));
+                                        // Lưu key sản phẩm vừa mua để tích chọn sẵn khi vào giỏ hàng
+                                        localStorage.setItem('selectedCartItems', JSON.stringify([`${product._id}-${selectedVersion || ''}-${selectedColor || ''}`]));
                                         if (typeof window !== 'undefined') {
                                             window.dispatchEvent(new Event('cart-updated'));
                                         }

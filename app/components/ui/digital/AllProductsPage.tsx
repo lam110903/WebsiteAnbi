@@ -614,7 +614,7 @@ function AllProductsPage() {
                                                     </p>
 
                                                     {/* Add to Cart Button */}
-                                                    <button
+                                                    {/* <button
                                                         onClick={() => handleAddToCart(product)}
                                                         disabled={product.stock === 0 || addingToCart === product._id}
                                                         className="w-full bg-gradient-to-r from-orange-500 to-orange-400 hover:from-orange-600 hover:to-orange-500 disabled:from-gray-300 disabled:to-gray-300 text-white font-semibold py-2 px-2 rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 shadow-md hover:shadow-lg active:scale-95 disabled:cursor-not-allowed"
@@ -631,7 +631,7 @@ function AllProductsPage() {
                                                                 <span className="sm:hidden">Mua</span>
                                                             </>
                                                         )}
-                                                    </button>
+                                                    </button> */}
                                                 </div>
                                             </div>
                                         </Link>

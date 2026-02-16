@@ -436,7 +436,7 @@ export default function CategoriesPage() {
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <button
+                                                    {/* <button
                                                         disabled={product.stock === 0 || addingToCart === product._id}
                                                         className={`group/btn w-full py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm ${product.stock === 0
                                                             ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
@@ -497,7 +497,7 @@ export default function CategoriesPage() {
                                                                 <span>{product.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</span>
                                                             </>
                                                         )}
-                                                    </button>
+                                                    </button> */}
                                                 </div>
                                             </div>
                                         </div>
