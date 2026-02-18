@@ -16,6 +16,7 @@ interface Product {
     discountStartDate?: string;
     discountEndDate?: string;
     notes?: string;
+    uses?: string;
     inventory: number;
     sold: number;
     isOutstanding: boolean;
@@ -45,9 +46,8 @@ function ProductMMOPage() {
     const [loading, setLoading] = useState(false);
     const [variantName, setVariantName] = useState('');
     const [variantSellingPrice, setVariantSellingPrice] = useState(0);
-    const [variantOriginalPrice, setVariantOriginalPrice] = useState(0);
-    const [variantInventory, setVariantInventory] = useState(0);
-    const [variantImages, setVariantImages] = useState<string[]>([]);
+    const [variantImage, setVariantImage] = useState<string>('');
+    const [editingVariantIndex, setEditingVariantIndex] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [initialDiscountCode, setInitialDiscountCode] = useState('');
@@ -65,12 +65,15 @@ function ProductMMOPage() {
         discountStartDate: '',
         discountEndDate: '',
         notes: '',
+        uses: '',
         inventory: 0,
         sold: 0,
         isOutstanding: false,
         isDiscounted: false,
         isBestSelling: false,
     });
+    // State xác nhận xóa variant
+    const [confirmDeleteVariantIndex, setConfirmDeleteVariantIndex] = useState<number | null>(null);
 
     // Search and pagination logic
     const filteredProducts = products.filter(product =>
@@ -128,7 +131,9 @@ function ProductMMOPage() {
         const { name, value, type } = e.target;
         setFormData(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : (type === 'number' ? parseFloat(value) : value)
+            [name]: type === 'checkbox'
+                ? (e.target as HTMLInputElement).checked
+                : (type === 'number' ? parseFloat(value) : value)
         }));
     };
 
@@ -183,37 +188,138 @@ function ProductMMOPage() {
     };
 
     const removeImage = (index: number) => {
-        setFormData(prev => ({
-            ...prev,
-            images: prev.images.filter((_, i) => i !== index)
-        }));
+        setFormData(prev => {
+            const imageToRemove = prev.images[index];
+            // Xóa ảnh khỏi danh sách images
+            const newImages = prev.images.filter((_, i) => i !== index);
+            // Xóa ảnh khỏi tất cả các variant đang dùng ảnh này
+            const newVariants = (prev.variants || []).map(variant => ({
+                ...variant,
+                images: (variant.images || []).filter(img => img !== imageToRemove)
+            }));
+            return {
+                ...prev,
+                images: newImages,
+                variants: newVariants
+            };
+        });
     };
 
-    const handleAddVariant = () => {
-        if (variantName && variantSellingPrice > 0 && variantOriginalPrice > 0 && variantInventory > 0) {
-            setFormData(prev => ({
-                ...prev,
-                variants: [...(prev.variants || []), {
-                    name: variantName,
-                    sellingPrice: variantSellingPrice,
-                    originalPrice: variantOriginalPrice,
-                    images: variantImages,
-                    inventory: variantInventory
-                }]
-            }));
+    const handleAddVariant = async () => {
+        if (variantName && variantSellingPrice > 0 && variantImage) {
+            if (editingVariantIndex !== null) {
+                // Update existing variant
+                if (!editingId) {
+                    setFormData(prev => {
+                        const updatedVariants = [...(prev.variants || [])];
+                        updatedVariants[editingVariantIndex] = {
+                            ...updatedVariants[editingVariantIndex],
+                            name: variantName,
+                            sellingPrice: variantSellingPrice,
+                            originalPrice: 0,
+                            images: [variantImage],
+                            inventory: 0
+                        };
+                        return { ...prev, variants: updatedVariants };
+                    });
+                } else {
+                    // Gọi API PATCH để update variant
+                    try {
+                        const variantData = {
+                            name: variantName,
+                            sellingPrice: variantSellingPrice,
+                            originalPrice: 0,
+                            images: [variantImage],
+                            inventory: 0
+                        };
+                        const response = await fetch(`/api/admin/products-mmo/${editingId}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'update', variantIndex: editingVariantIndex, variantData })
+                        });
+                        if (response.ok) {
+                            await fetchProducts();
+                        } else {
+                            const errorData = await response.json();
+                            alert('Lỗi cập nhật loại sản phẩm: ' + (errorData.error || 'Không thể cập nhật loại sản phẩm'));
+                        }
+                    } catch (error) {
+                        alert('Lỗi khi cập nhật loại sản phẩm: ' + (error instanceof Error ? error.message : 'Unknown error'));
+                    }
+                }
+                setEditingVariantIndex(null);
+            } else {
+                // Add new variant
+                setFormData(prev => ({
+                    ...prev,
+                    variants: [
+                        ...(prev.variants || []),
+                        {
+                            name: variantName,
+                            sellingPrice: variantSellingPrice,
+                            originalPrice: 0, // default value
+                            images: [variantImage],
+                            inventory: 0 // default value
+                        }
+                    ]
+                }));
+            }
             setVariantName('');
             setVariantSellingPrice(0);
-            setVariantOriginalPrice(0);
-            setVariantInventory(0);
-            setVariantImages([]);
+            setVariantImage('');
         }
     };
 
-    const removeVariant = (index: number) => {
-        setFormData(prev => ({
-            ...prev,
-            variants: prev.variants?.filter((_, i) => i !== index) || []
-        }));
+    const removeVariant = async (index: number) => {
+        setConfirmDeleteVariantIndex(index);
+    };
+
+    const confirmRemoveVariant = async () => {
+        if (confirmDeleteVariantIndex === null) return;
+        const index = confirmDeleteVariantIndex;
+        if (!editingId) {
+            setFormData(prev => ({
+                ...prev,
+                variants: prev.variants?.filter((_, i) => i !== index) || []
+            }));
+        } else {
+            try {
+                const response = await fetch(`/api/admin/products-mmo/${editingId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete', variantIndex: index })
+                });
+                if (response.ok) {
+                    await fetchProducts();
+                } else {
+                    const errorData = await response.json();
+                    alert('Lỗi xóa loại sản phẩm: ' + (errorData.error || 'Không thể xóa loại sản phẩm'));
+                }
+            } catch (error) {
+                alert('Lỗi khi xóa loại sản phẩm: ' + (error instanceof Error ? error.message : 'Unknown error'));
+            }
+        }
+        if (editingVariantIndex === index) {
+            setEditingVariantIndex(null);
+            setVariantName('');
+            setVariantSellingPrice(0);
+            setVariantImage('');
+        }
+        setConfirmDeleteVariantIndex(null);
+    };
+
+    const cancelRemoveVariant = () => {
+        setConfirmDeleteVariantIndex(null);
+    };
+
+    const handleEditVariant = (index: number) => {
+        const variant = formData.variants?.[index];
+        if (variant) {
+            setVariantName(variant.name);
+            setVariantSellingPrice(variant.sellingPrice);
+            setVariantImage(variant.images[0] || '');
+            setEditingVariantIndex(index);
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -241,7 +347,7 @@ function ProductMMOPage() {
             });
 
             if (response.ok) {
-                fetchProducts();
+                await fetchProducts();
                 setIsOpen(false);
                 setEditingId(null);
                 setFormData({
@@ -257,6 +363,7 @@ function ProductMMOPage() {
                     discountStartDate: '',
                     discountEndDate: '',
                     notes: '',
+                    uses: '',
                     inventory: 0,
                     sold: 0,
                     isOutstanding: false,
@@ -266,9 +373,7 @@ function ProductMMOPage() {
                 setInitialDiscountCode('');
                 setVariantName('');
                 setVariantSellingPrice(0);
-                setVariantOriginalPrice(0);
-                setVariantInventory(0);
-                setVariantImages([]);
+                // Removed unused resets for originalPrice, inventory, and images
                 alert(editingId ? 'Cập nhật sản phẩm thành công' : 'Thêm sản phẩm thành công');
             } else {
                 const errorData = await response.json();
@@ -283,7 +388,19 @@ function ProductMMOPage() {
     };
 
     const handleEdit = (product: Product) => {
-        setFormData(product);
+        // Đảm bảo các trường số trong variants luôn là số, không undefined/null
+        const safeVariants = (product.variants || []).map(v => ({
+            ...v,
+            sellingPrice: typeof v.sellingPrice === 'number' ? v.sellingPrice : 0,
+            originalPrice: typeof v.originalPrice === 'number' ? v.originalPrice : 0,
+            inventory: typeof v.inventory === 'number' ? v.inventory : 0,
+            images: Array.isArray(v.images) ? v.images : [],
+        }));
+        setFormData({
+            ...product,
+            uses: product.uses || '',
+            variants: safeVariants,
+        });
         setInitialDiscountCode(product.discountCode || '');
         setEditingId(product._id || null);
         setIsOpen(true);
@@ -342,9 +459,7 @@ function ProductMMOPage() {
                             setInitialDiscountCode('');
                             setVariantName('');
                             setVariantSellingPrice(0);
-                            setVariantOriginalPrice(0);
-                            setVariantInventory(0);
-                            setVariantImages([]);
+                            // Removed unused resets for originalPrice, inventory, and images
                         }}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2"
                     >
@@ -381,6 +496,7 @@ function ProductMMOPage() {
                                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Ngày kết thúc</th>
                                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Tồn kho</th>
                                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Đã bán</th>
+                                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Công dụng</th>
                                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Trạng thái</th>
                                 <th className="px-6 py-3 text-center text-sm font-semibold text-gray-900">Thao tác</th>
                             </tr>
@@ -414,6 +530,16 @@ function ProductMMOPage() {
                                     </td>
                                     <td className="px-6 py-4 text-sm text-gray-900">{product.inventory}</td>
                                     <td className="px-6 py-4 text-sm text-gray-900">{product.sold}</td>
+                                    {/* Hiển thị công dụng */}
+                                    <td className="px-6 py-4 text-sm text-gray-900">
+                                        {product.uses ? (
+                                            <ul className="list-disc pl-4">
+                                                {product.uses.split('\n').filter(line => line.trim() !== '').map((line, idx) => (
+                                                    <li key={idx}>{line}</li>
+                                                ))}
+                                            </ul>
+                                        ) : <span className="text-gray-400">-</span>}
+                                    </td>
                                     <td className="px-6 py-4 text-sm">
                                         <div className="flex gap-2 flex-wrap">
                                             {product.isOutstanding && <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs">Nổi bật</span>}
@@ -565,26 +691,6 @@ function ProductMMOPage() {
                                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                         />
                                                     </div>
-                                                    <div>
-                                                        <label className="block text-sm font-medium text-gray-700 mb-1">Giá gốc *</label>
-                                                        <input
-                                                            type="number"
-                                                            value={variantOriginalPrice}
-                                                            onChange={(e) => setVariantOriginalPrice(parseFloat(e.target.value))}
-                                                            placeholder="Nhập giá gốc"
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <label className="block text-sm font-medium text-gray-700 mb-1">Số lượng tồn *</label>
-                                                        <input
-                                                            type="number"
-                                                            value={variantInventory}
-                                                            onChange={(e) => setVariantInventory(parseFloat(e.target.value))}
-                                                            placeholder="Nhập số lượng"
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                                        />
-                                                    </div>
                                                 </div>
                                                 <div className="mb-4">
                                                     <label className="block text-sm font-medium text-gray-700 mb-2">Hình ảnh loại (chọn từ ảnh sản phẩm)</label>
@@ -593,19 +699,12 @@ function ProductMMOPage() {
                                                             <button
                                                                 key={idx}
                                                                 type="button"
-                                                                onClick={() => {
-                                                                    if (variantImages.includes(img)) {
-                                                                        setVariantImages(variantImages.filter(i => i !== img));
-                                                                    } else {
-                                                                        setVariantImages([...variantImages, img]);
-                                                                    }
-                                                                }}
-                                                                className={`relative border-2 rounded-lg overflow-hidden transition ${variantImages.includes(img) ? 'border-blue-600' : 'border-gray-300'
-                                                                    }`}
+                                                                onClick={() => setVariantImage(img)}
+                                                                className={`relative border-2 rounded-lg overflow-hidden transition ${variantImage === img ? 'border-blue-600' : 'border-gray-300'}`}
                                                             >
                                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                                 <img src={img} alt={`img ${idx}`} className="w-full h-20 object-cover" />
-                                                                {variantImages.includes(img) && (
+                                                                {variantImage === img && (
                                                                     <div className="absolute inset-0 bg-blue-500 bg-opacity-30 flex items-center justify-center">
                                                                         <div className="text-white font-bold">✓</div>
                                                                     </div>
@@ -617,12 +716,185 @@ function ProductMMOPage() {
                                                 <button
                                                     type="button"
                                                     onClick={handleAddVariant}
-                                                    disabled={!variantName || variantSellingPrice <= 0 || variantOriginalPrice <= 0 || variantInventory <= 0 || variantImages.length === 0}
+                                                    disabled={!variantName || variantSellingPrice <= 0 || !variantImage}
                                                     className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
                                                 >
                                                     Thêm Loại
                                                 </button>
                                             </div>
+
+                                            {/* Danh sách các loại sản phẩm đã thêm */}
+                                            {formData.variants && formData.variants.length > 0 && (
+                                                <div className="mt-6">
+                                                    <h4 className="font-medium text-gray-900 mb-3">Danh sách loại sản phẩm</h4>
+                                                    <div className="grid grid-cols-1 gap-4">
+                                                        {formData.variants.map((variant, idx) => (
+                                                            <div key={idx} className={`flex items-center gap-4 border border-gray-200 rounded-lg p-4 bg-white ${editingVariantIndex === idx ? 'ring-2 ring-yellow-400' : ''}`}>
+                                                                <div className="flex gap-2">
+                                                                    {variant.images && variant.images[0] && (
+                                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                                        <img src={variant.images[0]} alt={`variant-img-${idx}`} className="w-16 h-16 object-cover rounded-lg border" />
+                                                                    )}
+                                                                </div>
+                                                                <div className="flex-1">
+                                                                    {editingVariantIndex === idx ? (
+                                                                        <>
+                                                                            <input
+                                                                                type="text"
+                                                                                value={variantName}
+                                                                                onChange={e => setVariantName(e.target.value)}
+                                                                                className="w-full px-2 py-1 border border-gray-300 rounded mb-2"
+                                                                            />
+                                                                            <input
+                                                                                type="number"
+                                                                                value={variantSellingPrice}
+                                                                                onChange={e => setVariantSellingPrice(parseFloat(e.target.value))}
+                                                                                className="w-full px-2 py-1 border border-gray-300 rounded"
+                                                                            />
+                                                                        </>
+                                                                    ) : (
+                                                                        <>
+                                                                            <div className="font-semibold text-gray-900">{variant.name}</div>
+                                                                            <div className="text-sm text-gray-700">Giá loại: {variant.sellingPrice.toLocaleString()} đ</div>
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                                {editingVariantIndex === idx ? (
+                                                                    <>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={async () => {
+                                                                                if (variantName && variantSellingPrice > 0) {
+                                                                                    // Lưu thay đổi trực tiếp vào variant
+                                                                                    if (!editingId) {
+                                                                                        setFormData(prev => {
+                                                                                            const updatedVariants = [...(prev.variants || [])];
+                                                                                            updatedVariants[idx] = {
+                                                                                                ...updatedVariants[idx],
+                                                                                                name: variantName,
+                                                                                                sellingPrice: variantSellingPrice
+                                                                                            };
+                                                                                            return { ...prev, variants: updatedVariants };
+                                                                                        });
+                                                                                        setEditingVariantIndex(null);
+                                                                                        setVariantName('');
+                                                                                        setVariantSellingPrice(0);
+                                                                                        setVariantImage('');
+                                                                                    } else {
+                                                                                        // Gọi API PATCH để update variant
+                                                                                        try {
+                                                                                            const variantData = {
+                                                                                                name: variantName,
+                                                                                                sellingPrice: variantSellingPrice,
+                                                                                                originalPrice: 0,
+                                                                                                images: [variant.images[0]],
+                                                                                                inventory: 0
+                                                                                            };
+                                                                                            const response = await fetch(`/api/admin/products-mmo/${editingId}`, {
+                                                                                                method: 'PATCH',
+                                                                                                headers: { 'Content-Type': 'application/json' },
+                                                                                                body: JSON.stringify({ action: 'update', variantIndex: idx, variantData })
+                                                                                            });
+                                                                                            if (response.ok) {
+                                                                                                await fetchProducts();
+                                                                                                // Lấy lại dữ liệu sản phẩm vừa sửa để cập nhật formData
+                                                                                                if (editingId) {
+                                                                                                    try {
+                                                                                                        const res = await fetch(`/api/admin/products-mmo/${editingId}`);
+                                                                                                        if (res.ok) {
+                                                                                                            const data = await res.json();
+                                                                                                            if (data.data) {
+                                                                                                                setFormData({
+                                                                                                                    ...data.data,
+                                                                                                                    uses: data.data.uses || '',
+                                                                                                                    variants: Array.isArray(data.data.variants) ? data.data.variants : [],
+                                                                                                                });
+                                                                                                            }
+                                                                                                        }
+                                                                                                    } catch { }
+                                                                                                }
+                                                                                                setEditingVariantIndex(null);
+                                                                                                setVariantName('');
+                                                                                                setVariantSellingPrice(0);
+                                                                                                setVariantImage('');
+                                                                                            } else {
+                                                                                                const errorData = await response.json();
+                                                                                                alert('Lỗi cập nhật loại sản phẩm: ' + (errorData.error || 'Không thể cập nhật loại sản phẩm'));
+                                                                                            }
+                                                                                        } catch (error) {
+                                                                                            alert('Lỗi khi cập nhật loại sản phẩm: ' + (error instanceof Error ? error.message : 'Unknown error'));
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }}
+                                                                            className="bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 mr-2"
+                                                                        >
+                                                                            Lưu
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setEditingVariantIndex(null);
+                                                                                setVariantName('');
+                                                                                setVariantSellingPrice(0);
+                                                                                setVariantImage('');
+                                                                            }}
+                                                                            className="bg-gray-300 text-gray-800 px-3 py-1 rounded-lg hover:bg-gray-400"
+                                                                        >
+                                                                            Hủy
+                                                                        </button>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setVariantName(variant.name);
+                                                                                setVariantSellingPrice(variant.sellingPrice);
+                                                                                setVariantImage(variant.images[0] || '');
+                                                                                setEditingVariantIndex(idx);
+                                                                            }}
+                                                                            className="bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 mr-2"
+                                                                        >
+                                                                            Sửa
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => removeVariant(idx)}
+                                                                            className="bg-red-600 text-white px-3 py-1 rounded-lg hover:bg-red-700"
+                                                                        >
+                                                                            Xóa
+                                                                        </button>
+                                                                    </>
+                                                                )}
+                                                                {/* Modal xác nhận xóa variant */}
+                                                                {confirmDeleteVariantIndex !== null && (
+                                                                    <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+                                                                        <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
+                                                                            <h3 className="text-lg font-semibold mb-4 text-gray-900">Xác nhận xóa loại sản phẩm</h3>
+                                                                            <p className="mb-6 text-gray-700">Bạn có chắc chắn muốn xóa loại sản phẩm này không?</p>
+                                                                            <div className="flex justify-end gap-3">
+                                                                                <button
+                                                                                    onClick={cancelRemoveVariant}
+                                                                                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                                                                >
+                                                                                    Hủy
+                                                                                </button>
+                                                                                <button
+                                                                                    onClick={confirmRemoveVariant}
+                                                                                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                                                                                >
+                                                                                    Xóa
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             {/* Images list - for reference */}
                                             {formData.images.map((img, imageIndex) => (
@@ -650,48 +922,9 @@ function ProductMMOPage() {
                                         </div>
                                     )}
                                 </div>
-
-                                {/* Display all variants summary */}
-                                {formData.variants && formData.variants.length > 0 && (
-                                    <div className="border-t border-gray-200 pt-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Tổng hợp loại sản phẩm</h3>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            {formData.variants.map((variant, index) => (
-                                                <div key={index} className="border border-gray-300 rounded-lg p-4">
-                                                    <div className="mb-3">
-                                                        <h5 className="font-medium text-gray-900 mb-2">{variant.name}</h5>
-                                                        <div className="space-y-1 text-sm text-gray-600 mb-3">
-                                                            <p>Giá bán: <span className="font-semibold text-blue-600">{(variant.sellingPrice ?? 0).toLocaleString()} đ</span></p>
-                                                            <p>Giá gốc: <span className="font-semibold text-gray-900">{(variant.originalPrice ?? 0).toLocaleString()} đ</span></p>
-                                                            <p>Tồn kho: <span className="font-semibold text-gray-900">{variant.inventory ?? 0}</span></p>
-                                                        </div>
-                                                    </div>
-                                                    {variant.images && variant.images.length > 0 && (
-                                                        <div className="mb-3">
-                                                            <p className="text-xs font-medium text-gray-600 mb-2">Hình ảnh:</p>
-                                                            <div className="grid grid-cols-3 gap-2">
-                                                                {variant.images.map((img, imgIdx) => (
-                                                                    <div key={imgIdx} className="relative">
-                                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                                        <img src={img} alt={`${variant.name} ${imgIdx + 1}`} className="w-full h-12 object-cover rounded" />
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeVariant(index)}
-                                                        className="w-full px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200"
-                                                    >
-                                                        Xóa loại
-                                                    </button>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
+                                {/* Basic Info */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                </div>
                                 {/* Basic Info */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -845,6 +1078,27 @@ function ProductMMOPage() {
                                         rows={2}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
+                                </div>
+
+                                {/* Uses (Công dụng) */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Công dụng (mỗi dòng là 1 gạch đầu dòng)</label>
+                                    <textarea
+                                        name="uses"
+                                        value={formData.uses || ''}
+                                        onChange={handleInputChange}
+                                        rows={3}
+                                        placeholder="Nhập công dụng, mỗi dòng là một gạch đầu dòng"
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    />
+                                    {/* Hiển thị preview dạng gạch đầu dòng */}
+                                    {formData.uses && (
+                                        <ul className="list-disc pl-6 mt-2 text-gray-700 text-sm">
+                                            {formData.uses.split('\n').filter(line => line.trim() !== '').map((line, idx) => (
+                                                <li key={idx}>{line}</li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </div>
 
                                 {/* Tags */}

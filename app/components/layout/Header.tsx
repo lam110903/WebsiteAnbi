@@ -265,7 +265,7 @@ function Header() {
                             />
                         </div>
                         <div className="hidden md:flex flex-col leading-tight">
-                            <span className="text-xl font-extrabold text-red-400">AnBi</span>
+                            <span className="text-xl font-extrabold text-red-400">Anbi</span>
                         </div>
                     </Link>
 

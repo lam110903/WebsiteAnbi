@@ -78,7 +78,7 @@ export default function Banner() {
                             Tại Đây!
                         </Link>
                     </div> */}
-                    <h1 className="text-3xl md:text-5xl font-extrabold text-purple-800 text-center mb-2 drop-shadow-lg">
+                    {/* <h1 className="text-3xl md:text-5xl font-extrabold text-purple-800 text-center mb-2 drop-shadow-lg">
                         Sản Phẩm Hiện Đại<br />
                         <span className="text-orange-500 transition-all duration-500 animate-fadeIn" style={{ minHeight: 56 }}>
                             Ứng Dụng Trong {typed}
@@ -88,7 +88,7 @@ export default function Banner() {
                     <div className="flex gap-4 mt-4">
                         <button onClick={() => window.location.href = '/product/linh-kien'} className="px-6 py-3 rounded-full bg-gradient-to-r from-orange-400 to-pink-500 text-white font-bold shadow hover:scale-105 transition-all duration-300">Sản phẩm !</button>
                         <button onClick={() => window.location.href = '/servicess/design-web'} className="px-6 py-3 rounded-full bg-white border border-purple-300 text-purple-700 font-bold shadow hover:bg-purple-50 transition-all duration-300">Xem Thêm Mẫu Website</button>
-                    </div>
+                    </div> */}
                 </div>
             </div>
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">

@@ -21,6 +21,7 @@ import {
     Clapperboard,
     Radio,
     Pen,
+    Key,
 
 } from 'lucide-react';
 
@@ -50,6 +51,7 @@ const QuestionSeoPage = lazy(() => import("../../questionseo/page"));
 // MMO
 const ProductMMOPage = lazy(() => import("../../productMMO/page"));
 const CategoryMMO = lazy(() => import("../../categoryMMO/page"));
+const NotifyMMO = lazy(() => import("../../notifyMMO/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -265,6 +267,7 @@ export default function Sidebar() {
                 { key: "smm-interface", label: "Giao diện Mạng xã hội" },
                 { key: "productMMO", label: "Sản phẩm số" },
                 { key: "categoryMMO", label: "Danh mục Sản phẩm số" },
+                { key: "notifyMMO", label: "Thông báo MMO" },
                 { key: "smm-order", label: "Đơn hàng Mạng xã hội" },
             ],
         },
@@ -438,6 +441,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <CategoryMMO />
+                    </Suspense>
+                );
+            case "notifyMMO":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <NotifyMMO />
                     </Suspense>
                 );
             case "cai-dat":

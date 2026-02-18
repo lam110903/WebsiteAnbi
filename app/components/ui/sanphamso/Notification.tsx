@@ -1,8 +1,25 @@
 'use client';
-import React from 'react';
-import { Phone, Mail, Megaphone } from 'lucide-react'; // Nếu bạn dùng lucide-react, hoặc thay bằng emoji
+import React, { useEffect, useState } from 'react';
+import { Phone, Mail, Megaphone } from 'lucide-react';
+
+interface Notify { _id: string; text: string; }
 
 function Notification() {
+    const [notifies, setNotifies] = useState<Notify[]>([]);
+
+    useEffect(() => {
+        const fetchNotifies = async () => {
+            try {
+                const res = await fetch('/api/admin/notify-mmo');
+                if (res.ok) {
+                    const data = await res.json();
+                    setNotifies(Array.isArray(data.data) ? data.data : []);
+                }
+            } catch { }
+        };
+        fetchNotifies();
+    }, []);
+
     return (
         <>
             <style>{`
@@ -13,7 +30,7 @@ function Notification() {
                 .animate-marquee {
                     display: flex;
                     width: max-content;
-                    animation: scroll 15s linear infinite;
+                    animation: scroll 9s linear infinite;
                 }
                 .animate-marquee:hover {
                     animation-play-state: paused;
@@ -33,22 +50,19 @@ function Notification() {
                     {/* Vùng chữ chạy */}
                     <div className="flex-1 overflow-hidden h-full flex items-center bg-black/5">
                         <div className="animate-marquee flex items-center gap-12 whitespace-nowrap">
-                            {/* Nội dung lặp lại 2 lần để tạo hiệu ứng vô tận */}
+                            {/* Lặp lại thông báo để tạo hiệu ứng vô tận */}
                             {[1, 2].map((i) => (
                                 <div key={i} className="flex items-center gap-12">
-                                    <span className="flex items-center gap-2 text-sm md:text-base font-medium">
-                                        <Phone size={14} className="text-red-200" />
-                                        Hotline: <strong className="text-yellow-300">0387 440 192</strong>
-                                    </span>
-                                    <span className="flex items-center gap-2 text-sm md:text-base font-medium">
-                                        <Mail size={14} className="text-red-200" />
-                                        Email: <strong className="text-yellow-300">cskh@taphoammo.com</strong>
-                                    </span>
-                                    <span className="opacity-50">|</span>
-                                    <span className="text-sm md:text-base font-medium">
-                                        Chào mừng bạn đến với <span className="italic">Tạp Hoá MMO</span> - Uy tín, chất lượng hàng đầu!
-                                    </span>
-                                    <span className="opacity-50">|</span>
+                                    {notifies.length > 0 ? (
+                                        notifies.map((notify) => (
+                                            <span key={notify._id} className="text-sm md:text-base font-medium flex items-center gap-2">
+                                                <Megaphone size={14} className="text-yellow-300" />
+                                                {notify.text}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="text-sm md:text-base font-medium italic opacity-70">Chưa có thông báo nào.</span>
+                                    )}
                                 </div>
                             ))}
                         </div>

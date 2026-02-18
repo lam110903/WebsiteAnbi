@@ -79,12 +79,12 @@ function ProductCategory() {
                                         <div className="flex items-end">
                                             {/* Khung tên danh mục */}
                                             <div
-                                                className="relative bg-red-600 text-white px-8 py-2.5 font-bold uppercase tracking-wider text-lg md:text-xl shadow-lg z-10"
+                                                className="relative bg-red-600 text-white px-5 py-1.5 font-bold uppercase tracking-wider text-base md:text-lg shadow-lg z-10"
                                                 style={{ clipPath: 'polygon(0 0, 92% 0, 100% 100%, 0% 100%)' }}
                                             >
                                                 {category.name}
                                                 {/* Hiệu ứng bóng chéo nhẹ ở cạnh */}
-                                                <div className="absolute top-0 right-0 w-4 h-full bg-red-700 opacity-30 transform translate-x-2"></div>
+                                                <div className="absolute top-0 right-0 w-3 h-full bg-red-700 opacity-30 transform translate-x-1.5"></div>
                                             </div>
 
                                             {/* Đường line kẻ dài phía sau */}
@@ -104,43 +104,44 @@ function ProductCategory() {
 
                                             return (
                                                 <Link key={product._id} href={`/product/san-pham-so/${product._id}`}>
-                                                <div className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer">
-                                                    <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
-                                                        <img
-                                                            src={mainImage}
-                                                            alt={product.name}
-                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        />
-                                                        {discount > 0 && (
-                                                            <div className="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded">
-                                                                -{discount}%
-                                                            </div>
-                                                        )}
-                                                        {product.inventory === 0 && (
-                                                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                                                                <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                                    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col cursor-pointer">
+                                                        <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
+                                                            <img
+                                                                src={mainImage}
+                                                                alt={product.name}
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                            {/* Discount badge on image removed as requested */}
+                                                            {product.inventory === 0 && (
+                                                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                                                    <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
 
-                                                    <div className="p-4 flex flex-col flex-grow">
-                                                        <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
-                                                            {product.name}
-                                                        </h3>
-                                                        <div className="mt-auto">
-                                                            <div className="flex flex-col">
-                                                                <span className="text-red-600 font-black text-base">
-                                                                    {product.sellingPrice.toLocaleString('vi-VN')}đ
-                                                                </span>
-                                                                {discount > 0 && (
-                                                                    <span className="text-[10px] text-gray-400 line-through">
-                                                                        {product.originalPrice.toLocaleString('vi-VN')}đ
+                                                        <div className="p-4 flex flex-col flex-grow">
+                                                            <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
+                                                                {product.name}
+                                                            </h3>
+                                                            <div className="mt-auto">
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="text-black font-bold text-base md:text-lg">
+                                                                        {product.sellingPrice.toLocaleString('vi-VN')}<span className="text-sm align-top font-bold">đ</span>
                                                                     </span>
-                                                                )}
+                                                                    {discount > 0 && (
+                                                                        <>
+                                                                            <span className="text-gray-400 text-sm md:text-base line-through align-bottom font-semibold">
+                                                                                {product.originalPrice.toLocaleString('vi-VN')}<span className="text-sm align-top">đ</span>
+                                                                            </span>
+                                                                            <span className="ml-2 inline-block bg-[#d32f2f] text-white font-bold px-2 py-0.5 rounded-lg text-xs align-middle" style={{ minWidth: '36px', textAlign: 'center' }}>
+                                                                                -{discount}%
+                                                                            </span>
+                                                                        </>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                </div>
                                                 </Link>
                                             );
                                         })}

@@ -20,6 +20,7 @@ export interface IProductMMO extends Document {
   discountStartDate?: string | Date;
   discountEndDate?: string | Date;
   notes?: string;
+  uses?: string;
   inventory: number;
   sold: number;
   isOutstanding: boolean;
@@ -48,6 +49,7 @@ const ProductMMOSchema: Schema = new Schema({
   discountStartDate: { type: Date, default: null },
   discountEndDate: { type: Date, default: null },
   notes: { type: String, default: '' },
+  uses: { type: String, default: '' },
   inventory: { type: Number, required: true, default: 0 },
   sold: { type: Number, default: 0 },
   isOutstanding: { type: Boolean, default: false },

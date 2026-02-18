@@ -112,6 +112,44 @@ export default function FeatureSection() {
     const [active, setActive] = useState(1);
     const [loading, setLoading] = useState(true);
 
+    // Typing animation state
+    const typingWords = useMemo(() => [
+        "Thiết kế Website",
+        "Phần mềm quản trị doanh nghiệp",
+        "Phần mềm AI",
+        "Sản phẩm số",
+        "Phần cứng",
+        "Marketing"
+    ], []);
+    const [typedIndex, setTypedIndex] = useState(0);
+    const [typedText, setTypedText] = useState("");
+    const [isDeleting, setIsDeleting] = useState(false);
+    const typingSpeed = 80;
+    const deletingSpeed = 40;
+    const pauseTime = 1200;
+
+    React.useEffect(() => {
+        let timer: NodeJS.Timeout;
+        const currentWord = typingWords[typedIndex];
+        if (!isDeleting && typedText.length < currentWord.length) {
+            timer = setTimeout(() => {
+                setTypedText(currentWord.slice(0, typedText.length + 1));
+            }, typingSpeed);
+        } else if (isDeleting && typedText.length > 0) {
+            timer = setTimeout(() => {
+                setTypedText(currentWord.slice(0, typedText.length - 1));
+            }, deletingSpeed);
+        } else if (!isDeleting && typedText.length === currentWord.length) {
+            timer = setTimeout(() => setIsDeleting(true), pauseTime);
+        } else if (isDeleting && typedText.length === 0) {
+            timer = setTimeout(() => {
+                setIsDeleting(false);
+                setTypedIndex((prev) => (prev + 1) % typingWords.length);
+            }, 400);
+        }
+        return () => clearTimeout(timer);
+    }, [typedText, isDeleting, typedIndex, typingWords]);
+
     // Sử dụng useMemo để tránh currentTab được tính toán lại không cần thiết
     const currentTab = useMemo(() => findActiveTab(active), [active]);
 
@@ -142,7 +180,12 @@ export default function FeatureSection() {
                         </span>
                     </h2>
                     <p className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg lg:text-xl text-gray-500 max-w-2xl mx-auto px-4">
-                        Giải pháp toàn diện từ Website, Phần mềm quản trị doanh nghiệp, Phần cứng đến Marketing.
+                        Giải pháp toàn diện từ:
+                        <span className="ml-2 font-semibold text-orange-500 typing-effect">
+                            {typedText}
+                            <span className="blinking-cursor">|</span>
+                        </span>
+                        .
                     </p>
                 </div>
 
@@ -251,6 +294,23 @@ export default function FeatureSection() {
                     }
                     .scrollbar-hide::-webkit-scrollbar {
                         display: none;
+                    }
+                    /* Typing effect */
+                    .typing-effect {
+                        display: inline-block;
+                        min-width: 120px;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        vertical-align: middle;
+                    }
+                    .blinking-cursor {
+                        display: inline-block;
+                        width: 1ch;
+                        animation: blink-cursor 1s steps(2, start) infinite;
+                    }
+                    @keyframes blink-cursor {
+                        0%, 100% { opacity: 1; }
+                        50% { opacity: 0; }
                     }
                 `}</style>
             </div>

@@ -2,6 +2,47 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import ProductMMO from '@/lib/models/productMMO';
 
+// PATCH: update or delete a variant in a product
+export async function PATCH(
+    request: NextRequest,
+    props: { params: Promise<{ id: string }> }
+) {
+    try {
+        await dbConnect();
+        const params = await props.params;
+        const { id } = params;
+        if (!id) {
+            return NextResponse.json({ success: false, error: 'Product ID required' }, { status: 400 });
+        }
+        const body = await request.json();
+        // body: { action: 'update'|'delete', variantIndex: number, variantData? }
+        const { action, variantIndex, variantData } = body;
+        if (typeof variantIndex !== 'number') {
+            return NextResponse.json({ success: false, error: 'variantIndex required' }, { status: 400 });
+        }
+        const product = await ProductMMO.findById(id);
+        if (!product) {
+            return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
+        }
+        if (!Array.isArray(product.variants)) product.variants = [];
+        if (action === 'update') {
+            if (!variantData) {
+                return NextResponse.json({ success: false, error: 'variantData required for update' }, { status: 400 });
+            }
+            product.variants[variantIndex] = variantData;
+        } else if (action === 'delete') {
+            product.variants.splice(variantIndex, 1);
+        } else {
+            return NextResponse.json({ success: false, error: 'Invalid action' }, { status: 400 });
+        }
+        await product.save();
+        return NextResponse.json({ success: true, data: product });
+    } catch (error) {
+        console.error('Error patching MMO product variant:', error);
+        return NextResponse.json({ success: false, error: 'Failed to patch product variant' }, { status: 500 });
+    }
+}
+
 export async function PUT(
     request: NextRequest,
     props: { params: Promise<{ id: string }> }
