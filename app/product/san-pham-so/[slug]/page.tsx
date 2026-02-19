@@ -1,9 +1,10 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
-import { FiShoppingCart, FiHeart, FiShare2 } from 'react-icons/fi';
+import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
+import { FiHeart, FiShare2 } from 'react-icons/fi';
 import { CreditCard } from 'lucide-react';
 
 interface Product {
@@ -34,8 +35,21 @@ interface Variant {
 }
 
 function ProductDetail() {
+    // Lấy hàm fetchWebUserMeta từ context hoặc import nếu cần
+    // Giả sử đã có import hoặc context: import { fetchWebUserMeta } from '...';
+    const [showBuyNowModal, setShowBuyNowModal] = useState(false);
+    const [buyerName, setBuyerName] = useState('');
+    const [buyerPhone, setBuyerPhone] = useState('');
+    const [buyerEmail, setBuyerEmail] = useState('');
+    const [buyerNote, setBuyerNote] = useState('');
+    const [discountCode, setDiscountCode] = useState('');
+    const [formError, setFormError] = useState('');
     const [showShare, setShowShare] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [errorType, setErrorType] = useState<'auth' | 'balance' | ''>('');
+    // Firebase auth
+    const { user, loading: authLoading } = useFirebaseAuth();
+    // ...existing code...
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
 
     const handleShareClick = () => {
@@ -77,9 +91,11 @@ function ProductDetail() {
     const [product, setProduct] = useState<Product | null>(null);
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
+    const router = useRouter();
     const [selectedImage, setSelectedImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
+    const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
 
     const fetchProductDetail = useCallback(async () => {
         try {
@@ -109,13 +125,31 @@ function ProductDetail() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [slug]);
 
     useEffect(() => {
         if (slug) {
             fetchProductDetail();
         }
     }, [slug, fetchProductDetail]);
+
+    // Auto-fill email when Firebase user is available
+    useEffect(() => {
+        if (user && user.email) {
+            setBuyerEmail(user.email);
+            // clear previous auth error if any
+            if (errorType === 'auth') setErrorType('');
+        }
+    }, [user, errorType]);
+
+    // Show a temporary message while auth state is being determined
+    useEffect(() => {
+        if (authLoading) {
+            setFormError('Đang xác thực người dùng...');
+        } else {
+            if (formError === 'Đang xác thực người dùng...') setFormError('');
+        }
+    }, [authLoading, formError]);
 
     // Reset image index when variant changes
     useEffect(() => {
@@ -133,9 +167,167 @@ function ProductDetail() {
     };
 
     const handleAddToCart = () => {
-        if (product && quantity > 0) {
-            console.log(`Thêm ${quantity} sản phẩm vào giỏ hàng:`, product.name);
-            // TODO: Gọi API thêm vào giỏ hàng
+        if (variantInventory === 0) return;
+        setShowBuyNowModal(true);
+    };
+
+    const handleBuyNowSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setFormError('');
+        // Kiểm tra họ tên: không ký tự đặc biệt, không để trống
+        const nameRegex = /^[a-zA-ZÀ-ỹ\s]+$/u;
+        if (!buyerName.trim()) {
+            setFormError('Vui lòng nhập họ và tên.');
+            return;
+        }
+        if (!nameRegex.test(buyerName.trim())) {
+            setFormError('Họ và tên không được chứa ký tự đặc biệt hoặc số.');
+            return;
+        }
+        // Kiểm tra số điện thoại: chỉ số, 9-11 số, bắt đầu bằng 0
+        const phoneRegex = /^0\d{9,10}$/;
+        if (!buyerPhone.trim()) {
+            setFormError('Vui lòng nhập số điện thoại.');
+            return;
+        }
+        if (!phoneRegex.test(buyerPhone.trim())) {
+            setFormError('Số điện thoại không đúng định dạng.');
+            return;
+        }
+        // Kiểm tra email: bắt buộc, đúng định dạng
+        const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,}$/;
+        if (!buyerEmail.trim()) {
+            setFormError('Vui lòng nhập địa chỉ email.');
+            return;
+        }
+        if (!emailRegex.test(buyerEmail.trim())) {
+            setFormError('Địa chỉ email không đúng định dạng.');
+            return;
+        }
+
+        // Kiểm tra số dư tài khoản thực tế trước khi đặt hàng
+        try {
+            if (!product) {
+                setFormError('Không tìm thấy thông tin sản phẩm.');
+                return;
+            }
+            // Lấy số dư thực tế từ API nếu có email
+            let currentBalance: number | null = null;
+            let userExists = false;
+            const parseBalanceClient = (v: unknown): number => {
+                if (v === undefined || v === null) return 0;
+                if (typeof v === 'number') return v;
+                try {
+                    const s = String(v);
+                    const digits = s.replace(/[^0-9-]/g, '');
+                    return digits ? Number(digits) : 0;
+                } catch {
+                    return 0;
+                }
+            };
+            if (buyerEmail) {
+                const balanceRes = await fetch(`/api/sanphamso/order?email=${encodeURIComponent(buyerEmail)}`);
+                if (balanceRes.ok) {
+                    const balanceData = await balanceRes.json();
+                    console.log('Balance API response:', balanceData, 'buyerEmail:', buyerEmail);
+                    if (balanceData) {
+                        if (balanceData.balance != null) currentBalance = parseBalanceClient(balanceData.balance);
+                        userExists = !!balanceData.userExists;
+                    }
+                } else {
+                    console.log('Balance API fetch failed:', balanceRes.status, await balanceRes.text());
+                }
+            }
+            // Fallback: if API says user doesn't exist but we have Firebase uid, try users/list by uid
+            const firebaseUid = user && (user as { uid?: string }).uid ? (user as { uid?: string }).uid : undefined;
+            if (!userExists && firebaseUid) {
+                try {
+                    const resList = await fetch('/api/admin/users/list');
+                    if (resList.ok) {
+                        const dataList = await resList.json();
+                        type AdminUser = { id: string; balance?: number | string; totalRecharged?: number; group?: string; points?: number };
+                        const match = (dataList.users || [] as AdminUser[]).find((u: AdminUser) => u.id === firebaseUid);
+                        console.log('Fallback users/list lookup result for uid', firebaseUid, match);
+                        if (match) {
+                            currentBalance = typeof match.balance === 'number' ? match.balance : parseBalanceClient(match.balance);
+                            userExists = true;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Fallback users/list fetch failed', err);
+                }
+            }
+            console.log('Balance check:', { currentBalance, userExists, typeofCurrentBalance: typeof currentBalance, totalPrice, typeofTotalPrice: typeof totalPrice, variantSellingPrice, typeofVariant: typeof variantSellingPrice });
+            console.log('Compare numbers:', { currentBalanceNum: Number(currentBalance ?? 0), totalPrice: Number(totalPrice) });
+            // Nếu user không tồn tại trong DB
+            if (!userExists) {
+                if (user && user.email && user.email === buyerEmail) {
+                    // user authenticated but no DB record -> treat as zero balance
+                    currentBalance = 0;
+                } else {
+                    setFormError('Vui lòng đăng nhập để tiếp tục.');
+                    setErrorType('auth');
+                    return;
+                }
+            }
+            const currentBalanceNum = Number(currentBalance ?? 0);
+            if (currentBalanceNum < totalPrice) {
+                setFormError('Số dư tài khoản không đủ để mua sản phẩm này.');
+                setErrorType('balance');
+                return;
+            }
+            const orderData = {
+                productName: product.name,
+                variantName: selectedVariant?.name || '',
+                quantity,
+                price: variantSellingPrice,
+                totalPrice,
+                buyerName,
+                buyerPhone,
+                buyerEmail,
+                buyerNote,
+            };
+            const res = await fetch('/api/sanphamso/order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ order: orderData, userEmail: buyerEmail, userUid: (user as { uid?: string })?.uid || null })
+            });
+            const result = await res.json();
+            console.log('Order API response:', result);
+            // Nếu API trả về lỗi, hiển thị message lỗi
+            if (!res.ok) {
+                const msg = result?.message || 'Có lỗi xảy ra, vui lòng thử lại.';
+                if (msg.includes('Không đủ số dư')) {
+                    setFormError('Số dư tài khoản không đủ để mua sản phẩm này.');
+                } else {
+                    setFormError(msg);
+                }
+                return;
+            }
+            // Thành công: cập nhật số dư phía client (nếu server trả về) rồi chuyển sang checkout
+            setShowBuyNowModal(false);
+            setBuyerName(''); setBuyerPhone(''); setBuyerEmail(''); setBuyerNote(''); setDiscountCode('');
+            setErrorType('');
+            if (result && result.newBalance !== undefined && result.newBalance !== null) {
+                // Update webUserMeta if present
+                try {
+                    setWebUserMeta((prev) => prev ? { ...prev, balance: Number(result.newBalance) } : prev);
+                    // notify other pages/components about balance update
+                    if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('balanceUpdated', { detail: Number(result.newBalance) }));
+                    }
+                } catch (e) {
+                    console.warn('Failed to update webUserMeta with newBalance', e);
+                }
+            }
+            if (result._id) {
+                router.push(`/product/san-pham-so/checkout?orderId=${result._id}`);
+            } else {
+                router.push('/product/san-pham-so/checkout');
+            }
+            // ...existing code...
+        } catch {
+            setFormError('Không thể kết nối máy chủ. Vui lòng thử lại.');
         }
     };
 
@@ -189,7 +381,6 @@ function ProductDetail() {
         );
     }
 
-    const discount = calculateDiscount(product.originalPrice, product.sellingPrice);
     const mainImage = product.images?.[0] || '/images/placeholder.jpg';
 
     // Get active variant data with safe fallbacks
@@ -206,6 +397,10 @@ function ProductDetail() {
         : product.inventory;
     const variantDiscount = calculateDiscount(variantOriginalPrice, variantSellingPrice);
 
+    // Tính tổng giá theo số lượng
+    const totalPrice = variantSellingPrice * quantity;
+    // Tính tổng giá cho modal (có thể tách biến riêng nếu cần)
+
     return (
         <div className="min-h-screen flex flex-col bg-white">
             <Header />
@@ -214,12 +409,12 @@ function ProductDetail() {
             <div className="flex-1 py-8">
                 <div className="max-w-7xl mx-auto px-4">
                     {/* Breadcrumb */}
-                    <nav className="flex items-center gap-2 text-base mb-8" aria-label="Breadcrumb">
+                    <nav className="flex items-center gap-1 text-sm mb-4" aria-label="Breadcrumb">
                         <ol className="flex items-center gap-2">
                             <li>
                                 <button
                                     onClick={() => window.location.href = '/'}
-                                    className="flex items-center gap-1 text-gray-500 hover:text-orange-600 transition-colors font-medium px-2 py-1 rounded hover:bg-blue-50"
+                                    className="flex items-center gap-1 text-gray-500 hover:text-orange-600 transition-colors font-medium px-2 py-1 rounded hover:bg-blue-50 text-sm"
                                     aria-label="Trang chủ"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7m-9 2v8m4-8v8m5 0a2 2 0 002-2V7a2 2 0 00-.59-1.41l-7-7a2 2 0 00-2.82 0l-7 7A2 2 0 003 7v11a2 2 0 002 2h3" /></svg>
@@ -227,12 +422,12 @@ function ProductDetail() {
                                 </button>
                             </li>
                             <li>
-                                <span className="text-gray-400">/</span>
+                                <span className="text-gray-400 text-sm">/</span>
                             </li>
                             <li>
                                 <button
                                     onClick={() => window.history.back()}
-                                    className="flex items-center gap-1 text-gray-500 hover:text-orange-600 transition-colors font-medium px-2 py-1 rounded hover:bg-blue-50"
+                                    className="flex items-center gap-1 text-gray-500 hover:text-orange-600 transition-colors font-medium px-2 py-1 rounded hover:bg-blue-50 text-sm"
                                     aria-label="Sản phẩm số"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h18M3 12h18M3 17h18" /></svg>
@@ -240,10 +435,10 @@ function ProductDetail() {
                                 </button>
                             </li>
                             <li>
-                                <span className="text-gray-400">/</span>
+                                <span className="text-gray-400 text-sm">/</span>
                             </li>
                             <li>
-                                <span className="text-gray-900 font-bold bg-blue-50 px-2 py-1 rounded">
+                                <span className="text-gray-900 font-bold bg-blue-50 px-2 py-1 rounded text-sm">
                                     {product.name}
                                 </span>
                             </li>
@@ -283,7 +478,7 @@ function ProductDetail() {
                                                 key={index}
                                                 onClick={() => handleImageClick(img)}
                                                 className={`relative w-16 h-16 rounded border-2 transition-all ${isSelected
-                                                    ? 'border-blue-600'
+                                                    ? 'border-orange-600'
                                                     : 'border-gray-200 hover:border-gray-400'
                                                     }`}
                                             >
@@ -376,9 +571,7 @@ function ProductDetail() {
                                         {product.variants.map((variant) => {
                                             // Use variant price if available, otherwise use product price
                                             const vSellingPrice = (variant.sellingPrice && variant.sellingPrice > 0) ? variant.sellingPrice : product.sellingPrice;
-                                            const vOriginalPrice = (variant.originalPrice && variant.originalPrice > 0) ? variant.originalPrice : product.originalPrice;
                                             const vInventory = (variant.inventory && variant.inventory > 0) ? variant.inventory : product.inventory;
-                                            const vDiscount = calculateDiscount(vOriginalPrice, vSellingPrice);
 
                                             return (
                                                 <button
@@ -453,13 +646,101 @@ function ProductDetail() {
                                     onClick={handleAddToCart}
                                     disabled={variantInventory === 0}
                                     className={`flex-1 py-2.5 px-5 rounded-lg font-bold text-sm text-white flex items-center justify-center gap-2 transition-all ${variantInventory > 0
-                                        ? 'bg-blue-600 hover:bg-blue-700 active:scale-95'
+                                        ? 'bg-orange-600 hover:bg-orange-700 active:scale-95'
                                         : 'bg-gray-400 cursor-not-allowed'
                                         }`}
                                 >
                                     <CreditCard className="w-5 h-5" />
                                     {variantInventory > 0 ? 'Mua Ngay' : 'Hết hàng'}
                                 </button>
+                                {/* Modal mua ngay */}
+                                {showBuyNowModal && (
+                                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                                        <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl md:max-w-3xl sm:max-w-lg p-0 relative animate-fadeIn overflow-y-auto max-h-[95vh]">
+                                            <button className="absolute top-4 right-4 text-gray-400 hover:text-red-500 text-2xl font-bold z-10" onClick={() => setShowBuyNowModal(false)}>&times;</button>
+                                            <div className="flex flex-col md:flex-row min-h-[380px] w-full">
+                                                {/* Left: Ảnh, tên, giá, lưu ý */}
+                                                <div className="md:w-1/2 w-full p-8 sm:p-4 flex flex-col items-center border-b md:border-b-0 md:border-r border-gray-200 justify-center">
+                                                    <img
+                                                        src={variantImages?.[selectedImage] || mainImage}
+                                                        alt={product.name}
+                                                        className="w-32 h-32 sm:w-24 sm:h-24 object-cover rounded mb-4 border max-w-full"
+                                                        style={{ maxWidth: '100%', height: 'auto' }}
+                                                    />
+                                                    <div className="font-bold text-lg text-gray-900 text-center mb-1 break-words">{product.name}{selectedVariant ? ` - ${selectedVariant.name}` : ''}</div>
+                                                    <div className="text-red-600 font-black text-2xl mb-3">{variantSellingPrice.toLocaleString('vi-VN')}đ</div>
+                                                    <div className="text-left w-full">
+                                                        <div className="font-semibold text-base text-gray-700 mb-1">Lưu ý:</div>
+                                                        <ul className="text-sm md:text-base text-gray-700 list-disc pl-4 mb-2">
+                                                            <li>Chúng tôi sẽ gửi thông tin sản phẩm như tài khoản, mật khẩu...Thông qua gmail và hóa đơn bảo hành điện tử qua thông tin Quý khách cung cấp trong đơn hàng. <span className="font-bold">Vui lòng nhập gmail và số điện thoại đúng .</span></li>
+                                                            <li>Nếu có thắc mắc về đơn hàng hoặc thắc mắc trong quá trình sử dụng vui lòng liên hệ hotline/zalo: <span className="font-semibold">0387440192</span> để được hỗ trợ nhanh nhất!</li>
+                                                            <li>Giữa muôn vàn lựa chọn, cảm ơn Quý khách đã cho chúng tôi được phục vụ, xin cảm ơn!</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                                {/* Right: Form nhập thông tin */}
+                                                <div className="md:w-1/2 w-full p-8 sm:p-4 flex flex-col justify-center">
+                                                    <h3 className="text-lg font-bold text-orange-500 mb-3">Thông tin người mua</h3>
+                                                    <form onSubmit={handleBuyNowSubmit} className="flex flex-col gap-3">
+                                                        <div className="flex flex-col sm:flex-row gap-3">
+                                                            <input type="text" className="border rounded px-3 py-2 text-sm flex-1 min-w-0" placeholder="Họ và tên" value={buyerName} onChange={e => setBuyerName(e.target.value)} required />
+                                                            <input type="tel" className="border rounded px-3 py-2 text-sm flex-1 min-w-0 mt-2 sm:mt-0" placeholder="Số điện thoại" value={buyerPhone} onChange={e => setBuyerPhone(e.target.value)} required />
+                                                        </div>
+                                                        <input type="email" className="border rounded px-3 py-2 text-sm" placeholder="Địa chỉ email" value={buyerEmail} onChange={e => setBuyerEmail(e.target.value)} required />
+                                                        <textarea className="border rounded px-3 py-2 text-sm" placeholder="Ghi chú đơn hàng (Không bắt buộc)" value={buyerNote} onChange={e => setBuyerNote(e.target.value)} rows={2} />
+                                                        <div className="mt-2 mb-1">
+                                                            <div className="font-semibold text-sm mb-1">Hình thức thanh toán</div>
+                                                            <label className="flex items-center gap-2 text-sm">
+                                                                <input type="radio" checked readOnly className="accent-blue-600" />
+                                                                Thanh toán trực tiếp bằng số dư tài khoản
+                                                            </label>
+                                                        </div>
+                                                        <div className="flex flex-col sm:flex-row gap-2 items-center mb-1">
+                                                            <input type="text" className="border rounded px-3 py-2 text-sm flex-1 min-w-0 mb-2 sm:mb-0" placeholder="Mã giảm giá" value={discountCode} onChange={e => setDiscountCode(e.target.value)} />
+                                                            <button type="button" className="bg-orange-500 hover:bg-orange-600 text-white rounded px-3 py-2 text-xs font-bold transition-all w-full sm:w-auto">ÁP DỤNG</button>
+                                                        </div>
+                                                        <div className="flex items-center justify-between mt-2 mb-2">
+                                                            <span className="font-semibold text-gray-700 text-sm">
+                                                                Tổng: <span className='font-bold text-xl text-red-600'>{totalPrice.toLocaleString('vi-VN')}đ</span>
+                                                                <span className="ml-2 text-sm text-gray-500">({quantity} sản phẩm)</span>
+                                                            </span>
+                                                        </div>
+                                                        {formError && <div className="text-red-600 text-sm font-semibold mb-1">{formError}</div>}
+                                                        {errorType === 'balance' && (
+                                                            <div className="flex gap-2 mt-2">
+                                                                <a href="/topup" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded">Nạp tiền</a>
+                                                            </div>
+                                                        )}
+                                                        {errorType === 'auth' && (
+                                                            <div className="flex gap-2 mt-2">
+                                                                <a href="/user/login" className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-3 rounded">Đăng nhập</a>
+                                                            </div>
+                                                        )}
+                                                        <button type="submit" className="mt-2 bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-lg transition-all text-lg w-full">ĐẶT HÀNG NGAY</button>
+                                                        {/* Responsive: modal gần full màn hình nhỏ, padding nhỏ, ảnh luôn hiển thị phía trên trên mobile */}
+                                                        <style jsx global>{`
+                                                                                                                        @media (max-width: 640px) {
+                                                                                                                            .fixed.inset-0.z-50>div {
+                                                                                                                                max-width: 98vw !important;
+                                                                                                                                min-width: 0 !important;
+                                                                                                                            }
+                                                                                                                            .md\\:flex-row {
+                                                                                                                                flex-direction: column !important;
+                                                                                                                            }
+                                                                                                                            .md\\:w-1\/2 {
+                                                                                                                                width: 100% !important;
+                                                                                                                            }
+                                                                                                                            .p-8, .sm\\:p-4 {
+                                                                                                                                padding: 12px !important;
+                                                                                                                            }
+                                                                                                                        }
+                                                                                                                    `}</style>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Action Buttons */}
