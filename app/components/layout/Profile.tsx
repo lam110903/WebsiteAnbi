@@ -190,7 +190,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                                                 console.error('Reload balance failed', e);
                                                             }
                                                         })();
-                                                        router.push('../topup');
+                                                        router.push('/topup');
                                                     }}
                                                 >
                                                     +

@@ -1,52 +1,80 @@
 'use client';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+
+type ImageItem = {
+    _id?: string;
+    imageUrl?: string;
+    title?: string;
+    link?: string;
+    alt?: string;
+    slotIndex?: number;
+};
 
 function ImageMMO() {
-    const images = [
-        {
-            src: '/images/5 START.png',
-            alt: 'Tài khoản mạng xã hội',
-            title: 'Tài khoản & Dịch vụ'
-        },
-        {
-            src: '/images/bank.png',
-            alt: 'Group Facebook',
-            title: 'Tài khoản Email & Cloud'
-        },
-        {
-            src: '/images/bục 2.png',
-            alt: 'Email & IMAP',
-            title: 'Email & Hệ thống'
-        },
-        {
-            src: '/images/san-pham-so-banner.jpg',
-            alt: 'Thiết kế website',
-            title: 'Dịch vụ thiết kế'
+    const [images, setImages] = useState<ImageItem[]>([]);
+
+    useEffect(() => {
+        let mounted = true;
+
+        async function load() {
+            try {
+                const res = await fetch('/api/image-mmo');
+                const json = await res.json();
+                const items = Array.isArray(json)
+                    ? json
+                    : Array.isArray(json?.data)
+                        ? json.data
+                        : Array.isArray(json?.items)
+                            ? json.items
+                            : [];
+                if (mounted) setImages(items as ImageItem[]);
+            } catch (e) {
+                // ignore
+            }
         }
-    ];
+
+        load();
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     return (
         <div className="w-full mb-8">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {images.map((image, index) => (
                     <div
-                        key={index}
+                        key={image._id ?? index}
                         className="relative rounded-lg overflow-hidden bg-gray-200 shadow-md hover:shadow-lg transition-shadow duration-300 group"
                     >
-                        <img
-                            src={image.src}
-                            alt={image.alt}
-                            className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-300 flex items-center justify-center">
-                            <span className="text-white font-semibold text-sm text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 px-4">
-                                {image.title}
-                            </span>
-                        </div>
+                        {image.link ? (
+                            <a href={image.link} target="_blank" rel="noreferrer">
+                                <img
+                                    src={image.imageUrl ?? '/images/placeholder.png'}
+                                    alt={image.title ?? image.alt ?? 'Image'}
+                                    className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                            </a>
+                        ) : (
+                            <img
+                                src={image.imageUrl ?? '/images/placeholder.png'}
+                                alt={image.title ?? image.alt ?? 'Image'}
+                                className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                        )}
+
+                        {image.title && (
+                            <div className="absolute left-0 right-0 bottom-0 bg-white/90 py-2 px-3 transition-all duration-300 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 pointer-events-none group-hover:pointer-events-auto">
+                                <span className="text-gray-900 font-semibold text-lg text-center block truncate">
+                                    {image.title}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 ))}
             </div>
         </div>
     );
 }
+
 export default ImageMMO;

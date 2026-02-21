@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import SidebarUser from "../../components/ui/Slidebar user";
@@ -22,6 +23,16 @@ interface OrderProduct {
     name: string;
     quantity: number;
     price: number;
+    category?: string;
+}
+
+interface SubmittedProduct {
+    _id?: string;
+    name?: string;
+    title?: string;
+    quantity?: number;
+    price?: number;
+    category?: string;
 }
 
 interface Order {
@@ -31,13 +42,24 @@ interface Order {
     products: OrderProduct[];
     total: number;
     status: string;
-    voucher?: { code?: string; discount?: number };
     discount?: number;
     finalTotal?: number;
+    submittedProducts?: SubmittedProduct[];
+    // san-pham-so single-product order shape
+    productName?: string;
+    productImage?: string;
+    price?: number;
+    quantity?: number;
+    totalPrice?: number;
+    discountAmount?: number;
+    voucherCode?: string;
+    voucherTitle?: string;
+    voucher?: { code?: string; title?: string; discount?: number };
 }
 
 function OrdersPage() {
     const { user } = useFirebaseAuth();
+    const router = useRouter();
     const [currentPage, setCurrentPage] = useState(1);
     const [filters, setFilters] = useState({
         orderId: '',
@@ -88,13 +110,73 @@ function OrdersPage() {
         });
     }, [user]);
 
+    const parseOrderDate = (order: Order): Date | null => {
+        try {
+            const anyOrder = order as unknown as Record<string, unknown>;
+            // common places (use bracket access + Record<string, unknown> to satisfy TypeScript)
+            const candidates: unknown[] = [];
+            const d1 = anyOrder['date'];
+            const d2 = anyOrder['createdAt'];
+            const d3 = anyOrder['created_at'];
+            candidates.push(d1, d2, d3);
+            if (typeof d1 === 'object' && d1 !== null) {
+                const rec = d1 as Record<string, unknown>;
+                const nested = rec['$date'] ?? rec['date'] ?? rec['$numberLong'];
+                if (nested !== undefined) candidates.push(nested);
+            }
+            for (const c of candidates) {
+                if (!c && c !== 0) continue;
+                if (typeof c === 'number') {
+                    const d = new Date(c);
+                    if (!isNaN(d.getTime())) return d;
+                }
+                if (typeof c === 'string') {
+                    const d = new Date(c);
+                    if (!isNaN(d.getTime())) return d;
+                }
+                if (typeof c === 'object' && c !== null) {
+                    // e.g. Mongo extended JSON { $date: '...' }
+                    const rec2 = c as Record<string, unknown>;
+                    const maybe = rec2['$date'] ?? rec2['date'] ?? rec2['$numberLong'];
+                    if (maybe) {
+                        const d = new Date(String(maybe));
+                        if (!isNaN(d.getTime())) return d;
+                    }
+                }
+            }
+            // fallback: extract timestamp from ObjectId
+            if (order._id && /^[0-9a-fA-F]{24}$/.test(order._id)) {
+                const ts = parseInt(order._id.substring(0, 8), 16) * 1000;
+                const d = new Date(ts);
+                if (!isNaN(d.getTime())) return d;
+            }
+        } catch {
+            // ignore
+        }
+        return null;
+    };
+
+    const formatOrderDate = (d?: Date | null) => {
+        if (!d) return '-';
+        const local = d.toLocaleString('vi-VN');
+        const ms = d.getMilliseconds().toString().padStart(3, '0');
+        return `${local}.${ms}`;
+    };
+
     // Filter orders
     const filteredOrders = orders.filter(order => {
+        const orderDate = parseOrderDate(order);
         if (filters.orderId && !order._id.toLowerCase().includes(filters.orderId.toLowerCase())) return false;
         if (filters.minPrice && order.total < Number(filters.minPrice)) return false;
         if (filters.maxPrice && order.total > Number(filters.maxPrice)) return false;
-        if (filters.fromDate && new Date(order.date) < new Date(filters.fromDate)) return false;
-        if (filters.toDate && new Date(order.date) > new Date(filters.toDate + ' 23:59:59')) return false;
+        if (filters.fromDate) {
+            const from = new Date(filters.fromDate);
+            if (!orderDate || orderDate < from) return false;
+        }
+        if (filters.toDate) {
+            const to = new Date(filters.toDate + ' 23:59:59');
+            if (!orderDate || orderDate > to) return false;
+        }
         if (filters.status) {
             const filterKey = filters.status.trim().toLowerCase();
             const orderStatusRaw = (order.status || '').toString().trim();
@@ -242,52 +324,107 @@ function OrdersPage() {
                                                 <td colSpan={6} className="py-8 text-center text-gray-500">Đang tải...</td>
                                             </tr>
                                         ) : paginatedOrders.length > 0 ? (
-                                            paginatedOrders.map((order) => (
+                                            paginatedOrders.map((order) => {
+                                                // detect MMO / digital orders (same logic used below)
+                                                const productsForDetect: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                    ? order.products
+                                                    : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
+                                                const hasDigitalCategory = productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('san-pham'))
+                                                    || productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('mmo'));
+                                                const isDigital = Boolean(order.productName) || hasDigitalCategory;
+                                                const detailPath = isDigital ? `/user/digital/${order._id}` : `/user/orders/${order._id}`;
+
+                                                return (
                                                 <tr key={order._id} className="border-b border-gray-100 hover:bg-gray-50 transition">
-                                                    <td className="py-4 px-4 text-gray-600">{new Date(order.date).toLocaleString('vi-VN')}</td>
-                                                    <td className="py-4 px-4 text-blue-600 font-medium cursor-pointer underline" onClick={() => window.location.href = `/user/orders/${order._id}`}>{getShortOrderId(order._id)}</td>
+                                                    <td className="py-4 px-4 text-gray-600">{formatOrderDate(parseOrderDate(order))}</td>
+                                                    <td className="py-4 px-4 text-blue-600 font-medium cursor-pointer underline" onClick={() => router.push(detailPath)}>{getShortOrderId(order._id)}</td>
                                                     <td className="py-4 px-4 text-gray-800">
-                                                        {order.products && order.products.length > 0
-                                                            ? order.products.map((p: OrderProduct) => `${p.name} (x${p.quantity})`).join(', ')
-                                                            : ''}
+                                                        {(() => {
+                                                            const prodList: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                                ? order.products
+                                                                : (Array.isArray(order.submittedProducts) && order.submittedProducts.length > 0)
+                                                                    ? order.submittedProducts
+                                                                    : [];
+                                                            if (prodList.length > 0) {
+                                                                return prodList.map((p: SubmittedProduct) => `${p.name || p.title || ''} (x${Number(p.quantity || 1)})`).join(', ');
+                                                            }
+                                                            // fallback for single-product MMO orders
+                                                            if (order.productName) {
+                                                                return `${order.productName} (x${Number(order.quantity || 1)})`;
+                                                            }
+                                                            return '';
+                                                        })()}
                                                     </td>
                                                     <td className="py-4 px-4 text-right text-gray-800 font-medium">
                                                         {/* Nếu có voucher, hiển thị tổng tiền đã trừ giảm giá và số tiền giảm */}
                                                         {(() => {
+                                                            // compute a reliable total and discount
+                                                            const productsForCalc: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                                ? order.products
+                                                                : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
+                                                            const computedFromProducts = productsForCalc.reduce((acc, p) => acc + (Number(p.price || 0) * Number(p.quantity || 0)), 0);
+                                                            // Determine raw total using multiple possible fields
+                                                            const rawTotal = (typeof order.total === 'number' && !isNaN(order.total))
+                                                                ? order.total
+                                                                : (typeof order.totalPrice === 'number' && !isNaN(order.totalPrice))
+                                                                    ? order.totalPrice
+                                                                    : (computedFromProducts || 0);
+                                                            const finalTotal = typeof order.finalTotal === 'number' && !isNaN(order.finalTotal) ? order.finalTotal : undefined;
+
                                                             let discount = 0;
+                                                            // check voucher/discount in several shapes
                                                             if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
                                                                 discount = order.voucher.discount;
+                                                            } else if (typeof order.discountAmount === 'number' && order.discountAmount > 0) {
+                                                                discount = order.discountAmount;
                                                             } else if (typeof order.discount === 'number' && order.discount > 0) {
                                                                 discount = order.discount;
-                                                            } else if (typeof order.finalTotal === 'number' && order.finalTotal < order.total) {
-                                                                discount = order.total - order.finalTotal;
+                                                            } else if (typeof finalTotal === 'number' && finalTotal < rawTotal) {
+                                                                discount = rawTotal - finalTotal;
                                                             }
-                                                            const totalAfterDiscount = order.total - discount;
+
+                                                            const displayTotal = typeof finalTotal === 'number' ? finalTotal : rawTotal;
+
                                                             if (discount > 0) {
+                                                                const original = rawTotal;
                                                                 return <>
-                                                                    <span className="line-through text-gray-400 mr-1">{formatCurrency(order.total)}</span>
-                                                                    <span className="text-red-600 font-bold">{formatCurrency(totalAfterDiscount)}</span>
+                                                                    <span className="line-through text-gray-400 mr-1">{formatCurrency(original)}</span>
+                                                                    <span className="text-red-600 font-bold">{formatCurrency(displayTotal)}</span>
                                                                     <div className="text-green-700 text-xs font-semibold">- {formatCurrency(discount)} (voucher)</div>
                                                                 </>;
                                                             }
-                                                            return <span>{formatCurrency(order.total)}</span>;
+                                                            return <span>{formatCurrency(displayTotal)}</span>;
                                                         })()}
                                                     </td>
                                                     <td className="py-4 px-4 text-center">
-                                                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusConfig[order.status]?.color || ''}`}>
-                                                            {statusConfig[order.status]?.label || order.status}
-                                                        </span>
+                                                        {(() => {
+                                                            // detect MMO / digital orders
+                                                            const productsForDetect: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                                ? order.products
+                                                                : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
+                                                            const hasDigitalCategory = productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('san-pham'))
+                                                                || productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('mmo'));
+                                                            const isDigital = Boolean(order.productName) || hasDigitalCategory;
+                                                            const label = isDigital ? 'Đã đặt hàng' : (statusConfig[order.status]?.label || order.status);
+                                                            const color = isDigital ? 'bg-green-100 text-green-700' : (statusConfig[order.status]?.color || '');
+                                                            return (
+                                                                <span className={`px-3 py-1 rounded-full text-sm font-medium ${color}`}>
+                                                                    {label}
+                                                                </span>
+                                                            );
+                                                        })()}
                                                     </td>
                                                     <td className="py-4 px-4 text-center">
                                                         <button
                                                             className="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-semibold transition"
-                                                            onClick={() => window.location.href = `/user/orders/${order._id}`}
+                                                            onClick={() => router.push(detailPath)}
                                                         >
                                                             Xem chi tiết
                                                         </button>
                                                     </td>
                                                 </tr>
-                                            ))
+                                                );
+                                            })
                                         ) : (
                                             <tr>
                                                 <td colSpan={6} className="py-8 text-center text-gray-500">

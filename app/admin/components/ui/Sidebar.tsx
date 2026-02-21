@@ -52,6 +52,9 @@ const QuestionSeoPage = lazy(() => import("../../questionseo/page"));
 const ProductMMOPage = lazy(() => import("../../productMMO/page"));
 const CategoryMMO = lazy(() => import("../../categoryMMO/page"));
 const NotifyMMO = lazy(() => import("../../notifyMMO/page"));
+const VoucherMMOPage = lazy(() => import("../../voucherMMO/page"));
+const OrderMMOPage = lazy(() => import("../../oderMMO/page"));
+const InterfaceMMO = lazy(() => import("../../interfaceMMO/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -268,7 +271,8 @@ export default function Sidebar() {
                 { key: "productMMO", label: "Sản phẩm số" },
                 { key: "categoryMMO", label: "Danh mục Sản phẩm số" },
                 { key: "notifyMMO", label: "Thông báo MMO" },
-                { key: "smm-order", label: "Đơn hàng Mạng xã hội" },
+                { key: "orderMMO", label: "Đơn hàng Mạng xã hội" },
+                { key: "voucherMMO", label: "Voucher MMO" },
             ],
         },
         {
@@ -431,6 +435,12 @@ export default function Sidebar() {
                     </Suspense>
                 );
             //MMO
+            case "smm-interface":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <InterfaceMMO />
+                    </Suspense>
+                );
             case "productMMO":
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
@@ -447,6 +457,18 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <NotifyMMO />
+                    </Suspense>
+                );
+            case "voucherMMO":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <VoucherMMOPage />
+                    </Suspense>
+                );
+            case "orderMMO":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <OrderMMOPage />
                     </Suspense>
                 );
             case "cai-dat":

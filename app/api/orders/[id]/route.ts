@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/lib/models/order';
+import WebUser from '@/lib/models/webUser';
 import { getAuthUser } from '@/lib/firebaseAdmin';
 import { Types } from 'mongoose';
 import { normalizePaymentMethod } from '@/lib/paymentMethodUtils';
@@ -41,7 +42,7 @@ export async function GET(
   }
 
   let order = null;
-  // Nếu là ObjectId, tìm theo _id
+  // Nếu là ObjectId, thử tìm theo _id với điều kiện chủ đơn là user.uid
   if (orderId && Types.ObjectId.isValid(orderId)) {
     order = await Order.findOne({ userId: user.uid, _id: new Types.ObjectId(orderId) }).lean();
   }
@@ -49,6 +50,30 @@ export async function GET(
   if (!order && !isNaN(Number(orderId))) {
     order = await Order.findOne({ userId: user.uid, orderCode: Number(orderId) }).lean();
   }
+
+  // Nếu vẫn không tìm thấy, có thể đơn hàng được lưu theo email / webUser._id (flow cũ).
+  // Thử lấy order chỉ theo _id, rồi kiểm tra quyền truy cập dựa trên email hoặc mapping webUser
+  if (!order && Types.ObjectId.isValid(orderId)) {
+    const possible = await Order.findById(orderId).lean();
+    if (possible) {
+      // Nếu order có buyerEmail, so sánh với email từ token
+      const tokenEmail = (user && (user as unknown as { email?: string }).email) || '';
+      if (possible.buyerEmail && tokenEmail && possible.buyerEmail === tokenEmail) {
+        order = possible;
+      } else {
+        // Thử tìm WebUser bằng uid hoặc email để so sánh _id
+        const webUserByUid = await WebUser.findOne({ uid: user.uid }).lean();
+        if (webUserByUid && String(possible.userId) === String(webUserByUid._id)) {
+          order = possible;
+        }
+        const webUserByEmail = tokenEmail ? await WebUser.findOne({ email: tokenEmail }).lean() : null;
+        if (!order && webUserByEmail && String(possible.userId) === String(webUserByEmail._id)) {
+          order = possible;
+        }
+      }
+    }
+  }
+
   if (!order) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
@@ -57,7 +82,19 @@ export async function GET(
   // Chuẩn hóa dữ liệu trả về cho client
   const info = order.info || {};
   const voucher = order.voucher || {};
-  const discount = order.discount || 0;
+  // Helper to coerce numbers that may be stored as strings with formatting
+  const parseNumber = (v: unknown) => {
+    if (v === undefined || v === null) return undefined;
+    if (typeof v === 'number') return v;
+    try {
+      const s = String(v);
+      const digits = s.replace(/[^0-9.-]/g, '');
+      const n = Number(digits);
+      return isNaN(n) ? undefined : n;
+    } catch {
+      return undefined;
+    }
+  };
   // Map trạng thái sang tiếng Việt nếu còn sót tiếng Anh
   const statusMap: Record<string, string> = {
     'pending': 'Chờ xử lý',
@@ -80,22 +117,31 @@ export async function GET(
   const paymentMethod = normalizePaymentMethod(paymentMethodRaw);
   
   // Gộp dữ liệu trả về
+  // Normalize values for client
+  const normalizedTotal = parseNumber(order.total) ?? parseNumber(order.totalPrice) ?? parseNumber(order.finalTotal);
+  const normalizedFinal = parseNumber(order.finalTotal) ?? normalizedTotal;
+  const normalizedDiscountAmount = parseNumber(order.discountAmount) ?? parseNumber(order.discount) ?? 0;
+
   const responseOrder = {
     _id: order._id,
+    orderCode: order.orderCode,
     userId: order.userId,
-    date: order.date,
+    buyerEmail: order.buyerEmail,
+    date: order.date || order.createdAt || null,
     products: order.products,
     submittedProducts: order.submittedProducts || order.products, // Trả về submittedProducts hoặc fallback sang products
-    total: order.total,
-    finalTotal: order.finalTotal,
+    total: normalizedTotal,
+    totalPrice: parseNumber(order.totalPrice) ?? normalizedTotal,
+    finalTotal: normalizedFinal,
+    discountAmount: normalizedDiscountAmount,
     status: statusVi,
     fullName: info.name || '',
     address: [info.address, info.ward, info.district, info.city].filter(Boolean).join(', '),
     phone: info.phone || '',
     email: info.email || '',
     paymentMethod: paymentMethod,
-    vouchers: voucher.code ? [{ code: voucher.code, description: voucher.title || '', discount }] : [],
-    voucher: voucher.code ? { code: voucher.code, discount: voucher.discount || 0 } : undefined,
+    vouchers: voucher && voucher.code ? [{ code: voucher.code, description: voucher.title || '', discount: parseNumber(voucher.discount) ?? 0 }] : [],
+    voucher: voucher && voucher.code ? { code: voucher.code, discount: parseNumber(voucher.discount) ?? 0 } : undefined,
     note: info.note || '',
   };
   console.log('[API][Order Detail] Returning submittedProducts:', responseOrder.submittedProducts?.length || 0, 'products with variant fields');

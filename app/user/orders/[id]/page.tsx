@@ -107,101 +107,130 @@ function OrderDetailPage() {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
     };
 
+    const [showRaw, setShowRaw] = useState(false);
+
+    const formatDateWithMs = (d?: string) => {
+        if (!d) return 'Không rõ';
+        try {
+            const dt = new Date(String(d));
+            if (isNaN(dt.getTime())) return 'Không rõ';
+            return `${dt.toLocaleString('vi-VN')}.${dt.getMilliseconds().toString().padStart(3, '0')}`;
+        } catch {
+            return 'Không rõ';
+        }
+    };
+
     if (loading) return <div className="min-h-screen flex items-center justify-center">Đang tải...</div>;
     if (!order) return <div className="min-h-screen flex items-center justify-center text-gray-500">Không tìm thấy đơn hàng</div>;
 
     return (
         <div className="min-h-screen bg-gray-50">
             <Header />
-            <div className="max-w-3xl mx-auto px-4 py-8">
-                <button className="mb-4 text-blue-600 hover:underline" onClick={() => router.back()}>&larr; Quay lại</button>
-                <h1 className="text-2xl font-bold mb-4">Chi tiết đơn hàng #{order._id.slice(-6).toUpperCase()}</h1>
-                {/* Thông tin khách hàng */}
-                <div className="mb-4 bg-white rounded-xl shadow p-4">
-                    <div className="font-semibold text-gray-700 mb-1">Thông tin khách hàng</div>
-                    <div className="text-sm text-gray-600 space-y-1">
-                        <div><b>Mã khách hàng:</b> {order.userId}</div>
-                        {order.fullName && <div><b>Họ tên:</b> {order.fullName}</div>}
-                        {order.address && <div><b>Địa chỉ:</b> {order.address}</div>}
-                        {order.phone && <div><b>Số điện thoại:</b> {order.phone}</div>}
-                        {order.email && <div><b>Email:</b> {order.email}</div>}
-                    </div>
+            <div className="max-w-4xl mx-auto px-4 py-10">
+                <div className="mb-4 flex items-center justify-between">
+                    <button className="text-blue-600 hover:underline" onClick={() => router.back()}>&larr; Quay lại</button>
+                    <div className="text-sm text-gray-500">ID: <span className="font-semibold">{order._id}</span></div>
                 </div>
-                {/* Thông tin thanh toán */}
-                <div className="mb-4 bg-white rounded-xl shadow p-4">
-                    <div className="font-semibold text-gray-700 mb-1">Thông tin thanh toán</div>
-                    <div className="text-sm text-gray-600 space-y-1">
+
+                <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div className="p-6 border-b flex items-center justify-between">
                         <div>
-                            <b>Phương thức thanh toán:</b>{' '}
-                            {getPaymentMethodLabel(order.paymentMethod)}
+                            <h2 className="text-xl font-semibold">Chi tiết đơn hàng</h2>
+                            <div className="text-sm text-gray-500">Mã: {order._id.slice(-6).toUpperCase()}</div>
                         </div>
-                        {/* Hiển thị tổng tiền thanh toán cuối cùng */}
-                        <div>
-                            <b>Tổng tiền thanh toán:</b>{' '}
-                            <span className="text-red-600 font-bold">
-                                {formatCurrency(typeof order.finalTotal === 'number' ? order.finalTotal : order.total)}
-                            </span>
+                        <div className="flex items-center gap-3">
+                            <div className="text-sm text-gray-600">{formatDateWithMs(order.date)}</div>
+                            <button className="px-3 py-2 bg-gray-100 rounded-md text-sm hover:bg-gray-200" onClick={() => navigator.clipboard?.writeText(order._id)}>Sao chép</button>
+                            <button className="px-3 py-2 bg-blue-600 text-white rounded-md text-sm" onClick={() => window.print()}>In đơn</button>
                         </div>
-                        <div><b>Trạng thái:</b> <span className={`font-bold ${statusConfig[order.status]?.color || ''}`}>{statusConfig[order.status]?.label || order.status}</span></div>
-                        <div><b>Ngày đặt:</b> {new Date(order.date).toLocaleString('vi-VN')}</div>
-                        {order.vouchers && order.vouchers.length > 0 && (
-                            <div>
-                                <b>Voucher giảm giá:</b>
-                                <ul className="list-disc ml-6">
-                                    {order.vouchers.map((voucher, idx) => (
-                                        <li key={voucher.code || idx}>
-                                            <span className="font-semibold text-blue-700">{voucher.code}</span>
-                                            {voucher.description && <span> - {voucher.description}</span>}
-                                            {voucher.discount && <span> (Giảm {formatCurrency(voucher.discount)})</span>}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
-                        {order.note && (
-                            <div>
-                                <b>Ghi chú:</b> {order.note}
-                            </div>
-                        )}
                     </div>
-                </div>
-                {/* Danh sách sản phẩm */}
-                <div className="mb-4 bg-white rounded-xl shadow p-4">
-                    <div className="font-semibold text-gray-700 mb-1">Sản phẩm</div>
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full border text-sm">
-                            <thead>
-                                <tr className="bg-gray-100">
-                                    <th className="p-2 border">Ảnh</th>
-                                    <th className="p-2 border">Tên sản phẩm</th>
-                                    <th className="p-2 border">Phiên bản</th>
-                                    <th className="p-2 border">Màu sắc</th>
-                                    <th className="p-2 border">Giá gốc</th>
-                                    <th className="p-2 border">Giá bán</th>
-                                    <th className="p-2 border">Số lượng</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {order.products.map((item: OrderProduct, idx: number) => (
-                                    <tr key={`${idx}-${item._id}-${item.selectedVersion || ''}-${item.selectedColor || ''}`}>
-                                        <td className="p-2 border text-center">
-                                            {item.selectedColorImage || item.selectedVersionImage || item.image ? (
-                                                <Image src={item.selectedColorImage || item.selectedVersionImage || item.image || 'https://via.placeholder.com/150'} alt={item.name} width={56} height={56} className="w-14 h-14 object-contain mx-auto rounded" />
-                                            ) : (
-                                                <span className="text-gray-400">Không có ảnh</span>
-                                            )}
-                                        </td>
-                                        <td className="p-2 border font-medium text-gray-800">{item.name}</td>
-                                        <td className="p-2 border text-gray-600">{item.selectedVersion || '-'}</td>
-                                        <td className="p-2 border text-gray-600">{item.selectedColorCode || item.selectedColor || '-'}</td>
-                                        <td className="p-2 border text-gray-400 line-through">{item.originalPrice ? item.originalPrice.toLocaleString('vi-VN') + 'đ' : ''}</td>
-                                        <td className="p-2 border text-red-600 font-bold">{item.price.toLocaleString('vi-VN')}đ</td>
-                                        <td className="p-2 border text-center">{item.quantity}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+
+                    <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="md:col-span-1">
+                            <div className="text-sm text-gray-600 mb-2">Thông tin khách hàng</div>
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="text-sm"><b>Mã khách:</b> {order.userId}</div>
+                                {order.fullName && <div className="text-sm mt-1"><b>Họ tên:</b> {order.fullName}</div>}
+                                {order.address && <div className="text-sm mt-1"><b>Địa chỉ:</b> {order.address}</div>}
+                                {order.phone && <div className="text-sm mt-1"><b>Điện thoại:</b> {order.phone}</div>}
+                                {order.email && <div className="text-sm mt-1"><b>Email:</b> {order.email}</div>}
+                            </div>
+                        </div>
+
+                        <div className="md:col-span-2">
+                            <div className="bg-gray-50 p-4 rounded-lg mb-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <div className="text-sm text-gray-600">Phương thức</div>
+                                        <div className="font-semibold">{getPaymentMethodLabel(order.paymentMethod)}</div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-sm text-gray-600">Trạng thái</div>
+                                        <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusConfig[order.status]?.color || 'bg-gray-100'}`}>{statusConfig[order.status]?.label || order.status}</div>
+                                    </div>
+                                </div>
+                                <div className="mt-4 grid grid-cols-3 gap-4">
+                                    <div>
+                                        <div className="text-sm text-gray-500">Tổng</div>
+                                        <div className="text-lg font-bold text-red-600">{formatCurrency(typeof order.finalTotal === 'number' ? order.finalTotal : order.total)}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-sm text-gray-500">Voucher</div>
+                                        <div className="text-sm text-gray-800">{order.vouchers && order.vouchers.length > 0 ? order.vouchers.map(v => v.code).join(', ') : '-'}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-sm text-gray-500">Ghi chú</div>
+                                        <div className="text-sm text-gray-800">{order.note || '-'}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="bg-white p-4 rounded-lg border">
+                                <div className="text-sm text-gray-600 font-semibold mb-3">Sản phẩm</div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="text-left text-gray-600 border-b">
+                                                <th className="py-2">Sản phẩm</th>
+                                                <th className="py-2">Phiên bản</th>
+                                                <th className="py-2 text-right">Giá</th>
+                                                <th className="py-2 text-center">SL</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {order.products.map((item) => (
+                                                <tr key={item._id} className="border-b">
+                                                    <td className="py-3 flex items-center gap-3">
+                                                        {item.image ? <img src={item.image} alt={item.name} className="w-12 h-12 object-cover rounded" /> : <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-xs text-gray-400">No</div>}
+                                                        <div>
+                                                            <div className="font-medium text-gray-800">{item.name}</div>
+                                                            {item.selectedColor && <div className="text-xs text-gray-500">Màu: {item.selectedColor}</div>}
+                                                        </div>
+                                                    </td>
+                                                    <td className="py-3">{item.selectedVersion || '-'}</td>
+                                                    <td className="py-3 text-right font-semibold">{item.price.toLocaleString('vi-VN')}đ</td>
+                                                    <td className="py-3 text-center">{item.quantity}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+
+                    <div className="p-6 border-t bg-gray-50 flex items-center justify-between">
+                        <div className="text-sm text-gray-600">Ngày đặt: <span className="font-semibold">{formatDateWithMs(order.date)}</span></div>
+                        {/* <div>
+                            <button className="px-3 py-2 text-sm bg-white rounded-md border mr-2" onClick={() => setShowRaw(v => !v)}>{showRaw ? 'Ẩn JSON' : 'Xem JSON'}</button>
+                        </div> */}
+                    </div>
+
+                    {showRaw && (
+                        <div className="p-6 bg-black text-white text-xs overflow-auto">
+                            <pre>{JSON.stringify(order, null, 2)}</pre>
+                        </div>
+                    )}
                 </div>
             </div>
             <Footer />

@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
+import LoginModal from '@/app/components/ui/LoginModal';
 import { FiHeart, FiShare2 } from 'react-icons/fi';
 import { CreditCard } from 'lucide-react';
 
@@ -34,6 +35,18 @@ interface Variant {
     inventory: number;
 }
 
+interface Voucher {
+    _id?: string;
+    code: string;
+    title?: string;
+    productIds?: string[];
+    discountType?: 'percent' | 'fixed' | string;
+    discountValue?: number;
+    startDate?: string;
+    endDate?: string;
+    active?: boolean;
+}
+
 function ProductDetail() {
     // Lấy hàm fetchWebUserMeta từ context hoặc import nếu cần
     // Giả sử đã có import hoặc context: import { fetchWebUserMeta } from '...';
@@ -44,11 +57,14 @@ function ProductDetail() {
     const [buyerNote, setBuyerNote] = useState('');
     const [discountCode, setDiscountCode] = useState('');
     const [formError, setFormError] = useState('');
+    const [appliedVoucher, setAppliedVoucher] = useState<Voucher | null>(null);
+    const [discountAmount, setDiscountAmount] = useState<number>(0);
+    const [discountedTotal, setDiscountedTotal] = useState<number | null>(null);
     const [showShare, setShowShare] = useState(false);
     const [copied, setCopied] = useState(false);
     const [errorType, setErrorType] = useState<'auth' | 'balance' | ''>('');
     // Firebase auth
-    const { user, loading: authLoading } = useFirebaseAuth();
+    const { user, loading: authLoading, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
     // ...existing code...
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
 
@@ -95,7 +111,9 @@ function ProductDetail() {
     const [selectedImage, setSelectedImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
-    const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
+    const [, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
+    const [showLoginModal, setShowLoginModal] = useState(false);
+    const [pendingBuyAfterLogin, setPendingBuyAfterLogin] = useState(false);
 
     const fetchProductDetail = useCallback(async () => {
         try {
@@ -168,8 +186,27 @@ function ProductDetail() {
 
     const handleAddToCart = () => {
         if (variantInventory === 0) return;
+        // If not authenticated, open login modal and remember intent
+        if (!user) {
+            setFormError('Vui lòng đăng nhập để tiếp tục.');
+            setErrorType('auth');
+            setPendingBuyAfterLogin(true);
+            setShowLoginModal(true);
+            return;
+        }
         setShowBuyNowModal(true);
     };
+
+    // When user signs in and had pending buy intent, open buy modal
+    useEffect(() => {
+        if (user && pendingBuyAfterLogin) {
+            setPendingBuyAfterLogin(false);
+            setShowLoginModal(false);
+            setShowBuyNowModal(true);
+            setFormError('');
+            setErrorType('');
+        }
+    }, [user, pendingBuyAfterLogin]);
 
     const handleBuyNowSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -276,12 +313,20 @@ function ProductDetail() {
                 setErrorType('balance');
                 return;
             }
+            const finalTotal = discountedTotal != null ? discountedTotal : totalPrice;
             const orderData = {
+                productId: product._id,
                 productName: product.name,
+                productImage: (selectedVariant && selectedVariant.images && selectedVariant.images[0]) || (product.images && product.images[0]) || '',
                 variantName: selectedVariant?.name || '',
+                variantId: selectedVariant?._id || undefined,
+                originalPrice: (selectedVariant && (typeof selectedVariant.originalPrice === 'number' ? selectedVariant.originalPrice : selectedVariant.sellingPrice)) || product.originalPrice,
+                // legacy/order-detail fields
+                productOriginalPrice: (selectedVariant && (typeof selectedVariant.originalPrice === 'number' ? selectedVariant.originalPrice : selectedVariant.sellingPrice)) || product.originalPrice,
+                productVersion: selectedVariant?.name || '',
                 quantity,
                 price: variantSellingPrice,
-                totalPrice,
+                totalPrice: finalTotal,
                 buyerName,
                 buyerPhone,
                 buyerEmail,
@@ -290,7 +335,7 @@ function ProductDetail() {
             const res = await fetch('/api/sanphamso/order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order: orderData, userEmail: buyerEmail, userUid: (user as { uid?: string })?.uid || null })
+                body: JSON.stringify({ order: orderData, userEmail: buyerEmail, userUid: (user as { uid?: string })?.uid || null, voucher: appliedVoucher, discountAmount })
             });
             const result = await res.json();
             console.log('Order API response:', result);
@@ -330,6 +375,77 @@ function ProductDetail() {
             setFormError('Không thể kết nối máy chủ. Vui lòng thử lại.');
         }
     };
+
+    const applyVoucher = async () => {
+        setFormError('');
+        setAppliedVoucher(null);
+        setDiscountAmount(0);
+        setDiscountedTotal(null);
+        const code = discountCode.trim();
+        if (!code) return setFormError('Vui lòng nhập mã giảm giá');
+        try {
+            const res = await fetch('/api/voucherMMO');
+            if (!res.ok) return setFormError('Không thể kiểm tra mã giảm giá');
+            const data = await res.json();
+            const list = Array.isArray(data.vouchers) ? data.vouchers as Voucher[] : [];
+            const found = list.find(v => (v.code || '').toLowerCase() === code.toLowerCase());
+            if (!found) return setFormError('Mã giảm giá không tồn tại');
+            if (!found.active) return setFormError('Mã giảm giá không hợp lệ');
+            const now = new Date();
+            const start = found.startDate ? new Date(found.startDate) : null;
+            const end = found.endDate ? new Date(found.endDate) : null;
+            if (start && now < start) return setFormError('Mã giảm giá chưa bắt đầu');
+            if (end && now > end) return setFormError('Mã giảm giá đã hết hạn');
+            // check product applicability
+            if (found.productIds && found.productIds.length > 0) {
+                const pid = product?._id;
+                if (!pid || !found.productIds.includes(pid)) return setFormError('Mã giảm giá không áp dụng cho sản phẩm này');
+            }
+            // calculate discount
+            const getCurrentSellingPrice = () => {
+                const activeV = selectedVariant || (product?.variants?.[0] || null);
+                const vSellingPrice = (activeV?.sellingPrice && activeV.sellingPrice > 0) ? activeV.sellingPrice : (product?.sellingPrice || 0);
+                return vSellingPrice;
+            };
+            const tp = Number(getCurrentSellingPrice() * quantity) || 0;
+            let amount = 0;
+            if (found.discountType === 'percent') {
+                amount = Math.round(tp * (Number(found.discountValue || 0) / 100));
+            } else {
+                amount = Number(found.discountValue || 0);
+            }
+            if (amount < 0) amount = 0;
+            if (amount > tp) amount = tp;
+            setAppliedVoucher(found);
+            setDiscountAmount(amount);
+            setDiscountedTotal(Math.max(0, tp - amount));
+            setFormError('');
+        } catch (err) {
+            console.error('Apply voucher error', err);
+            setFormError('Lỗi khi áp dụng mã giảm giá');
+        }
+    };
+
+    // recalc discount when totalPrice changes
+    useEffect(() => {
+        if (!appliedVoucher) return;
+        const getCurrentSellingPrice = () => {
+            const activeV = selectedVariant || (product?.variants?.[0] || null);
+            const vSellingPrice = (activeV?.sellingPrice && activeV.sellingPrice > 0) ? activeV.sellingPrice : (product?.sellingPrice || 0);
+            return vSellingPrice;
+        };
+        const tp = Number(getCurrentSellingPrice() * quantity) || 0;
+        let amount = 0;
+        if (appliedVoucher.discountType === 'percent') {
+            amount = Math.round(tp * (Number(appliedVoucher.discountValue || 0) / 100));
+        } else {
+            amount = Number(appliedVoucher.discountValue || 0);
+        }
+        if (amount < 0) amount = 0;
+        if (amount > tp) amount = tp;
+        setDiscountAmount(amount);
+        setDiscountedTotal(Math.max(0, tp - amount));
+    }, [quantity, selectedVariant, product, appliedVoucher]);
 
     const handleImageClick = (imageUrl: string) => {
         // If product has variants, find which variant has this image
@@ -672,9 +788,9 @@ function ProductDetail() {
                                                     <div className="text-left w-full">
                                                         <div className="font-semibold text-base text-gray-700 mb-1">Lưu ý:</div>
                                                         <ul className="text-sm md:text-base text-gray-700 list-disc pl-4 mb-2">
-                                                            <li>Chúng tôi sẽ gửi thông tin sản phẩm như tài khoản, mật khẩu...Thông qua gmail và hóa đơn bảo hành điện tử qua thông tin Quý khách cung cấp trong đơn hàng. <span className="font-bold">Vui lòng nhập gmail và số điện thoại đúng .</span></li>
+                                                            <li>Chúng tôi sẽ gửi thông tin sản phẩm như tài khoản, mật khẩu...Thông qua gmail và hóa đơn bảo hành điện tử qua thông tin Quý khách cung cấp trong đơn hàng (từ 5 - 10 phút). <span className="font-bold">Vui lòng nhập gmail và số điện thoại đúng .</span></li>
                                                             <li>Nếu có thắc mắc về đơn hàng hoặc thắc mắc trong quá trình sử dụng vui lòng liên hệ hotline/zalo: <span className="font-semibold">0387440192</span> để được hỗ trợ nhanh nhất!</li>
-                                                            <li>Giữa muôn vàn lựa chọn, cảm ơn Quý khách đã cho chúng tôi được phục vụ, xin cảm ơn!</li>
+                                                            <li>Giữa muôn vàn lựa chọn, cảm ơn Quý khách đã cho Anbi được phục vụ, xin cảm ơn!</li>
                                                         </ul>
                                                     </div>
                                                 </div>
@@ -697,11 +813,20 @@ function ProductDetail() {
                                                         </div>
                                                         <div className="flex flex-col sm:flex-row gap-2 items-center mb-1">
                                                             <input type="text" className="border rounded px-3 py-2 text-sm flex-1 min-w-0 mb-2 sm:mb-0" placeholder="Mã giảm giá" value={discountCode} onChange={e => setDiscountCode(e.target.value)} />
-                                                            <button type="button" className="bg-orange-500 hover:bg-orange-600 text-white rounded px-3 py-2 text-xs font-bold transition-all w-full sm:w-auto">ÁP DỤNG</button>
+                                                            <button type="button" onClick={applyVoucher} className="bg-orange-500 hover:bg-orange-600 text-white rounded px-3 py-2 text-xs font-bold transition-all w-full sm:w-auto">ÁP DỤNG</button>
                                                         </div>
                                                         <div className="flex items-center justify-between mt-2 mb-2">
                                                             <span className="font-semibold text-gray-700 text-sm">
-                                                                Tổng: <span className='font-bold text-xl text-red-600'>{totalPrice.toLocaleString('vi-VN')}đ</span>
+                                                                Tổng:
+                                                                {discountedTotal != null ? (
+                                                                    <>
+                                                                        <span className='text-sm line-through text-gray-400 ml-2'>{totalPrice.toLocaleString('vi-VN')}đ</span>
+                                                                        <span className='font-bold text-xl text-red-600 ml-3'>{(discountedTotal).toLocaleString('vi-VN')}đ</span>
+                                                                        <span className="ml-2 text-sm text-green-600">-{discountAmount.toLocaleString('vi-VN')}đ</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <span className='font-bold text-xl text-red-600 ml-2'>{totalPrice.toLocaleString('vi-VN')}đ</span>
+                                                                )}
                                                                 <span className="ml-2 text-sm text-gray-500">({quantity} sản phẩm)</span>
                                                             </span>
                                                         </div>
@@ -871,6 +996,14 @@ function ProductDetail() {
                 </div>
             </div>
 
+            {showLoginModal && (
+                <LoginModal
+                    open={showLoginModal}
+                    onClose={() => setShowLoginModal(false)}
+                    onGoogleSignIn={async () => { await signInWithGoogle(); }}
+                    onGoogleSignInRedirect={async () => { await signInWithGoogleRedirect(); }}
+                />
+            )}
             <Footer />
         </div>
     );

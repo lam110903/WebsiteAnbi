@@ -1,45 +1,97 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 
-function BannerSps() {
-    const images = [
-        '/images/5 START.png',
-        '/images/bank.png',
-        '/images/bục 2.png',
-        '/images/san-pham-so-banner.jpg',
-    ];
+type BannerItem = {
+    _id: string;
+    imageUrl: string;
+    title?: string;
+    link?: string;
+};
 
+export default function BannerSps() {
+    const [banners, setBanners] = useState<BannerItem[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
 
     useEffect(() => {
-        const interval = setInterval(() => {
-            setCurrentIndex((prev) => (prev + 1) % images.length);
-        }, 5000); // Chuyển ảnh mỗi 5 giây
+        let mounted = true;
+        async function fetchBanners() {
+            try {
+                const res = await fetch('/api/banner-mmo');
+                const json = await res.json();
+                if (mounted && json?.success && Array.isArray(json.data)) {
+                    const items: BannerItem[] = (json.data as unknown[]).map((b) => {
+                        const obj = b as Record<string, unknown>;
+                        return {
+                            _id: String(obj._id),
+                            imageUrl: String(obj.imageUrl || ''),
+                            title: typeof obj.title === 'string' ? obj.title : undefined,
+                            link: typeof obj.link === 'string' ? obj.link : undefined,
+                        } as BannerItem;
+                    });
+                    setBanners(items.filter(i => i.imageUrl));
+                }
+            } catch (err) {
+                console.error('Lỗi khi lấy banners:', err);
+            }
+        }
 
+        fetchBanners();
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const images = banners.map(b => b.imageUrl);
+
+    useEffect(() => {
+        if (images.length === 0) return;
+        const interval = setInterval(() => {
+            setCurrentIndex(prev => (prev + 1) % images.length);
+        }, 5000);
         return () => clearInterval(interval);
     }, [images.length]);
 
+    // Reset index if banners count changes
+    useEffect(() => {
+        if (images.length === 0) {
+            setCurrentIndex(0);
+        } else if (currentIndex >= images.length) {
+            setCurrentIndex(0);
+        }
+    }, [images.length]);
+
+    // Only render when we have banners
+    if (banners.length === 0) return null;
+
+    const currentBanner = banners[currentIndex] || banners[0];
+
     return (
         <div className="relative w-full h-64 bg-gray-200 rounded-lg overflow-hidden mb-8">
-            {/* Ảnh hiện tại */}
-            <img
-                src={images[currentIndex]}
-                alt={`Sản phẩm số ${currentIndex + 1}`}
-                className="w-full h-full object-cover transition-opacity duration-500"
-            />
-            {/* Indicators */}
+            {currentBanner.link ? (
+                <a href={currentBanner.link} target="_blank" rel="noopener noreferrer">
+                    <img
+                        src={currentBanner.imageUrl}
+                        alt={currentBanner.title || `Banner ${currentIndex + 1}`}
+                        className="w-full h-full object-cover transition-opacity duration-500"
+                    />
+                </a>
+            ) : (
+                <img
+                    src={currentBanner.imageUrl}
+                    alt={currentBanner.title || `Banner ${currentIndex + 1}`}
+                    className="w-full h-full object-cover transition-opacity duration-500"
+                />
+            )}
+
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-                {images.map((_, index) => (
+                {banners.map((_, index) => (
                     <button
                         key={index}
                         onClick={() => setCurrentIndex(index)}
-                        className={`w-2 h-2 rounded-full transition-all ${index === currentIndex ? 'bg-white w-6' : 'bg-white bg-opacity-60'
-                            }`}
+                        className={`w-2 h-2 rounded-full transition-all ${index === currentIndex ? 'bg-white w-6' : 'bg-white bg-opacity-60'}`}
                     />
                 ))}
             </div>
         </div>
     );
 }
-
-export default BannerSps;
