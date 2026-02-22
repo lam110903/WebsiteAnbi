@@ -1,5 +1,7 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
@@ -67,9 +69,90 @@ function ProductDetail() {
     const { user, loading: authLoading, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
     // ...existing code...
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+    // Toggle whether to use localStorage fallback when server check is unavailable
+    // Disabled — rely on server/database only for favorite state
+    const USE_LOCAL_FALLBACK = false;
 
     const handleShareClick = () => {
         setShowShare((prev) => !prev);
+    };
+    // Favorite handlers for MMO products (variant-aware)
+    const handleToggleFavorite = async () => {
+        if (!product || !product._id) return;
+        // compute wishlistKey (variant-aware)
+        const wishlistKey = selectedVariant && selectedVariant._id ? `${product._id}-${selectedVariant._id}` : String(product._id);
+        try {
+            setFavoriteLoading(wishlistKey);
+            const { getAuth } = await import('firebase/auth');
+            const auth = getAuth();
+            const current = auth.currentUser;
+            if (!current) {
+                setFavoriteToast({ message: 'Bạn cần đăng nhập để sử dụng tính năng này!', type: 'error' });
+                setTimeout(() => setFavoriteToast(null), 2000);
+                setShowLoginModal(true);
+                return;
+            }
+            const idToken = await current.getIdToken();
+            const method: 'POST' | 'DELETE' = isFavorited ? 'DELETE' : 'POST';
+
+            // Optimistic UI update; rely on server/database only (no localStorage)
+            const prevFavorited = isFavorited;
+            setIsFavorited(!prevFavorited);
+            const selectedImageUrl = (variantImages && variantImages[selectedImage]) || (product.images && product.images[0]) || '';
+            const payload = {
+                productId: product._id,
+                wishlistKey,
+                variantId: selectedVariant?._id || null,
+                selectedVersion: selectedVariant?.name || null,
+                selectedVersionImage: selectedImageUrl || null,
+                productImage: selectedImageUrl || (product.images && product.images[0]) || null,
+            };
+
+            const res = await fetch('/api/favoritesMMO', {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                // server confirmed — prefer server-provided favorited flag when available
+                let serverFavorited: boolean | null = null;
+                try {
+                    const json = await res.json();
+                    if (json && typeof json.favorited !== 'undefined') serverFavorited = Boolean(json.favorited);
+                } catch { /* ignore parse errors */ }
+                if (serverFavorited !== null) setIsFavorited(serverFavorited);
+                else setIsFavorited(method === 'POST');
+                setFavoriteToast({ message: method === 'POST' ? 'Đã thêm vào yêu thích!' : 'Đã xóa khỏi yêu thích!', type: 'success' });
+                try { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('favorites-updated', { detail: { wishlistKey } })); } catch { }
+            } else {
+                // revert optimistic change on failure and show server error details if present
+                setIsFavorited(prevFavorited);
+                let errMsg = 'Có lỗi xác thực!';
+                try {
+                    const json = await res.json();
+                    if (json) {
+                        if (typeof json === 'string') errMsg = json;
+                        else if (json.message) errMsg = String(json.message);
+                        else errMsg = JSON.stringify(json);
+                    }
+                } catch {
+                    try {
+                        const txt = await res.text();
+                        if (txt) errMsg = txt;
+                    } catch { }
+                }
+                console.warn('[favoritesMMO] server error:', errMsg);
+                setFavoriteToast({ message: errMsg.length > 120 ? errMsg.slice(0, 117) + '...' : errMsg, type: 'error' });
+            }
+        } catch {
+            setFavoriteToast({ message: 'Có lỗi xảy ra!', type: 'error' });
+        } finally {
+            setFavoriteLoading(null);
+            setTimeout(() => setFavoriteToast(null), 2000);
+        }
     };
 
     const handleCopy = () => {
@@ -114,6 +197,9 @@ function ProductDetail() {
     const [, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [pendingBuyAfterLogin, setPendingBuyAfterLogin] = useState(false);
+    const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
+    const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+    const [isFavorited, setIsFavorited] = useState<boolean>(false);
 
     const fetchProductDetail = useCallback(async () => {
         try {
@@ -183,6 +269,85 @@ function ProductDetail() {
         if (originalPrice === 0) return 0;
         return Math.round(((originalPrice - sellingPrice) / originalPrice) * 100);
     };
+
+    // load favorite state for this product when auth/product/variant changes
+    useEffect(() => {
+        let mounted = true;
+        if (!product) return;
+
+        // if auth is still loading, don't change state yet (avoid flicker)
+        if (!user && authLoading) return;
+
+        if (!user && !authLoading) {
+            setIsFavorited(false);
+            return;
+        }
+
+        const fetchFavoriteStatus = async () => {
+            try {
+                // compute wishlistKey (variant-aware)
+                const wishlistKey = selectedVariant && selectedVariant._id ? `${product._id}-${selectedVariant._id}` : String(product._id);
+
+                // Prefer token from the `user` object returned by our auth hook.
+                let idToken: string | null = null;
+                if (user && typeof (user as FirebaseUser).getIdToken === 'function') {
+                    idToken = await (user as FirebaseUser).getIdToken();
+                } else {
+                    const { getAuth } = await import('firebase/auth');
+                    const auth = getAuth();
+                    const current = auth.currentUser;
+                    if (current) idToken = await current.getIdToken();
+                }
+
+                if (!idToken) {
+                    // fallback to localStorage flag when token not available
+                    if (mounted) {
+                        if (USE_LOCAL_FALLBACK) {
+                            try {
+                                const key = `favoritesMMO:${wishlistKey}`;
+                                const local = typeof window !== 'undefined' ? localStorage.getItem(key) : null;
+                                setIsFavorited(local === '1');
+                            } catch {
+                                setIsFavorited(false);
+                            }
+                        } else {
+                            setIsFavorited(false);
+                        }
+                    }
+                    return;
+                }
+
+                // Use dedicated status endpoint (single-check) and include wishlistKey to support variants
+                const statusUrl = `/api/favoritesMMO/status?productId=${encodeURIComponent(String(product._id))}&wishlistKey=${encodeURIComponent(wishlistKey)}`;
+                const statusRes = await fetch(statusUrl, {
+                    headers: { 'Authorization': `Bearer ${idToken}` }
+                });
+                if (!statusRes.ok) {
+                    if (mounted) setIsFavorited(false);
+                    return;
+                }
+                const statusJson = await statusRes.json();
+                if (!mounted) return;
+                setIsFavorited(Boolean(statusJson.favorited));
+            } catch (err) {
+                console.warn('Failed to fetch favorite status', err);
+                if (mounted) setIsFavorited(false);
+            }
+        };
+
+        // Initial fetch
+        fetchFavoriteStatus();
+
+        // Re-check when other parts of the app update favorites
+        try {
+            if (typeof window !== 'undefined') window.addEventListener('favorites-updated', fetchFavoriteStatus);
+        } catch { }
+
+        return () => {
+            mounted = false;
+            try { if (typeof window !== 'undefined') window.removeEventListener('favorites-updated', fetchFavoriteStatus); } catch { }
+        };
+    }, [user, product, selectedVariant, authLoading, USE_LOCAL_FALLBACK]);
 
     const handleAddToCart = () => {
         if (variantInventory === 0) return;
@@ -515,6 +680,8 @@ function ProductDetail() {
 
     // Tính tổng giá theo số lượng
     const totalPrice = variantSellingPrice * quantity;
+    // wishlistKey used for per-variant favorite tracking
+    const wishlistKey = product && selectedVariant && selectedVariant._id ? `${product._id}-${selectedVariant._id}` : (product ? String(product._id) : '');
     // Tính tổng giá cho modal (có thể tách biến riêng nếu cần)
 
     return (
@@ -777,9 +944,11 @@ function ProductDetail() {
                                             <div className="flex flex-col md:flex-row min-h-[380px] w-full">
                                                 {/* Left: Ảnh, tên, giá, lưu ý */}
                                                 <div className="md:w-1/2 w-full p-8 sm:p-4 flex flex-col items-center border-b md:border-b-0 md:border-r border-gray-200 justify-center">
-                                                    <img
+                                                    <Image
                                                         src={variantImages?.[selectedImage] || mainImage}
                                                         alt={product.name}
+                                                        width={128}
+                                                        height={128}
                                                         className="w-32 h-32 sm:w-24 sm:h-24 object-cover rounded mb-4 border max-w-full"
                                                         style={{ maxWidth: '100%', height: 'auto' }}
                                                     />
@@ -870,9 +1039,15 @@ function ProductDetail() {
 
                             {/* Action Buttons */}
                             <div className="flex gap-3 mt-2">
-                                <button className="flex-1 py-2.5 border-2 border-gray-300 rounded-lg font-semibold text-sm text-gray-700 hover:bg-gray-50 transition-all flex items-center justify-center gap-2">
-                                    <FiHeart className="w-5 h-5" />
-                                    Yêu thích
+                                <button
+                                    onClick={handleToggleFavorite}
+                                    disabled={favoriteLoading === wishlistKey}
+                                    aria-pressed={isFavorited}
+                                    title={isFavorited ? 'Đã yêu thích' : 'Thêm vào yêu thích'}
+                                    className={`flex-1 py-2.5 border-2 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all ${isFavorited ? 'bg-red-50 border-red-300 text-red-600' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                                >
+                                    <FiHeart className={`w-5 h-5 ${isFavorited ? 'text-red-600' : 'text-current'}`} />
+                                    {isFavorited ? 'Đã yêu thích' : 'Yêu thích'}
                                 </button>
                                 <div className="relative flex-1">
                                     <button
@@ -995,6 +1170,13 @@ function ProductDetail() {
                     )}
                 </div>
             </div>
+
+            {/* Favorite toast */}
+            {favoriteToast && (
+                <div className={`fixed right-4 bottom-6 z-50 px-4 py-2 rounded shadow-lg text-white ${favoriteToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}>
+                    {favoriteToast.message}
+                </div>
+            )}
 
             {showLoginModal && (
                 <LoginModal

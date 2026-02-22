@@ -9,7 +9,7 @@ import { Heart, Trash2, Star, ChevronRight, ShoppingCart } from 'lucide-react';
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import SidebarUser from "../../components/ui/Slidebar user";
-// import FavoritesMMO from '.../.../components/ui/sanphamso/FavoritesMMO';
+import FavoritesMMO from '@/app/components/ui/sanphamso/FavoritesMMO';
 
 const FavoriteSkeleton = () => (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -276,18 +276,6 @@ function FavoritesPage() {
                                             >
                                                 <Trash2 size={18} />
                                             </button>
-                                            {/* Icon trái tim để xóa khỏi yêu thích */}
-                                            {/* <button
-                                                className={`absolute top-3 left-3 z-10 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm transition-colors ${favoriteLoading === p._id ? 'opacity-60' : 'hover:bg-red-100'}`}
-                                                onClick={e => {
-                                                    e.preventDefault();
-                                                    handleToggleFavorite(p._id);
-                                                }}
-                                                disabled={favoriteLoading === p._id}
-                                                aria-label="Bỏ khỏi yêu thích"
-                                            >
-                                                <Heart className={`w-5 h-5 transition-all duration-200 ${wishlist.includes(p._id) ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
-                                            </button> */}
                                             {/* Confirm Delete Modal */}
                                             {confirmDelete && (
                                                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
@@ -304,22 +292,38 @@ function FavoritesPage() {
                                                             <button
                                                                 className="px-4 py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600"
                                                                 onClick={async () => {
-                                                                    const key = confirmDelete;
+                                                                    const raw = confirmDelete;
+                                                                    if (!raw) return;
+                                                                    let parsed: { key?: string; source?: string } | null = null;
+                                                                    try { parsed = JSON.parse(raw); } catch { parsed = { key: raw as string, source: 'default' }; }
+                                                                    const key = parsed?.key;
+                                                                    const source = parsed?.source || 'default';
                                                                     if (!key) return;
                                                                     setConfirmDelete(null);
                                                                     const auth = getAuth();
                                                                     const user = auth.currentUser;
                                                                     if (!user) return;
                                                                     const idToken = await user.getIdToken();
-                                                                    await fetch(`/api/favorites`, {
+
+                                                                    // find favorite entry to send precise identifier
+                                                                    const fav = favorites.find(f => String(f._id) === String(key) || String(f.productId) === String(key) || String(f.wishlistKey) === String(key));
+                                                                    const payload: { _id?: string; productId?: string; wishlistKey?: string } = {};
+                                                                    if (fav?._id) payload._id = String(fav._id);
+                                                                    if (fav?.productId) payload.productId = String(fav.productId);
+                                                                    if (fav?.wishlistKey) payload.wishlistKey = String(fav.wishlistKey);
+                                                                    if (!payload._id && !payload.productId && !payload.wishlistKey) payload.productId = key;
+
+                                                                    const endpoint = source === 'mmo' ? '/api/favoritesMMO' : '/api/favorites';
+                                                                    await fetch(endpoint, {
                                                                         method: 'DELETE',
                                                                         headers: {
                                                                             'Content-Type': 'application/json',
                                                                             'Authorization': `Bearer ${idToken}`,
                                                                         },
-                                                                        body: JSON.stringify({ wishlistKey: key, productId: key })
+                                                                        body: JSON.stringify(payload),
                                                                     });
-                                                                    // Sau khi xóa, fetch lại danh sách yêu thích từ API và context để đồng bộ icon toàn app
+
+                                                                    // refresh
                                                                     await fetchFavorites();
                                                                     await refreshWishlist();
                                                                     setFavoriteToast({ message: 'Đã xóa khỏi yêu thích', type: 'success' });
@@ -501,7 +505,7 @@ function FavoritesPage() {
                         )}
                     </div>
                 </div>
-                {/* <FavoritesMMO /> */}
+                <FavoritesMMO />
             </main>
             <Footer />
         </div>
