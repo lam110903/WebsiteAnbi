@@ -198,20 +198,41 @@ function OrderDetailPage() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {order.products.map((item) => (
-                                                <tr key={item._id} className="border-b">
-                                                    <td className="py-3 flex items-center gap-3">
-                                                        {item.image ? <img src={item.image} alt={item.name} className="w-12 h-12 object-cover rounded" /> : <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-xs text-gray-400">No</div>}
-                                                        <div>
-                                                            <div className="font-medium text-gray-800">{item.name}</div>
-                                                            {item.selectedColor && <div className="text-xs text-gray-500">Màu: {item.selectedColor}</div>}
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-3">{item.selectedVersion || '-'}</td>
-                                                    <td className="py-3 text-right font-semibold">{item.price.toLocaleString('vi-VN')}đ</td>
-                                                    <td className="py-3 text-center">{item.quantity}</td>
-                                                </tr>
-                                            ))}
+                                            {order.products.map((item, idx) => {
+                                                const rawColor = (item.selectedColor || '').toString().trim();
+                                                const hexRegex = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+                                                const colorCode = item.selectedColorCode ?? (hexRegex.test(rawColor) ? rawColor : undefined);
+                                                const colorName = rawColor && !hexRegex.test(rawColor) ? rawColor : undefined;
+
+                                                return (
+                                                    <tr key={`${item._id ?? 'item'}-${idx}`} className="border-b">
+                                                        <td className="py-3 flex items-center gap-3">
+                                                            {item.image ? <img src={item.image} alt={item.name} className="w-12 h-12 object-cover rounded" /> : <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-xs text-gray-400">No</div>}
+                                                            <div>
+                                                                <div className="font-medium text-gray-800">{item.name}</div>
+                                                                {(colorName || colorCode) && (
+                                                                    <div className="text-xs text-gray-500 flex items-center gap-2">
+                                                                        {colorCode && (
+                                                                            <span
+                                                                                className="w-4 h-4 rounded-full border"
+                                                                                style={{ backgroundColor: colorCode }}
+                                                                                aria-hidden
+                                                                            />
+                                                                        )}
+                                                                        <span>Màu: {colorName ?? colorCode}</span>
+                                                                        {colorCode && colorName && (
+                                                                            <span className="text-[10px] text-gray-400">({colorCode})</span>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-3">{item.selectedVersion || '-'}</td>
+                                                        <td className="py-3 text-right font-semibold">{item.price.toLocaleString('vi-VN')}đ</td>
+                                                        <td className="py-3 text-center">{item.quantity}</td>
+                                                    </tr>
+                                                );
+                                            })}
                                         </tbody>
                                     </table>
                                 </div>

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import RelatedProducts from '@/app/components/ui/digital/detail/RelatedProducts';
@@ -72,6 +72,7 @@ export default function ProductDetailPage() {
     const [productVideo, setProductVideo] = useState<ProductVideo | null>(null);
     const params = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const productId = (params?.id as string) || '';
     const { user, signInWithGoogle } = useFirebaseAuth();
 
@@ -181,6 +182,39 @@ export default function ProductDetailPage() {
             // Nếu có màu đã chọn, ưu tiên ảnh màu
             if (initialColorImage) {
                 initialImage = initialColorImage;
+            }
+
+            // Override with query params if present (coming from favorites link)
+            const qpColor = searchParams?.get('color');
+            const qpVersion = searchParams?.get('version');
+            if (qpVersion) {
+                const matchingVersion = product.versions?.find(v => {
+                    if (typeof v === 'string') return v === qpVersion;
+                    return (v.name === qpVersion) || (v._id && v._id === qpVersion);
+                });
+                if (matchingVersion) {
+                    const versionName = typeof matchingVersion === 'string' ? matchingVersion : matchingVersion.name;
+                    const versionImg = typeof matchingVersion === 'object' && matchingVersion.image ? matchingVersion.image : '';
+                    initialVersion = versionName;
+                    initialVersionImage = versionImg;
+                    if (versionImg) initialImage = versionImg;
+                }
+            }
+            if (qpColor) {
+                const matchingColor = product.colors?.find(c => {
+                    if (typeof c === 'string') return c === qpColor;
+                    const code = (c.colorCode || '').toString().toLowerCase();
+                    return (c.color === qpColor) || (code === qpColor.toLowerCase());
+                });
+                if (matchingColor) {
+                    const colorValue = typeof matchingColor === 'string' ? matchingColor : matchingColor.color;
+                    const colorImg = typeof matchingColor === 'object' && matchingColor.image ? matchingColor.image : '';
+                    const colorCode = typeof matchingColor === 'object' && matchingColor.colorCode ? matchingColor.colorCode : '';
+                    initialColor = colorValue;
+                    initialColorImage = colorImg;
+                    initialColorCode = colorCode;
+                    if (colorImg) initialImage = colorImg;
+                }
             }
 
             setSelectedVersion(initialVersion);
@@ -531,6 +565,14 @@ export default function ProductDetailPage() {
     };
 
     // Thêm/xóa sản phẩm vào mục yêu thích qua API và context
+    const getWishlistKey = (id: string) => `${id}-${selectedVersion || ''}-${selectedColor || ''}`;
+
+    const isInWishlistVariant = (id: string) => {
+        // accept both legacy productId entries or new variant keys
+        const key = getWishlistKey(id);
+        return wishlist.includes(key) || wishlist.includes(id);
+    };
+
     const toggleWishlist = async (productId: string) => {
         if (!user) {
             setShowLoginModal(true);
@@ -539,22 +581,37 @@ export default function ProductDetailPage() {
         }
         try {
             const idToken = await user.getIdToken();
-            const isFav = wishlist.includes(productId);
+            const key = getWishlistKey(productId);
+            const isFav = wishlist.includes(key) || wishlist.includes(productId);
+
+            // send variant info so backend can store image for selected version/color
+            const bodyPayload = {
+                productId,
+                selectedVersion: selectedVersion || null,
+                selectedVersionImage: selectedVersionImage || null,
+                selectedColor: selectedColor || null,
+                selectedColorImage: selectedColorImage || null,
+                selectedColorCode: selectedColorCode || null,
+                wishlistKey: key
+            };
+
             const res = await fetch('/api/favorites', {
                 method: isFav ? 'DELETE' : 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${idToken}`,
                 },
-                body: JSON.stringify({ productId })
+                body: JSON.stringify(bodyPayload)
             });
+
             if (res.ok) {
                 await refreshWishlist();
                 showNotification(isFav ? 'Đã xóa khỏi yêu thích' : 'Đã thêm vào yêu thích', isFav ? 'info' : 'success');
             } else {
                 showNotification('Có lỗi xác thực!', 'info');
             }
-        } catch {
+        } catch (err) {
+            console.error('Wishlist error', err);
             showNotification('Có lỗi xảy ra!', 'info');
         }
     };
@@ -1116,12 +1173,12 @@ export default function ProductDetailPage() {
                                     <button
                                         onClick={() => toggleWishlist(product._id)}
                                         className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded hover:bg-gray-50 transition-all
-                                            ${wishlist.includes(product._id) ? 'ring-2 ring-red-400 bg-red-50 scale-110' : ''}`}
-                                        aria-label={wishlist.includes(product._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
+                                            ${isInWishlistVariant(product._id) ? 'ring-2 ring-red-400 bg-red-50 scale-110' : ''}`}
+                                        aria-label={isInWishlistVariant(product._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
                                     >
                                         <Heart
                                             className={`w-5 h-5 transition-all duration-200
-                                                ${wishlist.includes(product._id)
+                                                ${isInWishlistVariant(product._id)
                                                     ? 'text-red-500 fill-red-500 drop-shadow-[0_0_2px_rgba(239,68,68,0.5)] scale-110'
                                                     : 'text-gray-400'}
                                             `}
@@ -1253,7 +1310,7 @@ export default function ProductDetailPage() {
                             onClick={() => toggleWishlist(product._id)}
                             className="flex-shrink-0 p-3 border-2 border-red-500 rounded-lg hover:bg-red-50 transition-all active:scale-95"
                         >
-                            <Heart className={`w-5 h-5 ${wishlist.includes(product._id) ? 'fill-red-500 text-red-500' : 'text-red-500'}`} />
+                            <Heart className={`w-5 h-5 ${isInWishlistVariant(product._id) ? 'fill-red-500 text-red-500' : 'text-red-500'}`} />
                         </button>
 
                         {/* Add to Cart Button */}

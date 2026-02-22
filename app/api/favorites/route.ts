@@ -1,24 +1,3 @@
-export async function DELETE(req: NextRequest) {
-  await connectDB();
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const idToken = authHeader.split(' ')[1];
-  let decodedToken;
-  try {
-    decodedToken = await getAuth().verifyIdToken(idToken);
-  } catch {
-    return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-  }
-  const userId = decodedToken.uid;
-  const { productId } = await req.json();
-  if (!productId) {
-    return NextResponse.json({ error: 'Missing productId' }, { status: 400 });
-  }
-  await Favorite.deleteOne({ userId, productId });
-  return NextResponse.json({ success: true });
-}
 import { NextRequest, NextResponse } from 'next/server';
 import Favorite from '@/lib/models/favorite';
 import connectDB from '@/lib/mongodb';
@@ -37,29 +16,66 @@ if (!getApps().length) {
   });
 }
 
-export async function POST(req: NextRequest) {
-  await connectDB();
+async function verifyToken(req: NextRequest) {
   const authHeader = req.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return null;
   }
   const idToken = authHeader.split(' ')[1];
-  let decodedToken;
   try {
-    decodedToken = await getAuth().verifyIdToken(idToken);
-  } catch {
-    return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    const decoded = await getAuth().verifyIdToken(idToken);
+    return decoded.uid;
+  } catch (err) {
+    return null;
   }
-  const userId = decodedToken.uid;
-  const { productId } = await req.json();
+}
+
+export async function POST(req: NextRequest) {
+  await connectDB();
+  const userId = await verifyToken(req);
+  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const {
+    productId,
+    wishlistKey,
+    selectedVersion,
+    selectedVersionImage,
+    selectedColor,
+    selectedColorImage,
+    selectedColorCode,
+  } = await req.json();
+
   if (!productId) {
     return NextResponse.json({ error: 'Missing productId' }, { status: 400 });
   }
-  // Upsert favorite
-  await Favorite.updateOne(
-    { userId, productId },
-    { $set: { userId, productId } },
-    { upsert: true }
-  );
+
+  const filter = wishlistKey ? { userId, wishlistKey } : { userId, productId };
+  const update = {
+    userId,
+    productId,
+    wishlistKey: wishlistKey || null,
+    selectedVersion: selectedVersion || null,
+    selectedVersionImage: selectedVersionImage || null,
+    selectedColor: selectedColor || null,
+    selectedColorImage: selectedColorImage || null,
+    selectedColorCode: selectedColorCode || null,
+  };
+
+  await Favorite.updateOne(filter, { $set: update }, { upsert: true });
+  return NextResponse.json({ success: true });
+}
+
+export async function DELETE(req: NextRequest) {
+  await connectDB();
+  const userId = await verifyToken(req);
+  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { productId, wishlistKey } = await req.json();
+  if (!productId && !wishlistKey) {
+    return NextResponse.json({ error: 'Missing productId or wishlistKey' }, { status: 400 });
+  }
+
+  const filter = wishlistKey ? { userId, wishlistKey } : { userId, productId };
+  await Favorite.deleteOne(filter);
   return NextResponse.json({ success: true });
 }

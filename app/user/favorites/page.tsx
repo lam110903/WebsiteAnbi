@@ -2,26 +2,14 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getAuth, onAuthStateChanged, User } from 'firebase/auth';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { useWishlist } from '../../hooks/WishlistContext';
-import { Heart, ShoppingCart, Trash2, Star, ChevronRight, PackageOpen } from 'lucide-react';
+import { Heart, Trash2, Star, ChevronRight, ShoppingCart } from 'lucide-react';
 
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import SidebarUser from "../../components/ui/Slidebar user";
-
-interface IProduct {
-    _id: string;
-    name: string;
-    image: string;
-    sellingPrice: number;
-    originalPrice?: number;
-    slug: string;
-    isSale?: boolean;
-    isDiscount?: boolean;
-    rating?: number;
-    stock?: number;
-}
+// import FavoritesMMO from '.../.../components/ui/sanphamso/FavoritesMMO';
 
 const FavoriteSkeleton = () => (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -36,15 +24,136 @@ const FavoriteSkeleton = () => (
 );
 
 function FavoritesPage() {
-    const { wishlist, refreshWishlist } = useWishlist();
-    const [favorites, setFavorites] = useState<IProduct[]>([]);
+    const { refreshWishlist } = useWishlist();
+
+    type FavoriteEntry = {
+        _id?: string;
+        productId?: string;
+        wishlistKey?: string;
+        selectedVersionImage?: string;
+        selectedColorImage?: string;
+        selectedColorCode?: string;
+        selectedVersion?: string;
+        selectedColor?: string;
+        product?: {
+            _id?: string;
+            name?: string;
+            image?: string;
+            slug?: string;
+            sellingPrice?: number;
+            originalPrice?: number;
+        } | null;
+        name?: string;
+        image?: string;
+        sellingPrice?: number;
+        originalPrice?: number;
+        slug?: string;
+    };
+
+    type CartItem = {
+        _id?: string;
+        name?: string;
+        image?: string;
+        quantity?: number;
+        sellingPrice?: number;
+        originalPrice?: number;
+        selectedVersion?: string;
+        selectedColor?: string;
+        selectedVersionImage?: string;
+        selectedColorImage?: string;
+        selectedColorCode?: string;
+    };
+
+    const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [reviewStats, setReviewStats] = useState<Record<string, { count: number; avg: number }>>({});
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-    const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
     const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-    // State cho nút thêm vào giỏ hàng
     const [addingToCart, setAddingToCart] = useState<string | null>(null);
+
+    const handleAddToCartFromFavorite = async (fav: FavoriteEntry) => {
+        const product = fav.product || fav;
+        const id = fav._id ?? product._id ?? fav.productId ?? '';
+        setAddingToCart(id);
+        try {
+            const saved = typeof window !== 'undefined' ? localStorage.getItem('cart') : null;
+            const cart: CartItem[] = saved ? JSON.parse(saved) : [];
+
+            const match = cart.find((it) =>
+                it._id === (product._id ?? fav._id) &&
+                (it.selectedVersion || '') === (fav.selectedVersion || '') &&
+                (it.selectedColor || '') === (fav.selectedColor || '')
+            );
+
+            const image = fav.selectedVersionImage || fav.selectedColorImage || product.image || '';
+            const selling = Number(product.sellingPrice ?? fav.sellingPrice ?? 0);
+            const original = Number(product.originalPrice ?? fav.originalPrice ?? 0);
+
+            if (match) {
+                match.quantity = (match.quantity || 0) + 1;
+            } else {
+                const item = {
+                    _id: product._id ?? fav._id,
+                    name: product.name ?? fav.name,
+                    image,
+                    quantity: 1,
+                    sellingPrice: selling,
+                    originalPrice: original,
+                    selectedVersion: fav.selectedVersion ?? undefined,
+                    selectedColor: fav.selectedColor ?? undefined,
+                    selectedVersionImage: fav.selectedVersionImage ?? undefined,
+                    selectedColorImage: fav.selectedColorImage ?? undefined,
+                    selectedColorCode: fav.selectedColorCode ?? undefined,
+                };
+                cart.push(item);
+            }
+
+            if (typeof window !== 'undefined') localStorage.setItem('cart', JSON.stringify(cart));
+
+            // Sync with backend if logged-in
+            try {
+                const auth = getAuth();
+                const user = auth.currentUser;
+                if (user) {
+                    const token = await user.getIdToken();
+                    await fetch('/api/cart', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({
+                            product: {
+                                _id: product._id,
+                                name: product.name,
+                                image,
+                                price: selling,
+                                originalPrice: original,
+                                quantity: 1,
+                                selectedVersion: fav.selectedVersion ?? null,
+                                selectedColor: fav.selectedColor ?? null,
+                                selectedVersionImage: fav.selectedVersionImage ?? null,
+                                selectedColorImage: fav.selectedColorImage ?? null,
+                                selectedColorCode: fav.selectedColorCode ?? null,
+                            }
+                        })
+                    });
+                }
+            } catch (error) {
+                console.error('Cart sync error', error);
+            }
+
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('cart-updated'));
+            setFavoriteToast({ message: 'Đã thêm vào giỏ hàng!', type: 'success' });
+            setTimeout(() => setFavoriteToast(null), 2000);
+        } catch (error) {
+            console.error('Add to cart error', error);
+            setFavoriteToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
+            setTimeout(() => setFavoriteToast(null), 2000);
+        } finally {
+            setAddingToCart(null);
+        }
+    };
 
     // Hàm fetch lại danh sách sản phẩm yêu thích
     const fetchFavorites = async () => {
@@ -71,42 +180,7 @@ function FavoritesPage() {
         }
     };
 
-    // Xử lý xóa sản phẩm khỏi yêu thích bằng icon trái tim
-    // Xử lý xóa sản phẩm khỏi yêu thích bằng context để đồng bộ icon toàn app
-    const handleToggleFavorite = async (productId: string) => {
-        setFavoriteLoading(productId);
-        const auth = getAuth();
-        const user = auth.currentUser;
-        if (!user) {
-            setFavoriteToast({ message: 'Bạn cần đăng nhập để sử dụng tính năng này!', type: 'error' });
-            setTimeout(() => setFavoriteToast(null), 2000);
-            setFavoriteLoading(null);
-            return;
-        }
-        try {
-            const idToken = await user.getIdToken();
-            const res = await fetch('/api/favorites', {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${idToken}`,
-                },
-                body: JSON.stringify({ productId })
-            });
-            if (res.ok) {
-                setFavoriteToast({ message: 'Đã xóa khỏi yêu thích!', type: 'success' });
-                await fetchFavorites();
-                await refreshWishlist(); // Đồng bộ context để icon tim ở mọi nơi chuyển về trạng thái ban đầu
-            } else {
-                setFavoriteToast({ message: 'Có lỗi xác thực!', type: 'error' });
-            }
-        } catch {
-            setFavoriteToast({ message: 'Có lỗi xảy ra!', type: 'error' });
-        } finally {
-            setFavoriteLoading(null);
-            setTimeout(() => setFavoriteToast(null), 2000);
-        }
-    };
+    // Note: deletion is handled via the Confirm Delete modal which calls the API directly
 
     useEffect(() => {
         const auth = getAuth();
@@ -180,8 +254,13 @@ function FavoritesPage() {
                         ) : (
                             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
                                 {favorites.map((p) => {
-                                    const stats = reviewStats[p._id] || { count: 0, avg: 0 };
-                                    const discountPercent = p.originalPrice ? Math.round(((p.originalPrice - p.sellingPrice) / p.originalPrice) * 100) : 0;
+                                    const fav = p;
+                                    const product = fav.product || fav;
+                                    const key = fav._id ?? product._id ?? fav.productId ?? '';
+                                    const stats = key ? (reviewStats[key] ?? { count: 0, avg: 0 }) : { count: 0, avg: 0 };
+                                    const selling = Number(product.sellingPrice ?? fav.sellingPrice ?? 0);
+                                    const original = Number(product.originalPrice ?? fav.originalPrice ?? 0);
+                                    const discountPercent = original > 0 ? Math.round(((original - selling) / original) * 100) : 0;
 
                                     return (
                                         <div key={p._id} className="group relative bg-white rounded-2xl border border-gray-100 hover:border-orange-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden">
@@ -190,7 +269,9 @@ function FavoritesPage() {
                                                 className="absolute top-3 right-3 z-10 p-2 bg-white/80 backdrop-blur-md rounded-full text-gray-400 hover:text-red-500 shadow-sm transition-colors"
                                                 onClick={e => {
                                                     e.preventDefault();
-                                                    setConfirmDelete(p._id);
+                                                    // store favorite's wishlistKey or productId for deletion
+                                                    const delKey = p.wishlistKey || p.productId || (p._id && p.productId ? p.productId : p._id);
+                                                    if (delKey) setConfirmDelete(delKey);
                                                 }}
                                             >
                                                 <Trash2 size={18} />
@@ -223,7 +304,8 @@ function FavoritesPage() {
                                                             <button
                                                                 className="px-4 py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600"
                                                                 onClick={async () => {
-                                                                    const productId = confirmDelete;
+                                                                    const key = confirmDelete;
+                                                                    if (!key) return;
                                                                     setConfirmDelete(null);
                                                                     const auth = getAuth();
                                                                     const user = auth.currentUser;
@@ -235,11 +317,13 @@ function FavoritesPage() {
                                                                             'Content-Type': 'application/json',
                                                                             'Authorization': `Bearer ${idToken}`,
                                                                         },
-                                                                        body: JSON.stringify({ productId })
+                                                                        body: JSON.stringify({ wishlistKey: key, productId: key })
                                                                     });
                                                                     // Sau khi xóa, fetch lại danh sách yêu thích từ API và context để đồng bộ icon toàn app
                                                                     await fetchFavorites();
                                                                     await refreshWishlist();
+                                                                    setFavoriteToast({ message: 'Đã xóa khỏi yêu thích', type: 'success' });
+                                                                    setTimeout(() => setFavoriteToast(null), 2000);
                                                                 }}
                                                             >
                                                                 Xóa
@@ -250,40 +334,69 @@ function FavoritesPage() {
                                             )}
 
                                             {/* Image */}
-                                            <Link href={`/product/linh-kien/${p.slug || p._id}`} className="relative aspect-square overflow-hidden bg-gray-50">
-                                                <Image
-                                                    src={p.image}
-                                                    alt={p.name}
-                                                    fill
-                                                    className="object-contain p-4 group-hover:scale-110 transition-transform duration-500"
-                                                />
-                                                {discountPercent > 0 && (
-                                                    <div className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg">
-                                                        -{discountPercent}%
-                                                    </div>
-                                                )}
-                                            </Link>
+                                            {(() => {
+                                                const img = fav.selectedVersionImage || fav.selectedColorImage || product.image || '/images/placeholder.png';
+                                                const productSlug = product.slug ?? product._id ?? '';
+                                                let href = productSlug ? `/product/linh-kien/${productSlug}` : '/product/linh-kien';
+                                                const qs: string[] = [];
+                                                if (fav.selectedColorCode) qs.push(`color=${encodeURIComponent(fav.selectedColorCode)}`);
+                                                if (fav.selectedVersion) qs.push(`version=${encodeURIComponent(fav.selectedVersion)}`);
+                                                if (qs.length) href += `?${qs.join('&')}`;
+                                                return (
+                                                    <Link href={href} className="relative aspect-square overflow-hidden bg-gray-50">
+                                                        <Image
+                                                            src={img}
+                                                            alt={product.name ?? 'product'}
+                                                            fill
+                                                            className="object-contain p-4 group-hover:scale-110 transition-transform duration-500"
+                                                        />
+                                                        {discountPercent > 0 && (
+                                                            <div className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg">
+                                                                -{discountPercent}%
+                                                            </div>
+                                                        )}
+                                                    </Link>
+                                                );
+                                            })()}
 
                                             {/* Content */}
                                             <div className="p-4 flex-1 flex flex-col">
                                                 <h3 className="text-sm font-medium text-gray-800 line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">
-                                                    {p.name}
+                                                    {product.name || fav.name}
                                                 </h3>
 
-                                                {/* <div className="flex items-center gap-1 mb-3">
+                                                <div className="flex items-center gap-1 mb-3">
                                                     <Star size={14} className="fill-yellow-400 text-yellow-400" />
                                                     <span className="text-xs font-bold text-gray-700">{stats.avg.toFixed(1)}</span>
                                                     <span className="text-[10px] text-gray-400">({stats.count})</span>
-                                                </div> */}
+                                                </div>
+
+                                                {(fav.selectedColorCode || fav.selectedVersion) && (
+                                                    <div className="flex items-center gap-3 mb-3 text-sm text-gray-500">
+                                                        {fav.selectedColorCode && (
+                                                            <div className="flex items-center gap-2">
+                                                                <span
+                                                                    className="w-4 h-4 rounded-full border"
+                                                                    style={{ backgroundColor: fav.selectedColorCode }}
+                                                                    aria-hidden
+                                                                />
+                                                                <span className="text-xs">{fav.selectedColorCode}</span>
+                                                            </div>
+                                                        )}
+                                                        {fav.selectedVersion && (
+                                                            <div className="text-xs">Phiên bản: {fav.selectedVersion}</div>
+                                                        )}
+                                                    </div>
+                                                )}
 
                                                 <div className="mt-auto">
                                                     <div className="flex flex-wrap items-baseline gap-2 mb-4">
                                                         <span className="text-lg font-bold text-orange-600">
-                                                            {p.sellingPrice.toLocaleString('vi-VN')}₫
+                                                            {selling.toLocaleString('vi-VN')}₫
                                                         </span>
-                                                        {p.originalPrice && p.originalPrice > p.sellingPrice && (
+                                                        {original > 0 && original > selling && (
                                                             <span className="text-xs text-gray-400 line-through">
-                                                                {p.originalPrice.toLocaleString('vi-VN')}₫
+                                                                {original.toLocaleString('vi-VN')}₫
                                                             </span>
                                                         )}
                                                     </div>
@@ -351,6 +464,24 @@ function FavoritesPage() {
                                                         )}
                                                     </button> */}
 
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); handleAddToCartFromFavorite(fav); }}
+                                                        disabled={addingToCart === key}
+                                                        className={`w-full py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 ${addingToCart === key ? 'opacity-60' : 'bg-orange-50 text-orange-600 hover:bg-orange-600 hover:text-white shadow-sm'}`}
+                                                    >
+                                                        {addingToCart === key ? (
+                                                            <>
+                                                                <span className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin inline-block"></span>
+                                                                <span>Đang thêm...</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <ShoppingCart size={16} />
+                                                                <span>Thêm giỏ hàng</span>
+                                                            </>
+                                                        )}
+                                                    </button>
+
                                                 </div>
                                             </div>
                                         </div>
@@ -370,6 +501,7 @@ function FavoritesPage() {
                         )}
                     </div>
                 </div>
+                {/* <FavoritesMMO /> */}
             </main>
             <Footer />
         </div>

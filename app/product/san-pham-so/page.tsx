@@ -5,6 +5,7 @@ import Footer from '@/app/components/layout/Footer';
 import { FiSearch } from 'react-icons/fi';
 import { Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import BannerSps from '@/app/components/ui/sanphamso/Banner';
 import ImageMMO from '@/app/components/ui/sanphamso/ImageMMO';
@@ -18,7 +19,8 @@ function SanPhamSo() {
     const [searchValue, setSearchValue] = useState('');
     const [showCategories, setShowCategories] = useState(false);
     const [productCategories, setProductCategories] = useState<string[]>([]);
-    const categoriesRef = React.useRef<HTMLDivElement>(null);
+    const desktopCategoriesRef = React.useRef<HTMLDivElement>(null);
+    const mobileCategoriesRef = React.useRef<HTMLDivElement>(null);
     const router = useRouter();
     const { user } = useFirebaseAuth();
     const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
@@ -88,7 +90,10 @@ function SanPhamSo() {
     useEffect(() => {
         if (!showCategories) return;
         function handleClickOutside(event: MouseEvent) {
-            if (categoriesRef.current && !categoriesRef.current.contains(event.target as Node)) {
+            const target = event.target as Node;
+            const desktopContains = desktopCategoriesRef.current?.contains(target);
+            const mobileContains = mobileCategoriesRef.current?.contains(target);
+            if (!desktopContains && !mobileContains) {
                 setShowCategories(false);
             }
         }
@@ -114,7 +119,7 @@ function SanPhamSo() {
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between w-full gap-2 md:gap-4">
                         {/* Danh mục sản phẩm: desktop hiển thị nút, mobile hiển thị icon bên phải thanh tìm kiếm */}
                         {/* Desktop button */}
-                        <div className="relative w-full md:w-auto hidden md:block" ref={categoriesRef}>
+                        <div className="relative w-full md:w-auto hidden md:block" ref={desktopCategoriesRef}>
                             <button
                                 type="button"
                                 className="flex items-center bg-blue-50 border border-blue-200 rounded-lg py-2 px-3 md:px-4 shadow-sm w-full md:w-fit gap-2 focus:outline-none focus:ring-2 focus:ring-blue-300 text-left"
@@ -138,8 +143,14 @@ function SanPhamSo() {
                                 <div className="absolute left-0 mt-2 w-full md:w-56 bg-white border border-blue-100 rounded-lg shadow-lg z-50 animate-fadeIn max-h-72 overflow-auto">
                                     <ul className="py-2">
                                         {productCategories.map((cat, idx) => (
-                                            <li key={idx} className="px-4 py-2 hover:bg-blue-50 text-gray-700 cursor-pointer text-sm truncate">
-                                                {cat}
+                                            <li key={idx} className="px-4 py-2 text-sm truncate">
+                                                <Link
+                                                    href={`/product/san-pham-so/category/${encodeURIComponent(cat)}`}
+                                                    onClick={() => setShowCategories(false)}
+                                                    className="w-full block text-left hover:bg-blue-50 text-gray-700"
+                                                >
+                                                    {cat}
+                                                </Link>
                                             </li>
                                         ))}
                                     </ul>
@@ -149,7 +160,7 @@ function SanPhamSo() {
                         {/* Mobile icon button bên phải thanh tìm kiếm */}
                         {/* Icon danh mục sản phẩm mobile nằm bên trái thanh tìm kiếm, ngang hàng */}
                         <div className="flex md:hidden items-center w-full gap-2" style={{ marginTop: 0 }}>
-                            <div className="relative" ref={categoriesRef}>
+                            <div className="relative" ref={mobileCategoriesRef}>
                                 <button
                                     type="button"
                                     className="flex items-center justify-center bg-blue-50 border border-blue-200 rounded-full p-2 shadow-sm"
@@ -170,8 +181,14 @@ function SanPhamSo() {
                                     <div className="absolute left-0 mt-2 w-48 bg-white border border-blue-100 rounded-lg shadow-lg z-50 animate-fadeIn max-h-72 overflow-auto">
                                         <ul className="py-2">
                                             {productCategories.map((cat, idx) => (
-                                                <li key={idx} className="px-4 py-2 hover:bg-blue-50 text-gray-700 cursor-pointer text-sm truncate">
-                                                    {cat}
+                                                <li key={idx} className="px-4 py-2 text-sm truncate">
+                                                    <Link
+                                                        href={`/product/san-pham-so/category/${encodeURIComponent(cat)}`}
+                                                        onClick={() => setShowCategories(false)}
+                                                        className="w-full block text-left hover:bg-blue-50 text-gray-700"
+                                                    >
+                                                        {cat}
+                                                    </Link>
                                                 </li>
                                             ))}
                                         </ul>
@@ -243,46 +260,6 @@ function SanPhamSo() {
             <SellWell />
             <Discount />
             <ProductCategory />
-            {/* Main Content */}
-            <main className="flex-grow max-w-6xl mx-auto px-4 pt-24 pb-20">
-                <div className="max-w-3xl">
-                    <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
-                        Sản phẩm số
-                    </h1>
-                    <p className="text-lg text-gray-600 leading-relaxed mb-4">
-                        Chúng tôi cung cấp các sản phẩm số chất lượng cao, bao gồm phần mềm,
-                        ứng dụng di động, và các giải pháp kỹ thuật số khác để đáp ứng nhu cầu của khách hàng.
-                    </p>
-                    <p className="text-lg text-gray-600 leading-relaxed mb-10">
-                        Tất cả sản phẩm của chúng tôi được thiết kế để mang lại hiệu quả tối ưu
-                        và trải nghiệm người dùng tốt nhất.
-                    </p>
-                </div>
-
-                {/* Danh sách sản phẩm demo */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {[...Array(6)].map((_, i) => (
-                        <div
-                            key={i}
-                            className="group p-6 rounded-2xl border border-gray-100 bg-white shadow-sm hover:shadow-md hover:border-blue-100 transition-all duration-300"
-                        >
-                            <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center mb-4 group-hover:bg-blue-500 transition-colors">
-                                <span className="text-blue-600 font-bold group-hover:text-white">{i + 1}</span>
-                            </div>
-                            <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                                Giải pháp số tối ưu {i + 1}
-                            </h3>
-                            <p className="text-gray-500 text-sm leading-relaxed">
-                                Mô tả chi tiết về sản phẩm số này. Tối ưu hóa quy trình làm việc và tăng cường bảo mật cho doanh nghiệp của bạn.
-                            </p>
-                            <button className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700">
-                                Xem chi tiết →
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            </main>
-
             <Footer />
         </div>
     );

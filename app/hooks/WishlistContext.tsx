@@ -35,7 +35,18 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
             });
             if (res.ok) {
                 const data = await res.json();
-                setWishlist(Array.isArray(data.favorites) ? data.favorites.map((f: { _id: string }) => f._id) : []);
+                // each favorite may include wishlistKey and productId
+                type FavoriteEntry = {
+                    _id?: string;
+                    productId?: string;
+                    wishlistKey?: string;
+                    product?: { _id?: string } | null;
+                };
+
+                const list = Array.isArray(data.favorites)
+                    ? data.favorites.map((f: FavoriteEntry) => f.wishlistKey || f.productId || (f.product && f.product._id) || f._id || '')
+                    : [];
+                setWishlist(list.filter(Boolean));
             } else {
                 setWishlist([]);
             }

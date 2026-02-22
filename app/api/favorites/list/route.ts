@@ -34,5 +34,22 @@ export async function GET(req: NextRequest) {
   const favorites = await Favorite.find({ userId });
   const productIds = favorites.map(f => f.productId);
   const products = await Product.find({ _id: { $in: productIds } });
-  return NextResponse.json({ favorites: products });
+
+  // Map favorites to include product data and favorite metadata (wishlistKey, selected variant/color)
+  const favoritesWithProduct = favorites.map((fav) => {
+    const prod = products.find(p => p._id.toString() === String(fav.productId));
+    return {
+      _id: fav._id,
+      productId: fav.productId,
+      wishlistKey: fav.wishlistKey || null,
+      selectedVersion: fav.selectedVersion || null,
+      selectedVersionImage: fav.selectedVersionImage || null,
+      selectedColor: fav.selectedColor || null,
+      selectedColorImage: fav.selectedColorImage || null,
+      selectedColorCode: fav.selectedColorCode || null,
+      product: prod || null,
+    };
+  });
+
+  return NextResponse.json({ favorites: favoritesWithProduct });
 }
