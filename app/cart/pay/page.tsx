@@ -190,6 +190,8 @@ function PayPage() {
             title: 'MoMo',
             desc: 'Thanh toán qua ví MoMo',
             icon: 'https://developers.momo.vn/v3/assets/images/MOMO-Logo-App-6262c3743a290ef02396a24ea2b66c35.png', // Thay bằng link thật
+            disabled: true,
+            maintenanceMsg: 'Tính năng đang bảo trì, vui lòng chọn phương thức khác.'
         },
     ];
     // Dummy voucher logic: 'SALE10' giảm 10%, 'SALE100K' giảm 100000đ
@@ -520,7 +522,8 @@ function PayPage() {
                                 <label
                                     key={option.id}
                                     className={`
-        relative flex items-center p-5 border-2 rounded-2xl cursor-pointer transition-all duration-300
+        relative flex items-center p-5 border-2 rounded-2xl transition-all duration-300
+        ${option.disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
         ${paymentMethod === option.id
                                             ? 'border-red-500 bg-red-50/50 shadow-md scale-[1.02] z-10'
                                             : 'border-gray-100 hover:border-gray-300 hover:bg-gray-50'
@@ -533,7 +536,8 @@ function PayPage() {
                                         value={option.id}
                                         className="hidden"
                                         checked={paymentMethod === option.id}
-                                        onChange={() => setPaymentMethod(option.id)}
+                                        disabled={!!option.disabled}
+                                        onChange={() => !option.disabled && setPaymentMethod(option.id)}
                                     />
 
                                     {/* Dấu tích hiện đại ở góc phải */}
@@ -573,6 +577,9 @@ function PayPage() {
                                             <span className="text-xs text-gray-500 leading-tight">
                                                 {option.desc}
                                             </span>
+                                            {option.disabled && option.maintenanceMsg && (
+                                                <span className="text-xs text-red-500 mt-1">{option.maintenanceMsg}</span>
+                                            )}
                                         </div>
                                     </div>
                                 </label>

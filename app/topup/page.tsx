@@ -103,7 +103,9 @@ function TopUpPage() {
             description: 'Thanh toán nhanh qua ví MoMo, phí giao dịch 2%',
             icon: <img src="/images/momo.png" alt="MoMo" className="w-6 h-6" />,
             iconBg: 'bg-pink-100',
-            fee: 'Phí 2%'
+            fee: 'Phí 2%',
+            disabled: true,
+            maintenanceMsg: 'Tính năng đang bảo trì, vui lòng chọn phương thức khác.'
         },
         {
             id: 'vnpay',
@@ -429,7 +431,7 @@ function TopUpPage() {
                             <li>
                                 <div>
                                     <h5>
-                                        Lưu ý: Khi gửi thẻ , Bạn vui lòng chờ hệ thống xử lý trong vòng 1-5 phút để nhận được coin vào tài khoản.
+                                        Lưu ý: Khi gửi thẻ , Bạn vui lòng chờ hệ thống xử lý trong vòng 5-10 phút để nhận được coin vào tài khoản.
                                     </h5>
                                 </div>
                             </li>

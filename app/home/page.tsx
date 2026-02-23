@@ -57,9 +57,8 @@ export default function Home() {
                     <Outstanding />
                 </SectionWrapper> */}
 
-                <SectionWrapper>
-                    <Slidebarhandle />
-                </SectionWrapper>
+                {/* Slidebarhandle should mount immediately (not wait for in-view) */}
+                <Slidebarhandle />
 
                 <SectionWrapper>
                     <PriceQuote />

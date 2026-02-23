@@ -7,12 +7,20 @@ export default function Slidebarhandle() {
     const [visible, setVisible] = useState(false);
     const [activeId, setActiveId] = useState(1);
 
+    // Admin-controlled visibility flag (default: true)
+    const [enabledByAdmin, setEnabledByAdmin] = useState<boolean>(true);
+
     // 💡 STATE MỚI: Quản lý trạng thái mở/đóng Mobile Sidebar
     const [isMobileOpen, setIsMobileOpen] = useState(false);
 
     useEffect(() => {
         // Giữ nguyên logic visible dựa trên scroll nếu cần
         const onScroll = () => {
+            // If admin enabled the component globally, always show it
+            if (enabledByAdmin) {
+                setVisible(true);
+                return;
+            }
             if (!ref.current) return;
             const top = ref.current.getBoundingClientRect().top;
             setVisible(top < window.innerHeight - 100);
@@ -20,7 +28,66 @@ export default function Slidebarhandle() {
         window.addEventListener('scroll', onScroll, { passive: true });
         onScroll();
         return () => window.removeEventListener('scroll', onScroll);
+    }, [enabledByAdmin]);
+
+    // Listen for admin toggle events (custom event for same tab and BroadcastChannel for other tabs)
+    useEffect(() => {
+        const onCustom = (e: Event) => {
+            const detail = (e as CustomEvent).detail;
+            console.log('Slidebarhandle: received custom event', detail);
+            if (typeof detail === 'boolean') setEnabledByAdmin(detail);
+        };
+
+        let bc: BroadcastChannel | null = null;
+        try {
+            bc = new BroadcastChannel('slidebarhandle');
+            bc.onmessage = (ev) => {
+                const val = ev.data;
+                console.log('Slidebarhandle: BroadcastChannel message', val);
+                if (typeof val === 'boolean') setEnabledByAdmin(val);
+            };
+        } catch (err) {
+            bc = null;
+        }
+
+        window.addEventListener('slidebarhandle:visibility-changed', onCustom as EventListener);
+        return () => {
+            window.removeEventListener('slidebarhandle:visibility-changed', onCustom as EventListener);
+            if (bc) try { bc.close(); } catch (e) { }
+        };
     }, []);
+
+    // Fetch server setting on mount
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetch('/api/admin/settings/slidebarhandle');
+                const data = await res.json();
+                if (!cancelled && data && data.success) {
+                    console.log('Slidebarhandle: initial value from API', !!data.value);
+                    setEnabledByAdmin(!!data.value);
+                }
+            } catch (e) {
+                // If the API fails, keep the default `enabledByAdmin` value (true)
+                console.error('Failed to fetch slidebarhandle setting', e);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, []);
+
+    // If admin enables the component, force it visible so users see the change immediately
+    useEffect(() => {
+        console.log('Slidebarhandle: enabledByAdmin changed', enabledByAdmin);
+        if (enabledByAdmin) {
+            setVisible(true);
+            // show mobile button (button rendering handled below) but keep drawer closed
+            setIsMobileOpen(false);
+        } else {
+            setVisible(false);
+            setIsMobileOpen(false);
+        }
+    }, [enabledByAdmin]);
 
     const items: { id: number; icon: React.ReactElement<{ size?: number }>; href: string }[] = [
         { id: 1, icon: <Handshake size={16} />, href: '#' },
@@ -98,16 +165,20 @@ export default function Slidebarhandle() {
         );
     };
 
+    if (!enabledByAdmin) return null;
+
     return (
         <>
             {/* 💡 1. MOBILE BUTTON: Hiện thị trên mobile, ẩn trên lg */}
-            <button
-                onClick={() => setIsMobileOpen(true)}
-                className="fixed bottom-4 right-4 z-50 p-3 rounded-full bg-blue-600 text-white shadow-xl lg:hidden hover:bg-blue-700 transition"
-                aria-label="Open sidebar menu"
-            >
-                <Menu size={24} />
-            </button>
+            {enabledByAdmin && (
+                <button
+                    onClick={() => setIsMobileOpen(true)}
+                    className="fixed bottom-4 right-4 z-50 p-3 rounded-full bg-blue-600 text-white shadow-xl lg:hidden hover:bg-blue-700 transition"
+                    aria-label="Open sidebar menu"
+                >
+                    <Menu size={24} />
+                </button>
+            )}
 
 
             {/* 💡 2. MOBILE DRAWER/OVERLAY: Mobile Menu trượt */}
@@ -142,8 +213,9 @@ export default function Slidebarhandle() {
             {/* 💡 3. DESKTOP SIDEBAR: Ẩn trên mobile, hiện trên lg */}
             <div
                 ref={ref}
-                // Thêm 'hidden' để ẩn trên mobile, giữ 'lg:block' để hiện trên desktop
-                className={`hidden lg:block fixed top-28 left-3 z-50 transition-all duration-500 ease-in-out ${visible ? 'translate-x-0 opacity-100' : '-translate-x-24 opacity-0'}`}
+                // Desktop only: hidden on small screens, visible on lg
+                className={`hidden lg:block fixed top-36 left-3 z-50 transition-all duration-500 ease-in-out ${visible ? 'translate-x-0 opacity-100' : '-translate-x-24 opacity-0'}`}
+                data-debug-slidebar={enabledByAdmin ? 'forced-visible' : 'normal'}
             >
                 <div className="flex flex-col items-center gap-2 bg-white/95 shadow-lg rounded-3xl py-3 px-2 w-14 overflow-hidden">
                     {/* Danh sách Icons Desktop */}

@@ -21,6 +21,7 @@ import {
     Clapperboard,
     Radio,
     Pen,
+    Columns2,
     Key,
 
 } from 'lucide-react';
@@ -55,6 +56,9 @@ const NotifyMMO = lazy(() => import("../../notifyMMO/page"));
 const VoucherMMOPage = lazy(() => import("../../voucherMMO/page"));
 const OrderMMOPage = lazy(() => import("../../oderMMO/page"));
 const InterfaceMMO = lazy(() => import("../../interfaceMMO/page"));
+
+//quản lý thanh Sidebar
+const ManageSidebar = lazy(() => import("../../manageSidebar/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -285,6 +289,11 @@ export default function Sidebar() {
                 { key: "oderseo", label: "Đơn hàng SEO" },
             ],
         },
+        {
+            key: "manage-sidebar",
+            icon: Columns2,
+            label: "Quản lý thanh Sidebar",
+        },
 
     ];
 
@@ -469,6 +478,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <OrderMMOPage />
+                    </Suspense>
+                );
+            case "manage-sidebar":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <ManageSidebar />
                     </Suspense>
                 );
             case "cai-dat":
