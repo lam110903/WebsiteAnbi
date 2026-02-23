@@ -33,6 +33,35 @@ export async function POST(req: NextRequest) {
         displayName,
         photoURL,
       });
+
+      // Notify Telegram (best-effort, do not block review creation)
+      (async () => {
+        try {
+          const token = process.env.TELEGRAM_BOT_TOKEN_EVALUATE;
+          const chatId = process.env.TELEGRAM_CHAT_ID_EVALUATE;
+          if (token && chatId) {
+            const lines: string[] = [];
+            lines.push('<b>🎯 New Product Review</b>');
+            if (review.displayName) lines.push(`<b>Name:</b> ${escapeHtml(review.displayName)}`);
+            if (review.email) lines.push(`<b>Email:</b> ${escapeHtml(review.email)}`);
+            if (review.productName) lines.push(`<b>Product:</b> ${escapeHtml(review.productName)}`);
+            if (typeof review.rating === 'number') lines.push(`<b>Rating:</b> ${review.rating} ⭐`);
+            if (review.comment) lines.push(`<b>Comment:</b> ${escapeHtml(review.comment)}`);
+            if (review.createdAt) lines.push(`<b>Time:</b> ${escapeHtml(new Date(review.createdAt).toLocaleString())}`);
+
+            const text = lines.join('\n');
+            const url = `https://api.telegram.org/bot${token}/sendMessage`;
+            await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+            });
+          }
+        } catch (telErr) {
+          console.error('Telegram notify failed:', telErr);
+        }
+      })();
+
       return NextResponse.json({ success: true, review });
     } catch (createErr) {
       console.error('Error creating review:', createErr);
@@ -52,4 +81,9 @@ export async function DELETE(req: NextRequest) {
   const deleted = await Review.findByIdAndDelete(id);
   if (!deleted) return NextResponse.json({ error: 'Không tìm thấy review' }, { status: 404 });
   return NextResponse.json({ success: true });
+}
+
+function escapeHtml(s?: string) {
+  if (!s) return '';
+  return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }

@@ -273,6 +273,20 @@ export default function OrderMMOPage() {
                                             })()}
                                         </ul>
                                     </div>
+                                    {/* Ghi chú nếu có */}
+                                    {(() => {
+                                        const so = selectedOrder as unknown as Record<string, unknown>;
+                                        const note = String(so.note ?? so.buyerNote ?? so.noteText ?? so.memo ?? '');
+                                        if (note && note.trim()) {
+                                            return (
+                                                <div className="mt-3">
+                                                    <b>Ghi chú:</b>
+                                                    <div className="mt-1 p-2 bg-yellow-50 rounded text-sm text-gray-700 whitespace-pre-wrap break-words max-h-60 overflow-auto">{note}</div>
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    })()}
                                     <div className="mt-3"><b>Tổng:</b> {(selectedOrder.finalTotal ?? selectedOrder.totalPrice ?? 0).toLocaleString('vi-VN')}đ</div>
                                     <div className="mt-2 grid grid-cols-3 gap-4 text-sm">
                                         <div><b>Số dư trước</b><div>{selectedOrder.previousBalance != null ? selectedOrder.previousBalance.toLocaleString('vi-VN') + 'đ' : '-'}</div></div>

@@ -127,6 +127,16 @@ export default function AdminEvaluate() {
         if (res.ok) {
             const data = await res.json();
             setReviews(prev => [data.review, ...prev]);
+            // notify telegram (server-side will use env vars)
+            try {
+                await fetch('/api/telegram-evaluate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ review: data.review }),
+                });
+            } catch (err) {
+                console.error('Telegram notify failed', err);
+            }
             setShowAdd(false);
             setFakeReview({ productId: '', productName: '', displayName: '', email: '', rating: 5, comment: '', images: '', photoURL: '' });
         } else {

@@ -46,7 +46,7 @@ const LuckyWheelButton = () => {
 
             {/* 2. Dòng chữ Ưu đãi: Điều chỉnh khoảng cách để không hở khe trắng */}
             <div className={`
-                mr-[-10px] pr-10 pl-6 py-2 bg-red-600 text-white rounded-l-full font-bold text-sm shadow-lg 
+                hidden md:flex mr-[-10px] pr-10 pl-6 py-2 bg-red-600 text-white rounded-l-full font-bold text-sm shadow-lg 
                 transition-all duration-700 ease-in-out whitespace-nowrap z-0
                 ${showText ? 'translate-x-0 opacity-100' : 'translate-x-10 opacity-0'} 
                 group-hover:translate-x-0 group-hover:opacity-100

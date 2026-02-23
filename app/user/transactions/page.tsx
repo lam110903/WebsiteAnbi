@@ -4,6 +4,7 @@ import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import SidebarUser from "../../components/ui/Slidebar user";
+import { getPaymentMethodLabel } from '@/lib/paymentMethodUtils';
 
 interface Transaction {
     _id: string;
@@ -162,9 +163,9 @@ function TransactionsPage() {
                                                 <tr key={transaction._id} className="hover:bg-gray-50 transition-colors">
                                                     <td className="px-6 py-4 text-sm font-mono text-gray-900">{transaction.orderCode}</td>
                                                     <td className="px-6 py-4 text-sm font-semibold text-gray-900">{transaction.amount.toLocaleString()} VND</td>
-                                                    <td className="px-6 py-4 text-sm font-semibold text-blue-600">{transaction.coin.toLocaleString()} Đ</td>
+                                                    <td className="px-6 py-4 text-sm font-semibold text-blue-600">{transaction.coin.toLocaleString()} coin</td>
                                                     <td className="px-6 py-4 text-sm text-gray-600">
-                                                        {transaction.type === 'payos' ? 'PayOS' : 'Thẻ cào'}
+                                                        {getPaymentMethodLabel(transaction.type) || 'Không xác định'}
                                                     </td>
                                                     <td className="px-6 py-4">
                                                         {getStatusBadge(transaction.status)}
@@ -198,7 +199,7 @@ function TransactionsPage() {
                                 <div className="bg-white rounded-xl shadow-sm p-6">
                                     <p className="text-gray-600 text-sm mb-2">Tổng coin nhận được</p>
                                     <p className="text-2xl font-bold text-purple-600">
-                                        {transactions.filter(t => t.status === 'success').reduce((sum, t) => sum + t.coin, 0).toLocaleString()} Đ
+                                        {transactions.filter(t => t.status === 'success').reduce((sum, t) => sum + t.coin, 0).toLocaleString()} coin
                                     </p>
                                 </div>
                             </div>

@@ -46,7 +46,8 @@ export async function GET(req: NextRequest) {
           // Thẻ cào Viettel: chỉ nhận 70% (trừ phí 30%)
           actualAmount = Math.floor(topup.amount * 0.7);
         }
-        const coin = Math.floor(actualAmount / 1000);
+        // Quy đổi: 1 VNĐ = 1 coin
+        const coin = Math.floor(actualAmount);
         
         return {
           _id: topup._id,

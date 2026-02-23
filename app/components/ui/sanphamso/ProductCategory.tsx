@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import slugify from '@/lib/slugify';
 
 interface Product {
     _id?: string;
@@ -103,7 +104,7 @@ function ProductCategory() {
                                                 : 0;
 
                                             return (
-                                                <Link key={product._id} href={`/product/san-pham-so/${product._id}`}>
+                                                <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
                                                     <div className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col cursor-pointer">
                                                         <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
                                                             <img
@@ -111,7 +112,6 @@ function ProductCategory() {
                                                                 alt={product.name}
                                                                 className="w-full h-full object-cover"
                                                             />
-                                                            {/* Discount badge on image removed as requested */}
                                                             {product.inventory === 0 && (
                                                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                                                                     <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Heart, Trash2, Star, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
+import slugify from '@/lib/slugify';
 import Image from 'next/image';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 
@@ -255,115 +256,114 @@ export default function FavoritesMMO() {
 
     return (
         <div className="mt-10 flex justify-end">
-            <div className="mb-6">
-                <h2 className="text-xl font-semibold">Sản phẩm MMO yêu thích</h2>
-            </div>
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 w-full max-w-4xl">
-                {loading ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                        {[1, 2, 3, 4].map(i => (
-                            <div key={i} className="animate-pulse bg-white rounded-2xl p-4 h-[260px] border border-gray-100" />
-                        ))}
-                    </div>
-                ) : favorites.length === 0 ? (
-                    <div className="text-center py-10">
-                        <Heart className="mx-auto text-gray-300 mb-4" size={48} />
-                        <p className="text-gray-500">Chưa có sản phẩm MMO nào trong danh sách.</p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
-                        {favorites.map((p) => {
-                            const fav = p;
-                            const prod = fav.product ?? null;
-                            const prodId = prod?._id ?? fav.productId ?? fav._id ?? '';
-                            const key = fav._id ?? prodId;
-                            const name = prod?.name ?? fav.name ?? '';
-                            const images: string[] = prod?.images ?? (prod?.image ? [prod.image] : (fav.image ? [fav.image] : []));
-                            const img = fav.selectedVersionImage || fav.selectedColorImage || images[0] || '/images/placeholder.png';
-                            // determine correct variant price when available
-                            const variantFromProduct = (() => {
-                                try {
-                                    const variants: Variant[] | undefined = prod?.variants ?? undefined;
-                                    if (!variants || !Array.isArray(variants)) return null;
-                                    if (fav.selectedVersion) {
-                                        const byName = variants.find((v: Variant) => String(v.name) === String(fav.selectedVersion));
-                                        if (byName) return byName;
-                                    }
-                                    if (fav.variantId) {
-                                        const byId = variants.find((v: Variant) => String(v._id) === String(fav.variantId));
-                                        if (byId) return byId;
-                                    }
-                                    if (fav.wishlistKey) {
-                                        const parts = String(fav.wishlistKey).split('-');
-                                        if (parts.length >= 2) {
-                                            const vid = parts.slice(1).join('-');
-                                            const byKey = variants.find((v: Variant) => String(v._id) === String(vid));
-                                            if (byKey) return byKey;
+            <div className="w-full max-w-4xl" style={{ marginLeft: '-10cm' }}>
+                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
+                    Sản phẩm số yêu thích <span className="text-orange-500 ml-2">({favorites.length})</span>
+                </h1>
+                <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 w-full">
+                    {loading ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                            {[1, 2, 3, 4].map(i => (
+                                <div key={i} className="animate-pulse bg-white rounded-2xl p-4 h-[260px] border border-gray-100" />
+                            ))}
+                        </div>
+                    ) : favorites.length === 0 ? (
+                        <div className="text-center py-10">
+                            <Heart className="mx-auto text-gray-300 mb-4" size={48} />
+                            <p className="text-gray-500">Chưa có sản phẩm MMO nào trong danh sách.</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
+                            {favorites.map((p) => {
+                                const fav = p;
+                                const prod = fav.product ?? null;
+                                const prodId = prod?._id ?? fav.productId ?? fav._id ?? '';
+                                const key = fav._id ?? prodId;
+                                const name = prod?.name ?? fav.name ?? '';
+                                const images: string[] = prod?.images ?? (prod?.image ? [prod.image] : (fav.image ? [fav.image] : []));
+                                const img = fav.selectedVersionImage || fav.selectedColorImage || images[0] || '/images/placeholder.png';
+                                // determine correct variant price when available
+                                const variantFromProduct = (() => {
+                                    try {
+                                        const variants: Variant[] | undefined = prod?.variants ?? undefined;
+                                        if (!variants || !Array.isArray(variants)) return null;
+                                        if (fav.selectedVersion) {
+                                            const byName = variants.find((v: Variant) => String(v.name) === String(fav.selectedVersion));
+                                            if (byName) return byName;
                                         }
-                                    }
-                                } catch { }
-                                return null;
-                            })();
-                            const selling = Number(variantFromProduct?.sellingPrice ?? prod?.sellingPrice ?? fav.sellingPrice ?? 0);
-                            const original = Number(variantFromProduct?.originalPrice ?? prod?.originalPrice ?? fav.originalPrice ?? 0);
-                            const discountPercent = original > 0 ? Math.round(((original - selling) / original) * 100) : 0;
-                            const productSlug = prod?.slug ?? prodId;
-                            let href = productSlug ? `/product/san-pham-so/${productSlug}` : '/product/san-pham-so';
-                            const qs: string[] = [];
-                            if (fav.selectedColorCode) qs.push(`color=${encodeURIComponent(fav.selectedColorCode)}`);
-                            if (fav.selectedVersion) qs.push(`version=${encodeURIComponent(fav.selectedVersion)}`);
-                            if (qs.length) href += `?${qs.join('&')}`;
+                                        if (fav.variantId) {
+                                            const byId = variants.find((v: Variant) => String(v._id) === String(fav.variantId));
+                                            if (byId) return byId;
+                                        }
+                                        if (fav.wishlistKey) {
+                                            const parts = String(fav.wishlistKey).split('-');
+                                            if (parts.length >= 2) {
+                                                const vid = parts.slice(1).join('-');
+                                                const byKey = variants.find((v: Variant) => String(v._id) === String(vid));
+                                                if (byKey) return byKey;
+                                            }
+                                        }
+                                    } catch { }
+                                    return null;
+                                })();
+                                const selling = Number(variantFromProduct?.sellingPrice ?? prod?.sellingPrice ?? fav.sellingPrice ?? 0);
+                                const original = Number(variantFromProduct?.originalPrice ?? prod?.originalPrice ?? fav.originalPrice ?? 0);
+                                const discountPercent = original > 0 ? Math.round(((original - selling) / original) * 100) : 0;
+                                const productSlug = prod?.slug ?? (prod?.name ? slugify(prod.name) : prodId);
+                                const hrefObj: { pathname: string; query?: Record<string, string> } = {
+                                    pathname: productSlug ? `/product/san-pham-so/${productSlug}` : '/product/san-pham-so',
+                                    query: {},
+                                };
+                                if (fav.selectedColorCode) hrefObj.query!['color'] = String(fav.selectedColorCode);
+                                if (fav.selectedVersion) hrefObj.query!['version'] = String(fav.selectedVersion);
+                                // pass variant-specific image so detail page can display correct image
+                                if (fav.selectedVersionImage) hrefObj.query!['image'] = String(fav.selectedVersionImage);
+                                else if (fav.selectedColorImage) hrefObj.query!['image'] = String(fav.selectedColorImage);
+                                if (fav.variantId) hrefObj.query!['variantId'] = String(fav.variantId);
+                                if (fav.wishlistKey) hrefObj.query!['wishlistKey'] = String(fav.wishlistKey);
 
-                            return (
-                                <div key={key} className="group relative bg-white rounded-2xl border border-gray-100 hover:border-orange-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden">
-                                    <button
-                                        className="absolute top-3 right-3 z-10 p-2 bg-white/80 backdrop-blur-md rounded-full text-gray-400 hover:text-red-500 shadow-sm transition-colors"
-                                        onClick={(e) => { e.preventDefault(); const delKey = fav.wishlistKey || fav.productId || key; if (delKey) setConfirmDelete(delKey); }}
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
+                                return (
+                                    <div key={key} className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden">
+                                        <button
+                                            className="absolute top-3 right-3 z-10 p-2 bg-white/80 backdrop-blur-md rounded-full text-gray-400 hover:text-red-500 shadow-sm transition-colors"
+                                            onClick={(e) => { e.preventDefault(); const delKey = fav.wishlistKey || fav.productId || key; if (delKey) setConfirmDelete(delKey); }}
+                                        >
+                                            <Trash2 size={18} />
+                                        </button>
 
-                                    <Link href={href} className="relative aspect-square overflow-hidden bg-gray-50">
-                                        <Image src={img} alt={name || 'product'} fill className="object-contain p-4 group-hover:scale-110 transition-transform duration-500" />
-                                        {discountPercent > 0 && (
-                                            <div className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg">-{discountPercent}%</div>
-                                        )}
-                                    </Link>
+                                        <Link href={hrefObj} className="relative aspect-square overflow-hidden bg-gray-50">
+                                            <Image src={img} alt={name || 'product'} fill className="object-contain p-2" />
+                                            {discountPercent > 0 && (
+                                                <div className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg">-{discountPercent}%</div>
+                                            )}
+                                        </Link>
 
-                                    <div className="p-4 flex-1 flex flex-col">
-                                        <h3 className="text-sm font-medium text-gray-800 line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">{name}</h3>
-                                        {(fav.selectedVersion || fav.selectedColor) && (
-                                            <div className="flex items-center gap-2 mb-2">
-                                                {fav.selectedVersion && (
-                                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">{fav.selectedVersion}</span>
-                                                )}
-                                                {fav.selectedColor && (
-                                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">{fav.selectedColor}</span>
-                                                )}
+                                        <div className="p-4 flex-1 flex flex-col">
+                                            <h3 className="text-sm font-medium text-gray-800 line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">{name}</h3>
+                                            {(fav.selectedVersion || fav.selectedColor) && (
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    {fav.selectedVersion && (
+                                                        <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">{fav.selectedVersion}</span>
+                                                    )}
+                                                    {fav.selectedColor && (
+                                                        <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">{fav.selectedColor}</span>
+                                                    )}
+                                                </div>
+                                            )}
+                                            <div className="mt-auto">
+
+                                                <div className="flex items-baseline gap-2 mb-4">
+                                                    <span className="text-lg font-bold text-orange-600">{selling.toLocaleString('vi-VN')}₫</span>
+                                                    {original > 0 && original > selling && (<span className="text-xs text-gray-400 line-through">{original.toLocaleString('vi-VN')}₫</span>)}
+                                                </div>
                                             </div>
-                                        )}
-                                        <div className="mt-auto">
-                                            <div className="flex items-center gap-1 mb-3">
-                                                <Star size={14} className="fill-yellow-400 text-yellow-400" />
-                                                <span className="text-xs font-bold text-gray-700">{(reviewStats[key]?.avg ?? 0).toFixed(1)}</span>
-                                                <span className="text-[10px] text-gray-400">({reviewStats[key]?.count ?? 0})</span>
-                                            </div>
-
-                                            <div className="flex items-baseline gap-2 mb-4">
-                                                <span className="text-lg font-bold text-orange-600">{selling.toLocaleString('vi-VN')}₫</span>
-                                                {original > 0 && original > selling && (<span className="text-xs text-gray-400 line-through">{original.toLocaleString('vi-VN')}₫</span>)}
-                                            </div>
-
-                                            <button onClick={(e) => { e.stopPropagation(); handleAddToCart(fav); }} disabled={addingToCart === key} className={`w-full py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 ${addingToCart === key ? 'opacity-60' : 'bg-orange-50 text-orange-600 hover:bg-orange-600 hover:text-white shadow-sm'}`}>
-                                                {addingToCart === key ? (<><span className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin inline-block"></span><span>Đang thêm...</span></>) : (<><ShoppingCart size={16} /><span>Thêm giỏ hàng</span></>)}
-                                            </button>
                                         </div>
                                     </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
 
             {confirmDelete && (

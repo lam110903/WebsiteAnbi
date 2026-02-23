@@ -9,7 +9,7 @@ const payos = new PayOS({
 
 export async function POST(req: NextRequest) {
   try {
-    const { amount, userId, orderCode: clientOrderCode, email } = await req.json();
+    const { amount, userId, orderCode: clientOrderCode, email, method } = await req.json();
     const orderCode = clientOrderCode || Date.now();
     // Log thông tin trước khi kết nối DB
     console.log('PayOS API: chuẩn bị kết nối DB', { orderCode, userId, amount, email });
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
         amount: Number(amount), 
         status: 'pending',
         email: email || '', // Lưu email nếu có
-        type: 'payos'
+        type: method || 'payos'
       });
       console.log('PayOS API: Đã lưu Topup thành công', topup);
     } catch (err) {

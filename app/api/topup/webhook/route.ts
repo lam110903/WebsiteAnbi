@@ -65,8 +65,8 @@ export async function POST(req: NextRequest) {
           // Thẻ cào Viettel: chỉ cộng 70% (phí 30%)
           amountToAdd = Math.floor(topup.amount * 0.7);
         }
-        // Quy đổi: 1,000 VNĐ = 1 Đ (balance được cộng theo coin)
-        const coinToAdd = Math.floor(amountToAdd / 1000);
+        // Quy đổi: 1 VNĐ = 1 coin (ví dụ 1,000 VNĐ = 1,000 coin)
+        const coinToAdd = Math.floor(amountToAdd);
         user.balance = (user.balance || 0) + coinToAdd;
         user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
         await user.save();

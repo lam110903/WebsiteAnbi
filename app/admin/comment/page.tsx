@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { MessageSquare, Search, X, Send } from 'lucide-react';
 import Image from 'next/image';
 
@@ -35,6 +35,8 @@ function CommentsPage() {
     const [showAnsweredOnly, setShowAnsweredOnly] = useState(false);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [query, setQuery] = useState('');
+    const [selectedProduct, setSelectedProduct] = useState('');
     const [showReplyModal, setShowReplyModal] = useState(false);
     const [selectedComment, setSelectedComment] = useState<Comment | null>(null);
     const [replyText, setReplyText] = useState('');
@@ -43,6 +45,12 @@ function CommentsPage() {
     useEffect(() => {
         fetchComments();
     }, []);
+
+    // Debounce the search input to avoid filtering on every keystroke
+    useEffect(() => {
+        const t = setTimeout(() => setSearchTerm(query.trim()), 300);
+        return () => clearTimeout(t);
+    }, [query]);
 
     const fetchComments = async () => {
         try {
@@ -171,19 +179,27 @@ function CommentsPage() {
     };
 
     const filteredComments = comments.filter(comment => {
+        if (selectedProduct && comment.productId !== selectedProduct) return false;
+        const q = searchTerm.toLowerCase();
         const matchesSearch =
-            (comment.productName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (comment.userName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (comment.userEmail?.toLowerCase() || '').includes(searchTerm.toLowerCase());
+            (comment.productName?.toLowerCase() || '').includes(q) ||
+            (comment.userName?.toLowerCase() || '').includes(q) ||
+            (comment.userEmail?.toLowerCase() || '').includes(q);
         if (showAnsweredOnly) {
             return matchesSearch && !!comment.adminReply;
         }
         return matchesSearch;
     });
 
-    // Nhóm bình luận theo sản phẩm
+    const productsList = useMemo(() => {
+        const map = new Map<string, string>();
+        comments.forEach(c => map.set(c.productId, c.productName || c.productId));
+        return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+    }, [comments]);
+
+    // Nhóm bình luận theo sản phẩm, nhưng dựa trên kết quả đã lọc (filteredComments)
     const commentsByProduct: { [productId: string]: Comment[] } = {};
-    comments.forEach(comment => {
+    filteredComments.forEach(comment => {
         if (!commentsByProduct[comment.productId]) commentsByProduct[comment.productId] = [];
         commentsByProduct[comment.productId].push(comment);
     });
@@ -227,15 +243,31 @@ function CommentsPage() {
                                     onClick={() => setShowAnsweredOnly(true)}
                                 >Đã trả lời bởi admin</button>
                             </div>
-                            <div className="flex-1 relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                                <input
-                                    type="text"
-                                    placeholder="Tìm kiếm theo tên, email, sản phẩm..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
+                            <div className="flex items-center gap-3 w-full">
+                                <div className="w-full md:w-64">
+                                    <label className="sr-only">Lọc theo sản phẩm</label>
+                                    <select
+                                        value={selectedProduct}
+                                        onChange={(e) => setSelectedProduct(e.target.value)}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    >
+                                        <option value="">Tất cả sản phẩm</option>
+                                        {productsList.map(p => (
+                                            <option key={p.id} value={p.id}>{p.name || p.id}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex-1 relative">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                                    <input
+                                        type="text"
+                                        placeholder="Tìm kiếm theo tên, email, sản phẩm..."
+                                        value={query}
+                                        onChange={(e) => setQuery(e.target.value)}
+                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    />
+                                </div>
                             </div>
                             <div className="flex items-center gap-4 text-sm text-gray-600">
                                 <span>Tổng: <strong>{filteredComments.length}</strong> bình luận</span>
@@ -246,6 +278,11 @@ function CommentsPage() {
                     </div>
                     {/* Comments List */}
                     <div className="divide-y divide-gray-100">
+                        {filteredComments.length === 0 && (
+                            <div className="p-8 text-center text-gray-600">
+                                Không tìm thấy bình luận nào phù hợp với từ khóa: <strong className="text-gray-800">{searchTerm}</strong>
+                            </div>
+                        )}
                         {Object.entries(commentsByProduct).map(([productId, productComments]) => (
                             <div key={productId} className="mb-12">
                                 <div className="sticky top-16 bg-blue-50 z-10 px-6 py-3 rounded-t-xl border-b border-blue-200 shadow-sm">

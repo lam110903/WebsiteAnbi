@@ -193,7 +193,12 @@ export default function DigitalOrdersPage() {
                                     {order.buyerName && <div><b>Người nhận:</b> {order.buyerName}</div>}
                                     {order.buyerPhone && <div><b>Số điện thoại:</b> {order.buyerPhone}</div>}
                                     {order.buyerEmail && <div><b>Email:</b> {order.buyerEmail}</div>}
-                                    {order.buyerNote && <div><b>Ghi chú:</b> {order.buyerNote}</div>}
+                                    {order.buyerNote && (
+                                        <div>
+                                            <b>Ghi chú:</b>
+                                            <div className="mt-1 p-2 bg-yellow-50 rounded text-sm text-gray-700 whitespace-pre-wrap break-words max-h-60 overflow-auto">{order.buyerNote}</div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>

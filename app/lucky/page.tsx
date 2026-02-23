@@ -388,9 +388,9 @@ function LuckyWheel() {
                             </button>
 
                             {/* Settings - Hidden on small mobile */}
-                            <button className="hidden md:block p-2 hover:bg-slate-100 rounded-full text-slate-500">
+                            {/* <button className="hidden md:block p-2 hover:bg-slate-100 rounded-full text-slate-500">
                                 <Settings size={20} />
-                            </button>
+                            </button> */}
                         </div>
                     </div>
 

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import Image from 'next/image';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
@@ -48,6 +48,17 @@ interface Voucher {
     endDate?: string;
     active?: boolean;
 }
+
+// Create URL-friendly slugs from product names (remove diacritics, non-alphanum -> '-', lowercased)
+const slugify = (s?: string) => {
+    if (!s) return '';
+    return s
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase();
+};
 
 function ProductDetail() {
     // Lấy hàm fetchWebUserMeta từ context hoặc import nếu cần
@@ -194,6 +205,7 @@ function ProductDetail() {
     const [selectedImage, setSelectedImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
+    const searchParams = useSearchParams();
     const [, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [pendingBuyAfterLogin, setPendingBuyAfterLogin] = useState(false);
@@ -208,7 +220,12 @@ function ProductDetail() {
             const data = await response.json();
             const products = Array.isArray(data.data) ? data.data : [];
 
-            const foundProduct = products.find((p: Product) => p._id === slug);
+            const foundProduct = products.find((p: Product) => {
+                // allow either id or slugified-name in the URL
+                if (p._id === slug) return true;
+                const nameSlug = slugify(p.name);
+                return nameSlug === slug;
+            });
             if (foundProduct) {
                 setProduct(foundProduct);
                 // Set default variant if available
@@ -220,7 +237,7 @@ function ProductDetail() {
                 }
                 // Lấy 4 sản phẩm cùng danh mục làm sản phẩm liên quan
                 const related = products
-                    .filter((p: Product) => p.category === foundProduct.category && p._id !== slug)
+                    .filter((p: Product) => p.category === foundProduct.category && !(p._id === slug || slugify(p.name) === slug))
                     .slice(0, 4);
                 setRelatedProducts(related);
             }
@@ -264,6 +281,74 @@ function ProductDetail() {
             setSelectedImage(0);
         }
     }, [selectedVariant]);
+
+    // If the page was opened with query params (from Favorites), prefer those
+    useEffect(() => {
+        if (!product) return;
+        try {
+            const imageParam = searchParams?.get('image') ?? null;
+            const variantIdParamRaw = searchParams?.get('variantId') ?? searchParams?.get('wishlistKey') ?? null;
+            let variantIdParam: string | null = null;
+            if (variantIdParamRaw) {
+                // wishlistKey may be productId-variantId
+                if (String(variantIdParamRaw).includes('-')) {
+                    variantIdParam = String(variantIdParamRaw).split('-').slice(1).join('-');
+                } else {
+                    variantIdParam = String(variantIdParamRaw);
+                }
+            }
+            const versionParam = searchParams?.get('version') ?? null;
+
+            if (variantIdParam && product.variants && product.variants.length > 0) {
+                const found = product.variants.find(v => String(v._id) === String(variantIdParam));
+                if (found) {
+                    setSelectedVariant(found);
+                    if (imageParam) {
+                        const idx = (found.images || []).indexOf(imageParam);
+                        setSelectedImage(idx >= 0 ? idx : 0);
+                    } else {
+                        setSelectedImage(0);
+                    }
+                    return;
+                }
+            }
+
+            if (versionParam && product.variants && product.variants.length > 0) {
+                const found = product.variants.find(v => String(v.name) === String(versionParam));
+                if (found) {
+                    setSelectedVariant(found);
+                    if (imageParam) {
+                        const idx = (found.images || []).indexOf(imageParam);
+                        setSelectedImage(idx >= 0 ? idx : 0);
+                    } else {
+                        setSelectedImage(0);
+                    }
+                    return;
+                }
+            }
+
+            if (imageParam) {
+                // try find image inside any variant first
+                if (product.variants && product.variants.length > 0) {
+                    const v = product.variants.find(v0 => (v0.images || []).includes(imageParam));
+                    if (v) {
+                        setSelectedVariant(v);
+                        setSelectedImage((v.images || []).indexOf(imageParam));
+                        return;
+                    }
+                }
+                // then fallback to product images
+                const idx = (product.images || []).indexOf(imageParam);
+                if (idx >= 0) {
+                    setSelectedVariant(null);
+                    setSelectedImage(idx);
+                    return;
+                }
+            }
+        } catch (e) {
+            // ignore
+        }
+    }, [product, searchParams]);
 
     const calculateDiscount = (originalPrice: number, sellingPrice: number): number => {
         if (originalPrice === 0) return 0;
@@ -1131,7 +1216,7 @@ function ProductDetail() {
                                     return (
                                         <a
                                             key={p._id}
-                                            href={`/product/san-pham-so/${p._id}`}
+                                            href={`/product/san-pham-so/${slugify(p.name)}`}
                                             className="bg-white rounded-lg border border-gray-100 overflow-hidden hover:shadow-lg transition-all"
                                         >
                                             <div className="relative aspect-[4/3] bg-gray-100">

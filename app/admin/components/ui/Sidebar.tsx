@@ -267,11 +267,11 @@ export default function Sidebar() {
             icon: Radio,
             label: "Quản lý Mạng xã hội",
             children: [
-                { key: "smm-interface", label: "Giao diện Mạng xã hội" },
+                { key: "smm-interface", label: "Giao diện MMO" },
                 { key: "productMMO", label: "Sản phẩm số" },
                 { key: "categoryMMO", label: "Danh mục Sản phẩm số" },
                 { key: "notifyMMO", label: "Thông báo MMO" },
-                { key: "orderMMO", label: "Đơn hàng Mạng xã hội" },
+                { key: "orderMMO", label: "Đơn hàng MMO" },
                 { key: "voucherMMO", label: "Voucher MMO" },
             ],
         },

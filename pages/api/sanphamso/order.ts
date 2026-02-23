@@ -8,6 +8,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   await connectDB();
   const mongoose = (await import('mongoose')).default;
   const db = mongoose.connection;
+  // Helper: produce a normalized list of purchased products for an order
+  const getPurchasedProducts = (order: Record<string, unknown> | null): Array<Record<string, unknown>> => {
+    if (!order) return [];
+    const prods = Array.isArray(order.products) ? (order.products as Record<string, unknown>[]) : Array.isArray(order.submittedProducts) ? (order.submittedProducts as Record<string, unknown>[]) : [];
+    if (prods.length === 0) {
+      const name = String(order.productName ?? order.name ?? '');
+      if (!name) return [];
+      const version = String(order.productVersion ?? order.version ?? '');
+      const qty = Number(order.quantity ?? 1) || 1;
+      const price = Number(order.price ?? order.totalPrice ?? 0) || 0;
+      return [{ name, version, quantity: qty, price, subtotal: price * qty }];
+    }
+    return prods.map((p) => {
+      const name = String(p.name ?? p.productName ?? p.title ?? '');
+      const version = String(p.selectedVersion ?? p.productVersion ?? p.version ?? '');
+      const quantity = Number(p.quantity ?? p.qty ?? 1) || 1;
+      const price = Number(p.price ?? p.unitPrice ?? p.value ?? 0) || 0;
+      return { name, version, quantity, price, subtotal: price * quantity } as Record<string, unknown>;
+    });
+  };
     if (req.method === 'POST') {
     try {
       const { order, userEmail, userUid, voucher, discountAmount } = req.body;
@@ -64,6 +84,36 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const insertResult = await db.collection('orders').insertOne(orderToInsert);
 
+      // Send Telegram notification for new MMO order (best-effort, non-blocking errors)
+      try {
+        const botToken = process.env.TELEGRAM_BOT_TOKEN_ORDER_MMO;
+        const chatId = process.env.TELEGRAM_CHAT_ID_ORDER_MMO;
+        if (botToken && chatId) {
+          const purchased = getPurchasedProducts(orderToInsert as Record<string, unknown>);
+          const items = purchased.map((p) => {
+            const qty = Number(p.quantity ?? 1) || 1;
+            const name = String(p.name ?? '');
+            const version = String(p.version ?? '');
+            return `${qty}x ${name}${version ? ` (Phiên bản: ${version})` : ''}`;
+          }).join('\n');
+          const total = Number(orderToInsert.finalTotal ?? orderToInsert.totalPrice ?? 0);
+          const info = (orderToInsert.info || {}) as Record<string, unknown>;
+          const buyerName = String(orderToInsert.buyerName ?? info.name ?? orderToInsert.buyerEmail ?? userEmail ?? 'Guest');
+          const buyerEmail = String(orderToInsert.buyerEmail ?? info.email ?? userEmail ?? '');
+          const buyerPhone = String(orderToInsert.buyerPhone ?? info.phone ?? info?.phone ?? '');
+          const buyerLines = [`Người mua: ${buyerName}`, buyerEmail ? `Email: ${buyerEmail}` : '', buyerPhone ? `SĐT: ${buyerPhone}` : ''].filter(Boolean).join(' | ');
+          const messageText = [`<b>Đơn hàng MMO mới</b>`, `Mã: ${orderToInsert.orderCode}`, buyerLines, `Tổng: ${total.toLocaleString('vi-VN')}đ`, items ? `Sản phẩm:\n${items}` : ''].filter(Boolean).join('\n');
+          // Use fetch to call Telegram API
+          await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text: messageText, parse_mode: 'HTML' }),
+          });
+        }
+      } catch (tgErr) {
+        console.error('Telegram notify error (MMO order):', tgErr);
+      }
+
       // Nếu là user thật thì trừ số dư
       if (user) {
         const finalBalance = orderToInsert.balanceAfter ?? (Number(user.balance || 0) - Number(order.totalPrice || 0));
@@ -72,10 +122,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         } else {
           await WebUser.updateOne({ email: userEmail }, { $set: { balance: finalBalance } });
         }
-        return res.status(200).json({ success: true, newBalance: finalBalance, _id: insertResult.insertedId });
+        return res.status(200).json({ success: true, newBalance: finalBalance, _id: insertResult.insertedId, purchasedProducts: getPurchasedProducts(orderToInsert) });
       } else {
         // Cho phép đặt hàng guest, không trừ số dư
-        return res.status(200).json({ success: true, newBalance: null, _id: insertResult.insertedId });
+        return res.status(200).json({ success: true, newBalance: null, _id: insertResult.insertedId, purchasedProducts: getPurchasedProducts(orderToInsert) });
       }
     } catch (err) {
       console.error('Order API error:', err);
@@ -126,13 +176,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             const user = buyerEmail ? await WebUser.findOne({ email: buyerEmail }).lean() : null;
             const balanceNum = user ? parseBalance(user.balance) : 0;
             const userExists = !!user;
-            return res.status(200).json({ order: byCode, balance: balanceNum, userExists });
+            const enrichedByCode = { ...(byCode as Record<string, unknown>), purchasedProducts: getPurchasedProducts(byCode as Record<string, unknown>) };
+            return res.status(200).json({ order: enrichedByCode, balance: balanceNum, userExists });
           }
           const buyerEmail = order.buyerEmail as string | undefined;
           const user = buyerEmail ? await WebUser.findOne({ email: buyerEmail }).lean() : null;
           const balanceNum = user ? parseBalance(user.balance) : 0;
           const userExists = !!user;
-          return res.status(200).json({ order, balance: balanceNum, userExists });
+          const enriched = { ...(order as Record<string, unknown>), purchasedProducts: getPurchasedProducts(order as Record<string, unknown>) };
+          return res.status(200).json({ order: enriched, balance: balanceNum, userExists });
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           return res.status(400).json({ message: 'orderId không hợp lệ', error: msg });
@@ -145,7 +197,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const user = await WebUser.findOne({ email }).lean();
         const balanceNum = user ? parseBalance(user.balance) : 0;
         const userExists = !!user;
-        return res.status(200).json({ order: order[0] || null, balance: balanceNum, userExists });
+        const ord = order[0] || null;
+        const enriched = ord ? { ...(ord as Record<string, unknown>), purchasedProducts: getPurchasedProducts(ord as Record<string, unknown>) } : null;
+        return res.status(200).json({ order: enriched, balance: balanceNum, userExists });
       }
 
       return res.status(400).json({ message: 'Thiếu email hoặc orderId.' });

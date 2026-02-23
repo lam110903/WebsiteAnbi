@@ -18,6 +18,7 @@ function TopUpPage() {
     const { user } = useFirebaseAuth();
     const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
     const [amount, setAmount] = useState<string>('');
+    // Payment link (we redirect immediately to the payment URL)
     // State cho form thẻ cào
     const [viettelSerial, setViettelSerial] = useState('');
     const [viettelCode, setViettelCode] = useState('');
@@ -144,11 +145,13 @@ function TopUpPage() {
                     amount: parseInt(amount, 10),
                     userId: user.uid,
                     orderCode,
-                    email: user.email || '' // Gửi email
+                    email: user.email || '', // Gửi email
+                    method: selectedMethod || 'payos'
                 }),
             });
             const data = await res.json();
             if (data.payUrl) {
+                // Mở link thanh toán ngay lập tức (không hiển thị QR)
                 window.location.href = data.payUrl;
             } else {
                 alert(data.error || 'Không tạo được link thanh toán!');
@@ -313,7 +316,7 @@ function TopUpPage() {
                                                     Mở App ngân hàng trên điện thoại, chọn phần QR Pay và nhập số tiền bạn muốn nạp vào khung bên dưới.
                                                 </p>
                                                 <p className="text-sm text-gray-700 mb-4">
-                                                    ( 1,000 VNĐ = 1 Đ )
+                                                    ( 1,000 VNĐ = 1,000 coin )
                                                 </p>
                                                 {/* Amount Input */}
                                                 <div className="flex gap-3">
@@ -488,6 +491,7 @@ function TopUpPage() {
                         </div>
                     </div>
                 )}
+                {/* QR modal removed: we redirect directly to payment link */}
                 <Footer />
             </div>
         </>

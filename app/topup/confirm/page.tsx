@@ -39,7 +39,8 @@ function ConfirmPage() {
                     setAmount(data.amount || 0)
                     // Sử dụng actualAmount nếu có (đã trừ phí), nếu không thì tính từ amount
                     const actualAmount = data.actualAmount || data.amount || 0;
-                    setCoin(data.coin || Math.floor(actualAmount / 1000))
+                    // Convert using 1 VND -> 1 coin (e.g. 1,000 VND => 1,000 coin)
+                    setCoin(data.coin ?? Math.floor(actualAmount))
                     setStatus(data.status || 'pending')
                     setLoading(false)
 

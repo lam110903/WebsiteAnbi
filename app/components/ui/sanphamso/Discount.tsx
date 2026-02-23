@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import slugify from '@/lib/slugify';
 
 interface Product {
     _id?: string;
@@ -132,53 +133,53 @@ function Discount() {
                             const mainImage = product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg';
 
                             return (
-                                <Link key={product._id} href={`/product/san-pham-so/${product._id}`}>
-                                <div className="bg-white rounded-lg shadow-md overflow-hidden relative hover:shadow-lg transition-shadow cursor-pointer">
-                                    {/* Image Container */}
-                                    <div className="relative w-full h-48 bg-gray-200 overflow-hidden group">
-                                        <img
-                                            src={mainImage}
-                                            alt={product.name}
-                                            className={`w-full h-full object-cover transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
-                                                }`}
-                                        />
-                                        {product.inventory === 0 && (
-                                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                                                <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
+                                    <div className="bg-white rounded-lg shadow-md overflow-hidden relative hover:shadow-lg transition-shadow cursor-pointer">
+                                        {/* Image Container */}
+                                        <div className="relative w-full h-48 bg-gray-200 overflow-hidden group">
+                                            <img
+                                                src={mainImage}
+                                                alt={product.name}
+                                                className={`w-full h-full object-cover transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
+                                                    }`}
+                                            />
+                                            {product.inventory === 0 && (
+                                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                                    <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                                </div>
+                                            )}
+                                            {discountPercent > 0 && (
+                                                <div className="absolute top-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold">
+                                                    -{discountPercent}%
+                                                </div>
+                                            )}
+                                            <div className="absolute top-2 left-2 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                                                Giảm giá
                                             </div>
-                                        )}
-                                        {discountPercent > 0 && (
-                                            <div className="absolute top-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold">
-                                                -{discountPercent}%
-                                            </div>
-                                        )}
-                                        <div className="absolute top-2 left-2 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
-                                            Giảm giá
                                         </div>
-                                    </div>
 
-                                    {/* Product Info */}
-                                    <div className="p-4">
-                                        <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-[3rem]">
-                                            {product.name}
-                                        </h3>
+                                        {/* Product Info */}
+                                        <div className="p-4">
+                                            <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-[3rem]">
+                                                {product.name}
+                                            </h3>
 
-                                        {/* Prices */}
-                                        <div className="mb-3">
-                                            <div className="flex items-baseline gap-2 mb-1">
-                                                <span className="text-lg font-bold text-red-600">
-                                                    {product.sellingPrice.toLocaleString('vi-VN')} đ
-                                                </span>
-                                                {product.originalPrice > product.sellingPrice && (
-                                                    <span className="text-sm text-gray-400 line-through">
-                                                        {product.originalPrice.toLocaleString('vi-VN')} đ
+                                            {/* Prices */}
+                                            <div className="mb-3">
+                                                <div className="flex items-baseline gap-2 mb-1">
+                                                    <span className="text-lg font-bold text-red-600">
+                                                        {product.sellingPrice.toLocaleString('vi-VN')} đ
                                                     </span>
-                                                )}
+                                                    {product.originalPrice > product.sellingPrice && (
+                                                        <span className="text-sm text-gray-400 line-through">
+                                                            {product.originalPrice.toLocaleString('vi-VN')} đ
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
 
-                                        {/* Discount Code and Date */}
-                                        {/* {product.discountCode && (
+                                            {/* Discount Code and Date */}
+                                            {/* {product.discountCode && (
                                             <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded">
                                                 <div className="font-semibold text-purple-700">Mã: {product.discountCode}</div>
                                                 {product.discountStartDate && product.discountEndDate && (
@@ -188,8 +189,8 @@ function Discount() {
                                                 )}
                                             </div>
                                         )} */}
+                                        </div>
                                     </div>
-                                </div>
                                 </Link>
                             );
                         })}

@@ -84,7 +84,7 @@ function CheckoutPage() {
             <Header />
 
             <main className="flex-1 flex items-center justify-center p-4">
-                <div className="max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100 flex flex-col">
+                <div className="max-w-4xl w-full bg-white rounded-2xl shadow-2xl max-h-[80vh] overflow-auto border border-gray-100 flex flex-col">
 
                     {loading ? (
                         <div className="flex items-center justify-center h-96 text-gray-500 animate-pulse">Đang tải dữ liệu...</div>

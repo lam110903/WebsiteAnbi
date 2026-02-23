@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { getPaymentMethodLabel } from '@/lib/paymentMethodUtils';
 
 interface Transaction {
     _id: string;
@@ -199,7 +200,7 @@ function HistoryPage() {
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Email</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Mã giao dịch</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Số tiền</th>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Coin</th>
+                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Coin (1 VND = 1 coin)</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Phương thức</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Trạng thái</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Thời gian</th>
@@ -212,9 +213,9 @@ function HistoryPage() {
                                         <td className="px-6 py-4 text-sm text-blue-600 font-medium">{transaction.email}</td>
                                         <td className="px-6 py-4 text-sm font-mono text-gray-900">{transaction.orderCode}</td>
                                         <td className="px-6 py-4 text-sm font-semibold text-gray-900">{transaction.amount.toLocaleString()} VND</td>
-                                        <td className="px-6 py-4 text-sm font-semibold text-blue-600">{transaction.coin.toLocaleString()} Đ</td>
+                                        <td className="px-6 py-4 text-sm font-semibold text-blue-600">{transaction.coin.toLocaleString()} coin</td>
                                         <td className="px-6 py-4 text-sm text-gray-600">
-                                            {transaction.type === 'payos' ? 'PayOS' : 'Thẻ cào'}
+                                            {getPaymentMethodLabel(transaction.type) || 'Không xác định'}
                                         </td>
                                         <td className="px-6 py-4">
                                             {getStatusBadge(transaction.status)}

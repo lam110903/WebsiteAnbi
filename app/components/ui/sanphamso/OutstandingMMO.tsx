@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import slugify from '@/lib/slugify';
 
 interface Product {
     _id?: string;
@@ -67,7 +68,7 @@ function OutstandingMMO() {
                             const mainImage = product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg';
 
                             return (
-                                <Link key={product._id} href={`/product/san-pham-so/${product._id}`}>
+                                <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
                                     <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
                                         {/* Image Container */}
                                         <div className="relative w-full h-48 bg-gray-200 overflow-hidden group">
