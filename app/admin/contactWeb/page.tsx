@@ -70,7 +70,9 @@ const industryMap: { [key: string]: string } = {
 const subjectMap: { [key: string]: string } = {
     "thiet-ke-website": "Thiết kế Website",
     "thiet-ke-crm-erp": "Thiết kế CRM - ERP",
-    "san-pham-so": "Sản Phẩm Số",
+    "dich-vu-seo": "Dịch Vụ SEO",
+    // Legacy key mapping for backward compatibility
+    "san-pham-so": "Dịch Vụ SEO",
     "phan-cung-thiet-bi": "Phần cứng Thiết Bị",
 };
 
@@ -353,12 +355,12 @@ function ContactWebPage() {
                                     <div
                                         key={contact._id}
                                         className={`bg-white rounded-2xl shadow-sm border-l-4 overflow-hidden transition-all hover:shadow-md ${contact.status === "new"
-                                                ? "border-l-blue-500 bg-gradient-to-r from-blue-50/50 to-white"
-                                                : contact.status === "processing"
-                                                    ? "border-l-yellow-500"
-                                                    : contact.status === "completed"
-                                                        ? "border-l-green-500"
-                                                        : "border-l-red-500"
+                                            ? "border-l-blue-500 bg-gradient-to-r from-blue-50/50 to-white"
+                                            : contact.status === "processing"
+                                                ? "border-l-yellow-500"
+                                                : contact.status === "completed"
+                                                    ? "border-l-green-500"
+                                                    : "border-l-red-500"
                                             }`}
                                     >
                                         <div className="p-5">

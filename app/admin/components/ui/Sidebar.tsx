@@ -60,6 +60,9 @@ const InterfaceMMO = lazy(() => import("../../interfaceMMO/page"));
 //quản lý thanh Sidebar
 const ManageSidebar = lazy(() => import("../../manageSidebar/page"));
 
+//Footer (page component)
+const FooterPage = lazy(() => import("../../footer/page"));
+
 export default function Sidebar() {
     const router = useRouter();
 
@@ -294,6 +297,11 @@ export default function Sidebar() {
             icon: Columns2,
             label: "Quản lý thanh Sidebar",
         },
+        {
+            key: "footer",
+            icon: Key,
+            label: "Quản lý Footer",
+        },
 
     ];
 
@@ -484,6 +492,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <ManageSidebar />
+                    </Suspense>
+                );
+            case "footer":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <FooterPage />
                     </Suspense>
                 );
             case "cai-dat":

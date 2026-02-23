@@ -234,7 +234,7 @@ function FavoritesPage() {
                                 <span className="text-gray-900 font-medium">Sản phẩm yêu thích</span>
                             </nav>
                             <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
-                                Danh sách yêu thích <span className="text-orange-500 ml-2">({favorites.length})</span>
+                                Linh kiện yêu thích <span className="text-orange-500 ml-2">({favorites.length})</span>
                             </h1>
                         </div>
 

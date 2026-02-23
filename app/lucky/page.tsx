@@ -160,7 +160,7 @@ function LuckyWheel() {
         }
 
         // Kiểm tra số dư tài khoản (giá 1 lượt quay là 50,000đ)
-        const spinCost = 50;
+        const spinCost = 50000;
         if (userBalance < spinCost) {
             setShowNotificationModal(true);
             return;
@@ -350,7 +350,7 @@ function LuckyWheel() {
                                     {/* Số lượt quay */}
                                     <div className="flex items-center space-x-1 md:space-x-2 bg-orange-50 px-2 md:px-3 py-1.5 md:py-2 rounded-full">
                                         <Trophy className="w-3 h-3 md:w-4 md:h-4 text-orange-600" />
-                                        <span className="text-xs md:text-sm font-bold text-orange-600">{Math.floor(userBalance / 50)} lượt</span>
+                                        <span className="text-xs md:text-sm font-bold text-orange-600">{Math.floor(userBalance / 50000)} lượt</span>
                                     </div>
                                     {/* Số dư tài khoản */}
                                     <div className="flex items-center space-x-1 md:space-x-2 bg-green-50 px-2 md:px-3 py-1.5 md:py-2 rounded-full">
@@ -712,7 +712,7 @@ function LuckyWheel() {
                                         </li>
                                         <li className="flex gap-2">
                                             <span className="text-orange-500 font-bold">—</span>
-                                            <span>Phí mỗi lượt quay: <strong className="text-slate-900">50 xu</strong>.</span>
+                                            <span>Phí mỗi lượt quay: <strong className="text-slate-900">50,000 đ</strong>.</span>
                                         </li>
                                     </ul>
                                 </div>

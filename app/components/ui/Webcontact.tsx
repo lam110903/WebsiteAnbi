@@ -76,7 +76,8 @@ function Webcontact() {
     const subjectOptions = [
         { value: '', label: 'Chọn nội dung quan tâm' },
         { value: 'thiet-ke-website', label: 'Thiết kế Website' },
-        { value: 'thiet-ke-crm-erp', label: 'Thiết kế CRM - ERP' },
+        { value: 'thiet-ke-crm-erp', label: 'Thiết kế CRM - ERP...' },
+        { value: 'dich-vu-seo', label: 'Dịch vụ SEO' },
         // { value: 'san-pham-so', label: 'Sản Phẩm Số' },
         // { value: 'phan-cung-thiet-bi', label: 'Phần cứng Thiết Bị' },
     ];

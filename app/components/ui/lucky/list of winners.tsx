@@ -516,7 +516,7 @@ function Winner() {
                                         <h4 className="font-black text-orange-600 mb-2">1. Điều kiện tham gia:</h4>
                                         <ul className="list-disc list-inside space-y-1 text-sm md:text-base">
                                             <li>Phải đăng nhập tài khoản</li>
-                                            <li>Mỗi lượt quay tốn 50 xu = 50,000 VNĐ</li>
+                                            <li>Mỗi lượt quay tốn 50,000 đ</li>
                                         </ul>
                                     </div>
 

@@ -1,5 +1,6 @@
 'use client'
 import React, { useEffect, useState } from 'react';
+import LinkSidebar from '../components/manageSidebar/Linksidebar';
 
 function ManageSidebar() {
     const [showSlidebar, setShowSlidebar] = useState<boolean>(true);
@@ -62,8 +63,12 @@ function ManageSidebar() {
                 </label>
             </div>
             <p className="mt-3 text-sm text-gray-500">Thay đổi này lưu trên server và đồng bộ qua BroadcastChannel giữa các tab.</p>
+            <div className='p-4 bg-white rounded-lg shadow-md'>
+                <LinkSidebar />
+            </div>
         </div>
     );
+
 }
 
 export default ManageSidebar;

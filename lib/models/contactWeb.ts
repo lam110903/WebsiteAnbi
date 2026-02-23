@@ -49,7 +49,8 @@ const ContactWebSchema = new Schema<IContactWeb>(
         subject: {
             type: String,
             required: [true, 'Vui lòng chọn nội dung quan tâm'],
-            enum: ['thiet-ke-website', 'thiet-ke-crm-erp', 'san-pham-so', 'phan-cung-thiet-bi'],
+            // Keep legacy 'san-pham-so' for backward compatibility
+            enum: ['thiet-ke-website', 'thiet-ke-crm-erp', 'dich-vu-seo', 'san-pham-so', 'phan-cung-thiet-bi'],
         },
         servicePackage: {
             type: String,
