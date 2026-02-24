@@ -18,6 +18,16 @@
           "id": "upbu0tj",
           "text": "Tất cả sản phẩm",
           "url": "#"
+        },
+        {
+          "id": "0ojvntj",
+          "text": "Tất cả sản phẩm",
+          "url": "#"
+        },
+        {
+          "id": "7w39jwv",
+          "text": "Tất cả sản phẩm",
+          "url": "#"
         }
       ]
     },
@@ -48,9 +58,44 @@
       "items": []
     },
     {
-      "id": "8v00lb5",
-      "title": "Hỗ trợ và Chính sách",
+      "id": "s2addps",
+      "title": "Tiêu đề mới",
       "items": []
     }
-  ]
+  ],
+  "socials": {
+    "facebook": "https://www.instagram.com/anbitech/",
+    "instagram": "https://www.instagram.com/anbitech/",
+    "youtube": "",
+    "linkedin": "https://www.youtube.com/shorts/OroA6FC-ViQ",
+    "zalo": "",
+    "website": "https://www.anbi.vn"
+  },
+  "certs": [
+    {
+      "src": "data:image/png;base64,UklGRl4DAABXRUJQVlA4WAoAAAAYAAAAKwAAHwAAQUxQSEgAAAABP0AQABnlwAEJDoiIwGOuApvYtuJ8FgsMChhaJGBhjwTq7P6r3DZdRP8nQMrzfg+SXtQcjL+Z7WUX9Ds/0M1sOxMzY6UCywlWUDggLgIAAJAOAJ0BKiwAIAA+MRaJQ6IhIRVcBAAgAwS2AE6ZhyKb2bere2/7GYmF+I+2bdVfyA7QHmA/Tv9QOEA/UDrAPQA/YD0x/Y+/af0iiwQPSX/tPLX9E+wB+qn+w4AD9M1EsQcLCtB7JeMz+dn2g7+Ljgq/eeq9HwmOsoa12i4AAP7//l3i7kHyEJOOupwwKDS3/0Ef+Y/8L7fgyjxaR7QHg+NxRvmVz6M9lX8w4OfzhoEt7bn+35hWJJ/MbJsGLx4d8x6y/QzYyvr1Nyjzd92WO6UiD22gg+3mswlw5vx2jBKlP/icP/ah1n/6LYF3UVEQINhdp/x8X/zWtkmti7XHp+g5h8pMjSoJACYqgK7OxC50/E8BXdTGi5jLE8Nd5vTqCqyGDP8dvrlsLwGMT+dz1Va+6cgkN/zjvxPCpTiG4jbFXl4uK+VwSnL5tNBS1XblyLiNPz2pV+RyC9nwdza4+XDuWxX/t9GV+mfWzvqF+mgR08ediU/fEf/4AdnYtr6IPxN9Geu58lrE4u5J4PguYYn/8f/z3TQg3O1+3HeJic0/O9BD17HeV4mv2GGrqR/P5Jbl0xjlOhbUGfnJw0XPDnDJ0tGH1+B1T6jWNnfRf6CYviFUbiuHnHtWt4kisfCFJ5h4mh1lPIAZV92HIY3h4a0/lx00l7BQdl5atT3mxwhZUf/7TdVSPmSa/z1+u051iHQ0NlmyulSfwLHW12/WPzWdl1Or8YYPhUnImWgAAEVYSUa6AAAARXhpZgAASUkqAAgAAAAGABIBAwABAAAAAQAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAABIAAAAAQAAAEgAAAABAAAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAACwAAAADoAQAAQAAACAAAAAAAAAA",
+      "href": "https://phimmoichill.my/genre/phim-vo-thuat"
+    },
+    {
+      "src": "data:image/webp;base64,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",
+      "href": "https://cellphones.com.vn/"
+    }
+  ],
+  "support": [
+    {
+      "label": "Hotline",
+      "value": "123456"
+    },
+    {
+      "label": "Email",
+      "value": "support@anbi.vn"
+    }
+  ],
+  "legal": {
+    "text": "Mã số thuế: 0312345678 | Giấy phép ĐKKD số: 0312345678 do Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026",
+    "address": "aaaaaaaaaaaaaaaan"
+  },
+  "map": {
+    "iframeSrc": ""
+  }
 }

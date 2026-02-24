@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { Phone, Mail, MessageSquare, Search, Trash2, Eye, Filter, RefreshCw, CheckCircle, Clock, XCircle, Loader2, Archive, ChevronLeft, ChevronRight } from "lucide-react";
+import { Phone, Mail, MessageSquare, Search, Trash2, Eye, Filter, RefreshCw, CheckCircle, Clock, XCircle, Loader2, Archive, ChevronLeft, ChevronRight, Layout } from "lucide-react";
+import LayoutContact from "../components/contact/layoutContact";
 
 // Định nghĩa kiểu dữ liệu cho liên hệ
 type ContactMessage = {
@@ -556,7 +557,9 @@ function AdminContactPage() {
                         </div>
                     </div>
                 </div>
+
             )}
+            <LayoutContact />
         </div>
     );
 }

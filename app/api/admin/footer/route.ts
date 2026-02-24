@@ -10,7 +10,7 @@ export async function GET() {
     const data = JSON.parse(content);
     return NextResponse.json({ ok: true, data });
   } catch (err) {
-    return NextResponse.json({ ok: true, data: { sections: [] } });
+    return NextResponse.json({ ok: true, data: { sections: [], socials: {}, certs: [{ src: '/cert/bo-cong-thuong.png', href: '' }], support: [ { label: 'Hotline', value: '19001903', href: 'tel:19001903' }, { label: 'Email', value: 'support@anbishop.vn', href: 'mailto:support@anbishop.vn' } ], legal: { address: 'TP. Hồ Chí Minh, Việt Nam', show: true } } });
   }
 }
 
