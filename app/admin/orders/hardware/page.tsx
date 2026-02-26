@@ -102,15 +102,47 @@ export default function HardwareOrdersPage() {
           return;
         }
         const token = await user.getIdToken();
-        const res = await fetch("/api/orders?all=true", {
+        const url = "/api/orders?all=true";
+        console.log('[Admin][Hardware] fetch orders (forced all=true), url=', url);
+        const res = await fetch(url, {
           headers: {
             Authorization: `Bearer ${token}`
           }
         });
-        const data = await res.json();
-        console.log('orders:', data.orders);
-        setOrders(data.orders || []);
-      } catch {
+        console.log('[Admin][Hardware] fetch response status=', res.status);
+        if (res.status === 401 || res.status === 403) {
+          console.warn('Admin orders fetch not allowed:', res.status);
+          // Try fallback to user-only endpoint so the user still sees their orders
+          try {
+            const resUser = await fetch("/api/orders", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (resUser.ok) {
+              const dataUser = await resUser.json();
+              setOrders(dataUser.orders || []);
+              setMessage("");
+            } else {
+              console.error('Fallback /api/orders failed:', resUser.status);
+              setMessage('Không thể tải đơn hàng (không có quyền truy cập admin).');
+              setOrders([]);
+            }
+          } catch (e) {
+            console.error('Fallback fetch /api/orders failed', e);
+            setOrders([]);
+            setMessage('Không thể tải đơn hàng.');
+          }
+        } else if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          console.error('orders?all=true error:', res.status, text);
+          setOrders([]);
+        } else {
+          const data = await res.json();
+          console.log('[Admin][Hardware] orders payload:', data);
+          setOrders(data.orders || []);
+          setMessage('');
+        }
+      } catch (e) {
+        console.error('orders?all=true fetch error:', e);
         setOrders([]);
       }
       setLoading(false);
@@ -155,14 +187,34 @@ export default function HardwareOrdersPage() {
         body,
       });
       if (res.ok) {
-        // Refetch lại danh sách đơn hàng từ server để đảm bảo trạng thái luôn đúng
+        // Refetch all orders from server to ensure state is up-to-date
         if (user) {
           const token = await user.getIdToken();
           const resOrders = await fetch("/api/orders?all=true", {
             headers: { Authorization: `Bearer ${token}` }
           });
-          const data = await resOrders.json();
-          setOrders(data.orders || []);
+          if (resOrders.status === 401 || resOrders.status === 403) {
+            // fallback to user endpoint
+            try {
+              const resUser = await fetch("/api/orders", { headers: { Authorization: `Bearer ${token}` } });
+              if (resUser.ok) {
+                const dataUser = await resUser.json();
+                setOrders(dataUser.orders || []);
+              } else {
+                console.error('Refetch fallback /api/orders failed', resUser.status);
+                setOrders([]);
+              }
+            } catch (e) {
+              console.error('Refetch fallback error', e);
+              setOrders([]);
+            }
+          } else if (resOrders.ok) {
+            const data = await resOrders.json();
+            setOrders(data.orders || []);
+          } else {
+            console.error('Refetch /api/orders?all=true failed', resOrders.status);
+            setOrders([]);
+          }
         }
         setMessage("Cập nhật thành công!");
         // Nếu đang xem chi tiết đơn hàng thì cập nhật luôn selectedOrder

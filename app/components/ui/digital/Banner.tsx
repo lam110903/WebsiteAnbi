@@ -24,6 +24,7 @@ function Banner() {
     const [bannerItems, setBannerItems] = useState<SelectedImage[]>([]);
     const [index, setIndex] = useState(0);
     const [loading, setLoading] = useState(true);
+    const BLUR_DATA_URL = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><rect width='100%' height='100%' fill='%23f3f4f6'/></svg>";
     const timeoutRef = useRef<number | null>(null);
     const hoverRef = useRef(false);
 
@@ -248,15 +249,20 @@ function Banner() {
                                     alt={`banner-${i}`}
                                     fill
                                     className="object-cover"
-                                    priority={i === index}
+                                    // mark only the first image as priority to avoid multiple priority marks
+                                    priority={i === 0}
+                                    // Only set loading when not priority (avoid priority + lazy warning)
+                                    {...(i === 0 ? {} : { loading: i === index ? 'eager' : 'lazy' })}
                                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 100vw"
-                                    quality={75}
-                                    onLoad={() => {
+                                    quality={60}
+                                    placeholder="blur"
+                                    blurDataURL={BLUR_DATA_URL}
+                                    onLoadingComplete={() => {
                                         if (i === index) {
-                                            // Preload next image
                                             preloadNextImage((i + 1) % bannerItems.length);
                                         }
                                     }}
+                                    decoding="async"
                                 />
                             </div>
                         ))}

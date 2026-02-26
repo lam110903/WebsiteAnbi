@@ -31,13 +31,17 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         }
         // Quy đổi: 1 VNĐ = 1 coin
         const coinToAdd = Math.floor(amountToAdd);
+        // Tính điểm tích lũy: 1 điểm = 1.000 VNĐ
+        const pointsToAdd = Math.floor(amountToAdd / 1000);
         user.balance = (user.balance || 0) + coinToAdd;
         user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
+        user.points = (user.points || 0) + pointsToAdd;
         await user.save();
-        console.log('Admin confirm: Đã cộng coin cho user', {
+        console.log('Admin confirm: Đã cộng coin và điểm cho user', {
           uid: user.uid,
           balance: user.balance,
           coinToAdd,
+          pointsToAdd,
           type: topup.type,
           topupId: id
         });

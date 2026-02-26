@@ -113,6 +113,18 @@ function LuckyWheel() {
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
 
+    // Show a full-page loading screen while products are being fetched
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-[#fbfcff] text-slate-800">
+                <div className="text-center">
+                    <div className="mx-auto mb-4 animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent" />
+                    <p className="text-lg font-semibold">Đang vào trang, vui lòng chờ...</p>
+                </div>
+            </div>
+        );
+    }
+
     // Logic chọn sản phẩm theo tỷ lệ với quy tắc đặc biệt
     const selectPrizeByProbability = () => {
         // Lọc và tính trọng số cho từng sản phẩm
@@ -358,14 +370,14 @@ function LuckyWheel() {
                         {/* User Section */}
                         <div className="flex items-center space-x-2 md:space-x-4">
                             {isLoggedIn ? (
-                                <div className="flex items-center space-x-2 md:space-x-3">
+                                <div className="flex items-center space-x-2 md:space-x-3 flex-nowrap">
                                     {/* Số lượt quay */}
-                                    <div className="flex items-center space-x-1 md:space-x-2 bg-orange-50 px-2 md:px-3 py-1.5 md:py-2 rounded-full">
+                                    <div className="flex items-center space-x-1 md:space-x-2 bg-orange-50 px-2 md:px-3 py-1.5 md:py-2 rounded-full flex-shrink-0 whitespace-nowrap">
                                         <Trophy className="w-3 h-3 md:w-4 md:h-4 text-orange-600" />
                                         <span className="text-xs md:text-sm font-bold text-orange-600">{Math.floor(userBalance / 50000)} lượt</span>
                                     </div>
                                     {/* Số dư tài khoản */}
-                                    <div className="flex items-center space-x-1 md:space-x-2 bg-green-50 px-2 md:px-3 py-1.5 md:py-2 rounded-full">
+                                    <div className="flex items-center space-x-1 md:space-x-2 bg-green-50 px-2 md:px-3 py-1.5 md:py-2 rounded-full flex-shrink-0 whitespace-nowrap">
                                         <span className="text-sm md:text-base font-bold text-green-600">{userBalance.toLocaleString()} đ</span>
                                     </div>
                                     {/* Tên user - Ẩn trên mobile nhỏ */}

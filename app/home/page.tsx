@@ -18,6 +18,7 @@ import CategorySection from "../components/ui/CategorySection";
 import LuckyWheelButton from "../components/layout/Lucky";
 import Outstanding from "../components/ui/digital/outstanding";
 import { useEffect } from "react"; // Thêm dòng này
+import ZaloPage from "../components/ui/zalo/page";
 
 // Cấu hình hiệu ứng mặc định cho các section
 const revealVariants = {
@@ -88,6 +89,7 @@ export default function Home() {
                     <Blogs />
                 </SectionWrapper>
                 <LuckyWheelButton />
+                <ZaloPage />
                 <ChatBot />
 
             </main>

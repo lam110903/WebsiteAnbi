@@ -59,13 +59,17 @@ export async function GET(req: NextRequest) {
         const user = await User.findOne({ uid: topup.userId });
         if (user) {
           const coinToAdd = Math.floor(amountToAdd);
+          // Tính điểm tích lũy: 1 điểm = 1.000 VNĐ
+          const pointsToAdd = Math.floor(amountToAdd / 1000);
           user.balance = (user.balance || 0) + coinToAdd;
           user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
+          user.points = (user.points || 0) + pointsToAdd;
           await user.save();
-          console.log('Check-Status: Đã cộng tiền cho user', { 
-            uid: user.uid, 
+          console.log('Check-Status: Đã cộng tiền và điểm cho user', {
+            uid: user.uid,
             balance: user.balance,
             coinToAdd,
+            pointsToAdd,
             type: topup.type
           });
         }

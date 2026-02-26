@@ -319,12 +319,21 @@ function AccountPage() {
                         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-xl font-bold text-gray-900">Tổng quan</h2>
-                                <button
-                                    onClick={() => router.push('/user/inforrank')}
-                                    className="p-2 hover:bg-gray-100 rounded-lg transition"
-                                >
-                                    <BadgeQuestionMark size={20} className="text-gray-500" />
-                                </button>
+                                <div className="relative flex items-center group">
+                                    {/* Phần chữ chú thích (Tooltip) */}
+                                    <span className="absolute right-full mr-2 whitespace-nowrap bg-gray-800 text-white text-xs px-2 py-1 rounded 
+                   opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                        Xem thông tin hạng
+                                    </span>
+
+                                    {/* Button chính */}
+                                    <button
+                                        onClick={() => router.push('/user/inforrank')}
+                                        className="p-2 hover:bg-gray-100 rounded-lg transition"
+                                    >
+                                        <BadgeQuestionMark size={20} className="text-gray-500" />
+                                    </button>
+                                </div>
                             </div>
 
                             {/* User Info Grid */}

@@ -82,13 +82,18 @@ function OrderStatistical() {
             setStats(s => ({ ...s, loading: true, error: '' }));
             try {
                 const res = await fetch('/api/orders?all=true', { credentials: 'include' });
-                if (!res.ok) {
+                if (res.status === 401 || res.status === 403) {
+                    console.warn('orders?all=true not allowed for current user:', res.status);
+                    setOrders([]);
+                } else if (!res.ok) {
                     const text = await res.text();
                     console.error('orders?all=true error:', res.status, text);
-                    throw new Error(`Lỗi lấy dữ liệu: ${res.status}`);
+                    // don't throw so other stats still load
+                    setOrders([]);
+                } else {
+                    const data = await res.json();
+                    setOrders(data.orders || []);
                 }
-                const data = await res.json();
-                setOrders(data.orders || []);
             } catch (e) {
                 console.error('orders?all=true fetch error:', e);
                 setOrders([]);

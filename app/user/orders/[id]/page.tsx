@@ -207,7 +207,21 @@ function OrderDetailPage() {
                                                 return (
                                                     <tr key={`${item._id ?? 'item'}-${idx}`} className="border-b">
                                                         <td className="py-3 flex items-center gap-3">
-                                                            {item.image ? <img src={item.image} alt={item.name} className="w-12 h-12 object-cover rounded" /> : <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-xs text-gray-400">No</div>}
+                                                            {(() => {
+                                                                const displayImage = item.selectedVersionImage ?? item.selectedColorImage ?? item.image;
+                                                                if (displayImage) {
+                                                                    return (
+                                                                        <Image
+                                                                            src={displayImage}
+                                                                            alt={item.name}
+                                                                            width={48}
+                                                                            height={48}
+                                                                            className="w-12 h-12 object-cover rounded"
+                                                                        />
+                                                                    );
+                                                                }
+                                                                return <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-xs text-gray-400">No</div>;
+                                                            })()}
                                                             <div>
                                                                 <div className="font-medium text-gray-800">{item.name}</div>
                                                                 {(colorName || colorCode) && (

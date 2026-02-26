@@ -67,10 +67,13 @@ export async function POST(req: NextRequest) {
         }
         // Quy đổi: 1 VNĐ = 1 coin (ví dụ 1,000 VNĐ = 1,000 coin)
         const coinToAdd = Math.floor(amountToAdd);
+        // Tính điểm tích lũy: 1 điểm = 1.000 VNĐ
+        const pointsToAdd = Math.floor(amountToAdd / 1000);
         user.balance = (user.balance || 0) + coinToAdd;
         user.totalRecharged = (user.totalRecharged || 0) + topup.amount;
+        user.points = (user.points || 0) + pointsToAdd;
         await user.save();
-        console.log('WEBHOOK: Đã cộng tiền cho user', { uid: user.uid, balance: user.balance, coinToAdd, type: topup.type });
+        console.log('WEBHOOK: Đã cộng tiền và điểm cho user', { uid: user.uid, balance: user.balance, coinToAdd, pointsToAdd, type: topup.type });
       } else {
         console.error('WEBHOOK: Không tìm thấy user để cộng tiền', { uid: topup.userId });
       }

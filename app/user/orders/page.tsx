@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -74,6 +74,45 @@ function OrdersPage() {
 
     const itemsPerPage = 10;
 
+    // Keep only orders that belong to the currently authenticated user.
+    type UserLike = { uid?: string; id?: string; email?: string | null } | null;
+    const filterOrdersForUser = useCallback((ordersArray: Order[] | undefined, userObj: UserLike) => {
+        if (!userObj || !ordersArray) return [];
+        const uid = String(userObj.uid ?? userObj?.id ?? '');
+        const email = String(userObj.email ?? '').toLowerCase();
+
+        const matchesUser = (orderRec: Record<string, unknown>) => {
+            const userIdField: unknown = orderRec['userId'] ?? orderRec['user'] ?? orderRec['user_id'] ?? orderRec['customerId'] ?? orderRec['buyerId'] ?? orderRec['createdBy'];
+            // check string ids
+            if (typeof userIdField === 'string' && userIdField === uid) return true;
+            // check object ids (Mongo style)
+            if (typeof userIdField === 'object' && userIdField !== null) {
+                const uRec = userIdField as Record<string, unknown>;
+                if (uRec['_id'] && String(uRec['_id']) === uid) return true;
+                if (uRec['id'] && String(uRec['id']) === uid) return true;
+                if (uRec['uid'] && String(uRec['uid']) === uid) return true;
+            }
+            // try matching by various email fields if uid didn't match
+            const emailFields = ['email', 'userEmail', 'buyerEmail', 'customerEmail', 'createdByEmail'];
+            for (const f of emailFields) {
+                const v = orderRec[f];
+                if (typeof v === 'string' && email && v.toLowerCase() === email) return true;
+            }
+            // lastly, try some alternate id fields that might store the firebase uid
+            const altIdFields = ['userUid', 'uid', 'buyerUid'];
+            for (const f of altIdFields) {
+                const v = orderRec[f];
+                if (typeof v === 'string' && v === uid) return true;
+            }
+            return false;
+        };
+
+        return ordersArray.filter(o => {
+            if (!o) return false;
+            const rec = o as unknown as Record<string, unknown>;
+            return matchesUser(rec);
+        });
+    }, []);
     useEffect(() => {
         if (!user) return;
         setLoading(true);
@@ -93,10 +132,21 @@ function OrdersPage() {
                 } catch {
                     throw new Error('Lỗi khi đọc dữ liệu đơn hàng.');
                 }
-                setOrders(data.orders || []);
+                // Filter orders so the user only sees their own orders.
+                const allOrders: Order[] = data.orders || [];
+                const userOrders = filterOrdersForUser(allOrders, user);
+                // If userOrders is empty but API returned orders, log some samples to help debugging
+                if (allOrders.length > 0 && userOrders.length === 0) {
+                    console.warn('No orders matched current user. Sample orders shapes:',
+                        allOrders.slice(0, 5).map(o => {
+                            try { return JSON.parse(JSON.stringify(o)); } catch { return o; }
+                        })
+                    );
+                }
+                setOrders(userOrders);
                 // Log danh sách đơn hàng và userId để debug
-                console.log('User:', user.uid);
-                console.log('Orders:', data.orders);
+                console.log('User:', user?.uid, 'email:', user?.email);
+                console.log('All orders count:', allOrders.length, 'User orders count:', userOrders.length);
             } catch (error) {
                 setOrders([]);
                 let message = 'Đã xảy ra lỗi khi lấy đơn hàng.';
@@ -335,94 +385,94 @@ function OrdersPage() {
                                                 const detailPath = isDigital ? `/user/digital/${order._id}` : `/user/orders/${order._id}`;
 
                                                 return (
-                                                <tr key={order._id} className="border-b border-gray-100 hover:bg-gray-50 transition">
-                                                    <td className="py-4 px-4 text-gray-600">{formatOrderDate(parseOrderDate(order))}</td>
-                                                    <td className="py-4 px-4 text-blue-600 font-medium cursor-pointer underline" onClick={() => router.push(detailPath)}>{getShortOrderId(order._id)}</td>
-                                                    <td className="py-4 px-4 text-gray-800">
-                                                        {(() => {
-                                                            const prodList: SubmittedProduct[] = (order.products && order.products.length > 0)
-                                                                ? order.products
-                                                                : (Array.isArray(order.submittedProducts) && order.submittedProducts.length > 0)
-                                                                    ? order.submittedProducts
-                                                                    : [];
-                                                            if (prodList.length > 0) {
-                                                                return prodList.map((p: SubmittedProduct) => `${p.name || p.title || ''} (x${Number(p.quantity || 1)})`).join(', ');
-                                                            }
-                                                            // fallback for single-product MMO orders
-                                                            if (order.productName) {
-                                                                return `${order.productName} (x${Number(order.quantity || 1)})`;
-                                                            }
-                                                            return '';
-                                                        })()}
-                                                    </td>
-                                                    <td className="py-4 px-4 text-right text-gray-800 font-medium">
-                                                        {/* Nếu có voucher, hiển thị tổng tiền đã trừ giảm giá và số tiền giảm */}
-                                                        {(() => {
-                                                            // compute a reliable total and discount
-                                                            const productsForCalc: SubmittedProduct[] = (order.products && order.products.length > 0)
-                                                                ? order.products
-                                                                : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
-                                                            const computedFromProducts = productsForCalc.reduce((acc, p) => acc + (Number(p.price || 0) * Number(p.quantity || 0)), 0);
-                                                            // Determine raw total using multiple possible fields
-                                                            const rawTotal = (typeof order.total === 'number' && !isNaN(order.total))
-                                                                ? order.total
-                                                                : (typeof order.totalPrice === 'number' && !isNaN(order.totalPrice))
-                                                                    ? order.totalPrice
-                                                                    : (computedFromProducts || 0);
-                                                            const finalTotal = typeof order.finalTotal === 'number' && !isNaN(order.finalTotal) ? order.finalTotal : undefined;
+                                                    <tr key={order._id} className="border-b border-gray-100 hover:bg-gray-50 transition">
+                                                        <td className="py-4 px-4 text-gray-600">{formatOrderDate(parseOrderDate(order))}</td>
+                                                        <td className="py-4 px-4 text-blue-600 font-medium cursor-pointer underline" onClick={() => router.push(detailPath)}>{getShortOrderId(order._id)}</td>
+                                                        <td className="py-4 px-4 text-gray-800">
+                                                            {(() => {
+                                                                const prodList: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                                    ? order.products
+                                                                    : (Array.isArray(order.submittedProducts) && order.submittedProducts.length > 0)
+                                                                        ? order.submittedProducts
+                                                                        : [];
+                                                                if (prodList.length > 0) {
+                                                                    return prodList.map((p: SubmittedProduct) => `${p.name || p.title || ''} (x${Number(p.quantity || 1)})`).join(', ');
+                                                                }
+                                                                // fallback for single-product MMO orders
+                                                                if (order.productName) {
+                                                                    return `${order.productName} (x${Number(order.quantity || 1)})`;
+                                                                }
+                                                                return '';
+                                                            })()}
+                                                        </td>
+                                                        <td className="py-4 px-4 text-right text-gray-800 font-medium">
+                                                            {/* Nếu có voucher, hiển thị tổng tiền đã trừ giảm giá và số tiền giảm */}
+                                                            {(() => {
+                                                                // compute a reliable total and discount
+                                                                const productsForCalc: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                                    ? order.products
+                                                                    : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
+                                                                const computedFromProducts = productsForCalc.reduce((acc, p) => acc + (Number(p.price || 0) * Number(p.quantity || 0)), 0);
+                                                                // Determine raw total using multiple possible fields
+                                                                const rawTotal = (typeof order.total === 'number' && !isNaN(order.total))
+                                                                    ? order.total
+                                                                    : (typeof order.totalPrice === 'number' && !isNaN(order.totalPrice))
+                                                                        ? order.totalPrice
+                                                                        : (computedFromProducts || 0);
+                                                                const finalTotal = typeof order.finalTotal === 'number' && !isNaN(order.finalTotal) ? order.finalTotal : undefined;
 
-                                                            let discount = 0;
-                                                            // check voucher/discount in several shapes
-                                                            if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
-                                                                discount = order.voucher.discount;
-                                                            } else if (typeof order.discountAmount === 'number' && order.discountAmount > 0) {
-                                                                discount = order.discountAmount;
-                                                            } else if (typeof order.discount === 'number' && order.discount > 0) {
-                                                                discount = order.discount;
-                                                            } else if (typeof finalTotal === 'number' && finalTotal < rawTotal) {
-                                                                discount = rawTotal - finalTotal;
-                                                            }
+                                                                let discount = 0;
+                                                                // check voucher/discount in several shapes
+                                                                if (order.voucher && typeof order.voucher.discount === 'number' && order.voucher.discount > 0) {
+                                                                    discount = order.voucher.discount;
+                                                                } else if (typeof order.discountAmount === 'number' && order.discountAmount > 0) {
+                                                                    discount = order.discountAmount;
+                                                                } else if (typeof order.discount === 'number' && order.discount > 0) {
+                                                                    discount = order.discount;
+                                                                } else if (typeof finalTotal === 'number' && finalTotal < rawTotal) {
+                                                                    discount = rawTotal - finalTotal;
+                                                                }
 
-                                                            const displayTotal = typeof finalTotal === 'number' ? finalTotal : rawTotal;
+                                                                const displayTotal = typeof finalTotal === 'number' ? finalTotal : rawTotal;
 
-                                                            if (discount > 0) {
-                                                                const original = rawTotal;
-                                                                return <>
-                                                                    <span className="line-through text-gray-400 mr-1">{formatCurrency(original)}</span>
-                                                                    <span className="text-red-600 font-bold">{formatCurrency(displayTotal)}</span>
-                                                                    <div className="text-green-700 text-xs font-semibold">- {formatCurrency(discount)} (voucher)</div>
-                                                                </>;
-                                                            }
-                                                            return <span>{formatCurrency(displayTotal)}</span>;
-                                                        })()}
-                                                    </td>
-                                                    <td className="py-4 px-4 text-center">
-                                                        {(() => {
-                                                            // detect MMO / digital orders
-                                                            const productsForDetect: SubmittedProduct[] = (order.products && order.products.length > 0)
-                                                                ? order.products
-                                                                : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
-                                                            const hasDigitalCategory = productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('san-pham'))
-                                                                || productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('mmo'));
-                                                            const isDigital = Boolean(order.productName) || hasDigitalCategory;
-                                                            const label = isDigital ? 'Đã đặt hàng' : (statusConfig[order.status]?.label || order.status);
-                                                            const color = isDigital ? 'bg-green-100 text-green-700' : (statusConfig[order.status]?.color || '');
-                                                            return (
-                                                                <span className={`px-3 py-1 rounded-full text-sm font-medium ${color}`}>
-                                                                    {label}
-                                                                </span>
-                                                            );
-                                                        })()}
-                                                    </td>
-                                                    <td className="py-4 px-4 text-center">
-                                                        <button
-                                                            className="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-semibold transition"
-                                                            onClick={() => router.push(detailPath)}
-                                                        >
-                                                            Xem chi tiết
-                                                        </button>
-                                                    </td>
-                                                </tr>
+                                                                if (discount > 0) {
+                                                                    const original = rawTotal;
+                                                                    return <>
+                                                                        <span className="line-through text-gray-400 mr-1">{formatCurrency(original)}</span>
+                                                                        <span className="text-red-600 font-bold">{formatCurrency(displayTotal)}</span>
+                                                                        <div className="text-green-700 text-xs font-semibold">- {formatCurrency(discount)} (voucher)</div>
+                                                                    </>;
+                                                                }
+                                                                return <span>{formatCurrency(displayTotal)}</span>;
+                                                            })()}
+                                                        </td>
+                                                        <td className="py-4 px-4 text-center">
+                                                            {(() => {
+                                                                // detect MMO / digital orders
+                                                                const productsForDetect: SubmittedProduct[] = (order.products && order.products.length > 0)
+                                                                    ? order.products
+                                                                    : (Array.isArray(order.submittedProducts) ? order.submittedProducts : []);
+                                                                const hasDigitalCategory = productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('san-pham'))
+                                                                    || productsForDetect.some(p => !!p.category && String(p.category).toLowerCase().includes('mmo'));
+                                                                const isDigital = Boolean(order.productName) || hasDigitalCategory;
+                                                                const label = isDigital ? 'Đã đặt hàng' : (statusConfig[order.status]?.label || order.status);
+                                                                const color = isDigital ? 'bg-green-100 text-green-700' : (statusConfig[order.status]?.color || '');
+                                                                return (
+                                                                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${color}`}>
+                                                                        {label}
+                                                                    </span>
+                                                                );
+                                                            })()}
+                                                        </td>
+                                                        <td className="py-4 px-4 text-center">
+                                                            <button
+                                                                className="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-semibold transition"
+                                                                onClick={() => router.push(detailPath)}
+                                                            >
+                                                                Xem chi tiết
+                                                            </button>
+                                                        </td>
+                                                    </tr>
                                                 );
                                             })
                                         ) : (

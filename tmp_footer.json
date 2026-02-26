@@ -97,5 +97,7 @@
   },
   "map": {
     "iframeSrc": ""
-  }
+  },
+  "chatbotEnabled": false,
+  "zaloLink": "https://zalo.me/0363801821"
 }

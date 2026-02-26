@@ -1,9 +1,13 @@
 'use client';
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 
 function ChatBot() {
     const [isOpen, setIsOpen] = useState(false);
+    // Controlled by admin via site settings API (e.g. /api/site-settings)
+    // If the setting disables the chatbot, `isVisible` will be false and
+    // the entire widget (icon + chat) will not render.
+    const [isVisible, setIsVisible] = useState(true);
     const [messages, setMessages] = useState([
         { from: 'bot', text: 'Xin chào! 👋 Anbi có thể giúp gì cho bạn hôm nay?' }
     ]);
@@ -18,6 +22,26 @@ function ChatBot() {
             if (isOpen === false && inputRef.current) inputRef.current.focus();
         }, 300);
     };
+
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await fetch('/api/site-settings');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!mounted) return;
+                // support multiple possible key names used in different setups
+                const enabled = typeof data.chatbotEnabled !== 'undefined'
+                    ? data.chatbotEnabled
+                    : (typeof data.showChatBot !== 'undefined' ? data.showChatBot : true);
+                setIsVisible(Boolean(enabled));
+            } catch (err) {
+                // keep default (visible) on error
+            }
+        })();
+        return () => { mounted = false; };
+    }, []);
 
     const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value);
 
@@ -47,6 +71,9 @@ function ChatBot() {
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') handleSend();
     };
+
+    // If admin disabled the chatbot, render nothing
+    if (!isVisible) return null;
 
     return (
         <div className="fixed bottom-15 right-5 z-50 flex flex-col items-end">

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Image from "next/image";
 
 export interface BannerItem {
     url: string;
@@ -8,9 +8,14 @@ export interface BannerItem {
     link?: string;
 }
 
+export const orangeWords = ["Công Việc", "Học Tập", "Hệ Thống", "Mở Rộng", "Phát Triển"];
+
 export default function Banner() {
     const [banners, setBanners] = useState<BannerItem[]>([]);
     const [index, setIndex] = useState(0);
+    const BLUR_DATA_URL = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><rect width='100%' height='100%' fill='%23f3f4f6'/></svg>";
+
+
     useEffect(() => {
         // Lấy danh sách banner từ API
         const fetchBanners = async () => {
@@ -32,25 +37,30 @@ export default function Banner() {
         }, 2000);
         return () => clearInterval(timer);
     }, [banners]);
-    // Animated orange text
-    const orangeWords = ["Công Việc", "Học Tập", "Hệ Thống", "Mở Rộng", "Phát Triển"]; // you can change these
-    const [orangeIndex, setOrangeIndex] = useState(0);
-    const [typed, setTyped] = useState("");
+
+    // Preload the first banner image and warm the browser cache for smoother swap
     useEffect(() => {
-        const word = orangeWords[orangeIndex];
-        let charIndex = 0;
-        setTyped("");
-        const typeInterval = setInterval(() => {
-            setTyped((prev) => word.slice(0, charIndex));
-            charIndex++;
-            if (charIndex > word.length) {
-                clearInterval(typeInterval);
-                setTimeout(() => {
-                    setOrangeIndex(i => (i + 1) % orangeWords.length);
-                }, 800);
+        if (typeof window === 'undefined' || banners.length === 0) return;
+        const first = banners[0];
+        if (first && first.url) {
+            const img = new window.Image();
+            img.src = first.url;
+        }
+        // also start preloading others lightly (non-blocking)
+        banners.slice(1, 4).forEach(b => {
+            if (b && b.url) {
+                const i = new window.Image();
+                i.src = b.url;
             }
-        }, 80);
-        return () => clearInterval(typeInterval);
+        });
+    }, [banners]);
+    // Animated orange text index
+    const [orangeIndex, setOrangeIndex] = useState(0);
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setOrangeIndex(i => (i + 1) % orangeWords.length);
+        }, 1200);
+        return () => clearTimeout(timer);
     }, [orangeIndex]);
 
     return (
@@ -61,34 +71,22 @@ export default function Banner() {
                     onClick={() => banner.link && (window.location.href = banner.link)}
                     className={`absolute top-0 left-0 w-full h-full transition-opacity duration-700 ${i === index ? 'opacity-100 z-10' : 'opacity-0 z-0'} ${banner.link ? 'cursor-pointer' : ''}`}
                 >
-                    <img
+                    <Image
                         src={banner.url}
                         alt={banner.alt || `Banner ${i + 1}`}
-                        className="w-full h-full object-cover"
+                        fill
+                        className="object-cover"
+                        sizes="100vw"
+                        priority={i === index}
+                        loading={i === index ? 'eager' : 'lazy'}
+                        placeholder="blur"
+                        blurDataURL={BLUR_DATA_URL}
                     />
                 </div>
             ))}
             {/* Headline and buttons */}
             <div className="relative z-20 w-full flex flex-col items-center justify-center">
                 <div className="mt-8 mb-6 flex flex-col items-center">
-                    {/* <div className="bg-white/80 rounded-full px-6 py-2 mb-4 shadow text-base font-medium flex items-center gap-2">
-                        <span role="img" aria-label="rocket"></span>
-                        Xem Thử Các Sản Phẩm.
-                        <Link href="/product/linh-kien" className="text-blue-600 font-semibold underline ml-2">
-                            Tại Đây!
-                        </Link>
-                    </div> */}
-                    {/* <h1 className="text-3xl md:text-5xl font-extrabold text-purple-800 text-center mb-2 drop-shadow-lg">
-                        Sản Phẩm Hiện Đại<br />
-                        <span className="text-orange-500 transition-all duration-500 animate-fadeIn" style={{ minHeight: 56 }}>
-                            Ứng Dụng Trong {typed}
-                            <span className="animate-blink">|</span>
-                        </span>
-                    </h1>
-                    <div className="flex gap-4 mt-4">
-                        <button onClick={() => window.location.href = '/product/linh-kien'} className="px-6 py-3 rounded-full bg-gradient-to-r from-orange-400 to-pink-500 text-white font-bold shadow hover:scale-105 transition-all duration-300">Sản phẩm !</button>
-                        <button onClick={() => window.location.href = '/servicess/design-web'} className="px-6 py-3 rounded-full bg-white border border-purple-300 text-purple-700 font-bold shadow hover:bg-purple-50 transition-all duration-300">Xem Thêm Mẫu Website</button>
-                    </div> */}
                 </div>
             </div>
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">
