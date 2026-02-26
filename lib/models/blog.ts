@@ -100,7 +100,8 @@ BlogSchema.pre('save', async function () {
 
 // Index
 BlogSchema.index({ category: 1, isPublished: 1, createdAt: -1 });
-BlogSchema.index({ slug: 1 });
+// `slug` already has `unique: true` on the field definition which creates an index.
+// Remove the explicit duplicate index to avoid Mongoose duplicate index warnings.
 
 const Blog = (mongoose.models.Blog as Model<IBlog>) || mongoose.model<IBlog>('Blog', BlogSchema);
 export default Blog;

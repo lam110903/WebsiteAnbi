@@ -244,7 +244,7 @@ function DesignSoftware(): ReactElement {
                             animate={{ opacity: 1 }}
                             className="col-span-full py-24 text-center bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200"
                         >
-                            <p className="text-slate-400 font-medium">Không tìm thấy phần mềm phù hợp</p>
+                            <p className="text-slate-400 font-medium">Đang tải, vui lòng chờ trong giây lát...</p>
                         </motion.div>
                     )}
                 </motion.div>
