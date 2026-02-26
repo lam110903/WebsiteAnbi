@@ -1,12 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, NextRequest } from 'next/server';
 import connectDB from '@/app/lib/mongodb';
 import WebProduct from '@/lib/models/webProduct';
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     await connectDB();
-    const id = params.id;
+    const { id } = await params;
+    const idStr = String(id ?? '').trim();
     try {
-        const product = await WebProduct.findById(id)
+        const product = await WebProduct.findById(idStr)
             .populate('category', 'name')
             .populate('type', 'name')
             .lean();

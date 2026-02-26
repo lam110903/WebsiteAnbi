@@ -5,21 +5,21 @@ import mongoose from 'mongoose';
 
 export async function DELETE(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         await dbConnect();
 
-        const { id } = params;
-
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        const { id } = await params;
+        const idStr = String(id ?? '').trim();
+        if (!mongoose.Types.ObjectId.isValid(idStr)) {
             return NextResponse.json(
                 { success: false, message: 'ID không hợp lệ' },
                 { status: 400 }
             );
         }
 
-        const deletedContact = await ContactWeb.findByIdAndDelete(id);
+        const deletedContact = await ContactWeb.findByIdAndDelete(idStr);
 
         if (!deletedContact) {
             return NextResponse.json(
@@ -44,16 +44,15 @@ export async function DELETE(
 
 export async function PATCH(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         await dbConnect();
-
-        const { id } = params;
+        const { id } = await params;
+        const idStr = String(id ?? '').trim();
         const body = await request.json();
         const { status } = body;
-
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!mongoose.Types.ObjectId.isValid(idStr)) {
             return NextResponse.json(
                 { success: false, message: 'ID không hợp lệ' },
                 { status: 400 }
@@ -64,7 +63,7 @@ export async function PATCH(
         const contactStatus = mapStatusToContact(status);
 
         const updatedContact = await ContactWeb.findByIdAndUpdate(
-            id,
+            idStr,
             { status: contactStatus },
             { new: true, runValidators: true }
         );

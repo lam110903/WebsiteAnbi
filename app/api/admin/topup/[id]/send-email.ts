@@ -4,12 +4,13 @@ import dbConnect from '@/lib/mongodb';
 import Topup from '@/lib/models/topup';
 import WebUser from '@/lib/models/webUser';
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { id } = params;
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const idStr = String(id ?? '').trim();
   await dbConnect();
   try {
     // Lấy thông tin topup từ DB
-    const topup = await Topup.findById(id);
+    const topup = await Topup.findById(idStr);
     if (!topup) {
       return NextResponse.json({ error: 'Topup not found' }, { status: 404 });
     }

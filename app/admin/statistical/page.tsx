@@ -1,6 +1,8 @@
 'use client'
-import React, { useState, useEffect } from 'react';
-import OrderStatistical from '../components/statistical/oder';
+import React from 'react';
+import dynamic from 'next/dynamic';
+
+const OrderStatistical = dynamic(() => import('../components/statistical/oder'), { ssr: false });
 
 function StatisticalPage() {
     return (
@@ -9,4 +11,5 @@ function StatisticalPage() {
         </div>
     );
 }
+
 export default StatisticalPage;

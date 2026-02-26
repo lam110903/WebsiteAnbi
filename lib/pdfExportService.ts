@@ -1,4 +1,3 @@
-import html2pdf from 'html2pdf.js';
 import { getPaymentMethodLabel } from './paymentMethodUtils';
 
 interface OrderForPDF {
@@ -65,7 +64,12 @@ const formatCurrency = (amount: number): string => {
     }).format(amount);
 };
 
-export const generateOrderPDF = (order: OrderForPDF): void => {
+export const generateOrderPDF = async (order: OrderForPDF): Promise<void> => {
+    // Dynamically import html2pdf.js to avoid evaluating browser-only code during server build
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    const { default: html2pdf } = await import('html2pdf.js');
+
     const element = document.createElement('div');
     element.style.padding = '20px';
     element.style.fontFamily = 'Arial, sans-serif';
