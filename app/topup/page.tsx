@@ -93,7 +93,7 @@ function TopUpPage() {
             id: 'viettel-card',
             name: 'Nạp tiền qua thẻ cào Viettel',
             description: 'Nạp tiền qua thẻ cào Viettel, phí giao dịch 30%',
-            icon: <img src="/images/viettel.png" alt="Viettel Card" className="w-10 h-10" />,
+            icon: <img src="/images/Viettel.png" alt="Viettel Card" className="w-10 h-10" />,
             iconBg: 'bg-green-100',
             fee: 'Phí 30%'
         },
