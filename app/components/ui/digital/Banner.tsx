@@ -27,13 +27,34 @@ function Banner() {
     const timeoutRef = useRef<number | null>(null);
     const hoverRef = useRef(false);
 
-    // Prefetch next image
+    // Prefetch next image: add a preload <link> and create an Image to populate the browser cache
     const preloadNextImage = useCallback((nextIndex: number) => {
-        if (bannerItems.length > 0 && typeof window !== 'undefined') {
-            const nextItem = bannerItems[nextIndex % bannerItems.length];
-            // Preload using Image constructor
-            const img = new global.Image();
-            img.src = nextItem.imageUrl;
+        if (bannerItems.length === 0 || typeof window === 'undefined') return;
+        const nextItem = bannerItems[nextIndex % bannerItems.length];
+        if (!nextItem?.imageUrl) return;
+        const href = nextItem.imageUrl;
+
+        // Add a <link rel="preload" as="image"> if not already added
+        try {
+            const exists = document.querySelector(`link[rel="preload"][href="${href}"]`);
+            if (!exists) {
+                const link = document.createElement('link');
+                link.rel = 'preload';
+                link.as = 'image';
+                link.href = href;
+                link.setAttribute('data-banner-preload', 'true');
+                document.head.appendChild(link);
+            }
+        } catch (error) {
+            void error;
+        }
+
+        // Also create an Image instance to warm the cache
+        try {
+            const img = new globalThis.Image();
+            img.src = href;
+        } catch (error) {
+            void error;
         }
     }, [bannerItems]);
 
@@ -107,6 +128,28 @@ function Banner() {
                 if (itemsToDisplay.length > 0) {
                     setBannerItems(itemsToDisplay);
                     console.log(`Displaying ${itemsToDisplay.length} banner images`);
+
+                    // Preload first two images immediately (use itemsToDisplay directly)
+                    if (typeof window !== 'undefined') {
+                        const toPreload = [0, 1];
+                        toPreload.forEach((i) => {
+                            const it = itemsToDisplay[i % itemsToDisplay.length];
+                            if (!it || !it.imageUrl) return;
+                            const href = it.imageUrl;
+                            try {
+                                const exists = document.querySelector(`link[rel="preload"][href="${href}"]`);
+                                if (!exists) {
+                                    const link = document.createElement('link');
+                                    link.rel = 'preload';
+                                    link.as = 'image';
+                                    link.href = href;
+                                    link.setAttribute('data-banner-preload', 'true');
+                                    document.head.appendChild(link);
+                                }
+                            } catch (error) { void error; }
+                            try { const img = new globalThis.Image(); img.src = href; } catch (error) { void error; }
+                        });
+                    }
                 } else {
                     console.warn('No valid banner items found');
                 }
@@ -145,6 +188,13 @@ function Banner() {
         }
         return () => clear();
     }, [bannerItems, preloadNextImage]);
+
+    // When index changes, ensure next image is preloaded quickly
+    useEffect(() => {
+        if (bannerItems.length > 0) {
+            preloadNextImage((index + 1) % bannerItems.length);
+        }
+    }, [index, bannerItems, preloadNextImage]);
 
     const prev = () => {
         const newIndex = (index - 1 + bannerItems.length) % bannerItems.length;
@@ -198,7 +248,7 @@ function Banner() {
                                     alt={`banner-${i}`}
                                     fill
                                     className="object-cover"
-                                    priority={i === 0}
+                                    priority={i === index}
                                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 100vw"
                                     quality={75}
                                     onLoad={() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageIcon, Plus, Trash, Edit, X, Upload, Layers, Monitor, Search, ChevronRight, LayoutGrid, DollarSign } from 'lucide-react';
+import { ImageIcon, Plus, Trash, Edit, X, Upload, Layers, Monitor, Search, ChevronRight, LayoutGrid, DollarSign, Check } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import RichTextEditor from '@/app/components/ui/RichTextEditor';
 
@@ -19,6 +19,8 @@ const SoftwarePage = () => {
 
     // Form States
     const [fieldName, setFieldName] = useState('');
+    const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
+    const [editingFieldName, setEditingFieldName] = useState('');
     const [swName, setSwName] = useState('');
     const [swDesc, setSwDesc] = useState('');
     const [swPrice, setSwPrice] = useState<number | ''>('');
@@ -165,14 +167,59 @@ const SoftwarePage = () => {
                                     <div key={f.id} className="group flex items-center justify-between p-3 rounded-xl border border-transparent hover:border-slate-100 hover:bg-slate-50 transition-all">
                                         <div className="flex items-center gap-3">
                                             <div className="h-2 w-2 rounded-full bg-indigo-400"></div>
-                                            <span className="text-sm font-medium text-slate-600">{f.name}</span>
+                                            {editingFieldId === f.id ? (
+                                                <input
+                                                    value={editingFieldName}
+                                                    onChange={e => setEditingFieldName(e.target.value)}
+                                                    className="text-sm font-medium text-slate-600 bg-transparent border-b border-slate-200 px-2 py-1 outline-none"
+                                                />
+                                            ) : (
+                                                <span className="text-sm font-medium text-slate-600">{f.name}</span>
+                                            )}
                                         </div>
-                                        <button
-                                            onClick={async () => { if (confirm('Xóa lĩnh vực?')) { await fetch(`/api/admin/software/fields/${f.id}`, { method: 'DELETE' }); fetchData(); } }}
-                                            className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                        >
-                                            <Trash size={14} />
-                                        </button>
+                                        <div className="flex items-center gap-2">
+                                            {editingFieldId === f.id ? (
+                                                <>
+                                                    <button
+                                                        onClick={async () => {
+                                                            if (!editingFieldName.trim()) return;
+                                                            try {
+                                                                const res = await fetch('/api/admin/software/fields', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: f.id, name: editingFieldName }) });
+                                                                const data = await res.json();
+                                                                if (res.ok) {
+                                                                    const updatedId = data._id || f.id;
+                                                                    setFields(prev => prev.map(it => it.id === updatedId ? { id: updatedId, name: data.name || editingFieldName, description: data.description || it.description } : it));
+                                                                    setEditingFieldId(null);
+                                                                    setEditingFieldName('');
+                                                                } else {
+                                                                    console.error('Failed to update field', data);
+                                                                }
+                                                            } catch (err) { console.error(err); }
+                                                        }}
+                                                        className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                                                        title="Lưu"
+                                                    >
+                                                        <Check size={14} />
+                                                    </button>
+                                                    <button onClick={() => { setEditingFieldId(null); setEditingFieldName(''); }} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-all" title="Hủy">
+                                                        <X size={14} />
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <button onClick={() => { setEditingFieldId(f.id); setEditingFieldName(f.name); }} className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all" title="Sửa tên">
+                                                        <Edit size={14} />
+                                                    </button>
+                                                    <button
+                                                        onClick={async () => { if (confirm('Xóa lĩnh vực?')) { await fetch(`/api/admin/software/fields/${f.id}`, { method: 'DELETE' }); fetchData(); } }}
+                                                        className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                                        title="Xóa"
+                                                    >
+                                                        <Trash size={14} />
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>

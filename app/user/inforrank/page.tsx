@@ -35,7 +35,7 @@ function InforRankPage() {
             color: 'from-purple-500 via-pink-500 to-rose-500',
             bgColor: 'bg-purple-50',
             icon: <Crown className="w-12 h-12" />,
-            benefits: ['Bao gồm tất cả ưu đãi của Member Plus + Member', 'Dịch vụ cao cấp', 'Giảm giá 10-15%', 'Giao hàng miễn phí', 'Ưu đãi sinh nhật: Tặng 1 voucher 300k hoặc 300k tiền mặt', 'Tặng 1 voucher hoặc 500k vào dịp lễ lớn', 'Giảm thêm 10% cho các dịch vụ như thiết kế website,lập trình phần mềm, marketing...( Mỗi tháng được sử dụng 2 lần )', 'Ưu đãi độc quyền: Tham gia các sự kiện bốc thăm đặc biệt vào cuối năm chỉ dành cho Member Plus (giải thưởng các sản phẩm công nghệ giá trị từ 10.000.000đ trở lên)'],
+            benefits: ['Bao gồm tất cả ưu đãi của Member Plus + Member', 'Dịch vụ cao cấp', 'Giảm giá 10-15%', 'Giao hàng miễn phí', 'Ưu đãi sinh nhật: Tặng 1 voucher 300k hoặc 300k tiền mặt', 'Tặng 1 voucher hoặc tiền mặt vào dịp lễ lớn ( trị giá 500k )', 'Giảm thêm 10% cho các dịch vụ như thiết kế website,lập trình phần mềm, marketing...( Mỗi tháng được sử dụng 2 lần )', 'Ưu đãi độc quyền: Tham gia các sự kiện bốc thăm đặc biệt vào cuối năm chỉ dành cho Member Plus (giải thưởng các sản phẩm công nghệ giá trị từ 10.000.000đ trở lên)'],
             vouchers: '3 voucher/tháng',
             description: 'Đặc quyền VIP'
         },
@@ -55,7 +55,7 @@ function InforRankPage() {
             color: 'text-green-600'
         },
         {
-            title: 'Sử dụng dịch vụ',
+            title: 'Sử dụng dịch vụ của Anbi',
             description: 'Cộng điểm cho các dịch vụ thành công (Tùy dịch vụ sẽ có số điểm khác nhau: 50-200 điểm)',
             icon: <Gift className="w-6 h-6" />,
             color: 'text-pink-600'
@@ -198,6 +198,10 @@ function InforRankPage() {
                         <li className="flex items-start gap-2">
                             <span className="text-blue-600 font-bold">•</span>
                             <span><strong>Thăng hạng:</strong> Hệ thống chúng tôi sẽ tự động thăng hạng khi đạt đủ điểm yêu cầu (nếu chưa được thăng hạng khi đủ điểm hãy liên hệ chúng tôi để được hỗ trợ)</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                            <span className="text-blue-600 font-bold">•</span>
+                            <span><strong>Voucher:</strong> Voucher được cấp sẽ là voucher dùng cho các sản phẩm số và linh kiện phần cứng của Anbi</span>
                         </li>
                     </ul>
                 </div>

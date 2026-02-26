@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Upload, Trash2, Save } from "lucide-react";
 import Image from "next/image";
 import ShootingHistory from "../components/event/shootinghistory";
+import ListWinners from "../components/event/listWinners";
 
 interface PrizeProduct {
     id: number;
@@ -526,7 +527,9 @@ function EventPage() {
                 </div> */}
             </div>
             <ShootingHistory />
+            <ListWinners />
         </div>
+
 
     );
 }

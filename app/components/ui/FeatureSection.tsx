@@ -65,8 +65,8 @@ const tabsData: ITab[] = [
             "Hệ thống tạo mã QR động, cá nhân hóa cho từng chiến dịch Marketing.",
             "Các công cụ AI tự động hóa quy trình làm việc."
         ],
-        ctaText: "Xem ngay các Tool",
-        ctaLink: "/signup",
+        ctaText: "Xem ngay sản phẩm AI",
+        ctaLink: "/product/san-pham-so",
         imageSrc: { phone: "/images/mockup/phone-design.png", tablet: "https://i.pinimg.com/736x/e3/8d/73/e38d73148881dedcd6b8275932a9ec6b.jpg" },
         imageAlt: "Giao diện ứng dụng phần mềm trên thiết bị di động"
     },
@@ -74,12 +74,12 @@ const tabsData: ITab[] = [
         id: 4,
         title: "Phần Cứng",
         icon: <HardDrive size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
-        headline: "Tool Phần cứng chính hãng - Hiệu năng cao cho công việc và giải trí",
+        headline: "Sản phẩm linh kiện phần cứng điện thoại, máy tính, laptop và phụ kiện chất lượng cao",
         content: [
-            "Linh kiện máy tính: CPU, Mainboard, RAM, Ổ cứng (SSD NVMe) và GPU (Card đồ họa) mạnh mẽ.",
+            "Linh kiện máy tính, laptop: Bàn phím, chuột vi tính, tai nghe, cáp sạc , và GPU (Card đồ họa) mạnh mẽ.",
             "Thiết bị ngoại vi: Màn hình tần số quét cao (144Hz, 240Hz), Bàn phím cơ/membrane, Chuột gaming.",
-            "Hỗ trợ xây dựng cấu hình PC theo nhu cầu ngân sách cá nhân.",
-            "Bảo hành chính hãng, lắp đặt tận nơi."
+            "Linh kiện điện thoại: Ốp lưng, cường lực, sạc nhanh, pin dự phòng, tai nghe true wireless.",
+            "Bảo hành chính hãng, giao hàng tận nơi."
         ],
         ctaText: "Xem ngay sản phẩm",
         ctaLink: "/product/linh-kien",
@@ -95,12 +95,28 @@ const tabsData: ITab[] = [
             "Tối ưu hóa cho SEO, giúp nội dung của bạn lên top tìm kiếm Google.",
             "Tích hợp các công cụ Email Marketing tự động hóa và Chatbot hỗ trợ khách hàng.",
             "Quản lý và đo lường các chiến dịch quảng cáo đa kênh (Google Ads, Facebook Ads).",
-            "Tư vấn chiến lược nội dung và phân tích đối thủ cạnh tranh."
+            "Các dịch vụ mạng xã hội như: Tiktok, Facebook, Instagram, YouTube, Zalo..."
         ],
         ctaText: "Khám phá công cụ Marketing",
         ctaLink: "/services/dich-vu-seo",
         imageSrc: { phone: "/images/mockup/phone-marketing.png", tablet: "/images/mockup/tablet-marketing.png" },
         imageAlt: "Biểu đồ marketing và công cụ quảng cáo trên thiết bị"
+    },
+    {
+        id: 6,
+        title: "Sản phẩm số",
+        icon: <Code size={24} />, // digital products
+        headline: "Sản phẩm số chất lượng — khóa học, template, công cụ",
+        content: [
+            "Kho sản phẩm số: template, theme, plugin, tài liệu học tập.",
+            "Khóa học và tài liệu hướng dẫn chuyên sâu, cập nhật thực tế.",
+            "Công cụ/ứng dụng nhẹ hỗ trợ marketing và tự động hóa quy trình.",
+            "Bản quyền rõ ràng, hỗ trợ kỹ thuật và cập nhật sản phẩm."
+        ],
+        ctaText: "Xem sản phẩm số",
+        ctaLink: "/product/san-pham-so",
+        imageSrc: { phone: "/images/mockup/phone-digital.png", tablet: "/images/mockup/tablet-digital.png" },
+        imageAlt: "Sản phẩm số: khóa học, template và công cụ"
     },
 ];
 

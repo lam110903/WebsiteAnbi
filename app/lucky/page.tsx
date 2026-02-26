@@ -39,6 +39,7 @@ function LuckyWheel() {
     const [loading, setLoading] = useState(true);
     const [userBalance, setUserBalance] = useState(0);
     const spinAudioRef = useRef<HTMLAudioElement | null>(null);
+    const [isMobileView, setIsMobileView] = useState(false);
 
     // Trạng thái đăng nhập từ Firebase
     const isLoggedIn = !!user;
@@ -99,6 +100,17 @@ function LuckyWheel() {
             }
         };
         loadProducts();
+    }, []);
+
+    // Detect small/mobile viewport to enlarge the wheel on phones
+    useEffect(() => {
+        const checkMobile = () => {
+            if (typeof window === 'undefined') return;
+            setIsMobileView(window.innerWidth <= 640);
+        };
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+        return () => window.removeEventListener('resize', checkMobile);
     }, []);
 
     // Logic chọn sản phẩm theo tỷ lệ với quy tắc đặc biệt
@@ -479,16 +491,16 @@ function LuckyWheel() {
 
                             {/* Vòng quay chính */}
                             {loading ? (
-                                <div className="w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[340px] sm:h-[340px] md:w-[380px] md:h-[380px] lg:w-[450px] lg:h-[450px] flex items-center justify-center">
+                                <div className={`${isMobileView ? 'w-[380px] h-[380px] xs:w-[400px] xs:h-[400px] sm:w-[420px] sm:h-[420px]' : 'w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[340px] sm:h-[340px]'} md:w-[380px] md:h-[380px] lg:w-[450px] lg:h-[450px] flex items-center justify-center`}>
                                     <p className="text-gray-500">Đang tải...</p>
                                 </div>
                             ) : products.length === 0 ? (
-                                <div className="w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[340px] sm:h-[340px] md:w-[380px] md:h-[380px] lg:w-[450px] lg:h-[450px] flex items-center justify-center">
+                                <div className={`${isMobileView ? 'w-[380px] h-[380px] xs:w-[400px] xs:h-[400px] sm:w-[420px] sm:h-[420px]' : 'w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[340px] sm:h-[340px]'} md:w-[380px] md:h-[380px] lg:w-[450px] lg:h-[450px] flex items-center justify-center`}>
                                     <p className="text-gray-500 text-center">Chưa có sản phẩm</p>
                                 </div>
                             ) : (
                                 <div
-                                    className="relative w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[340px] sm:h-[340px] md:w-[380px] md:h-[380px] lg:w-[450px] lg:h-[450px] rounded-full border-[8px] md:border-[10px] lg:border-[12px] border-yellow-600 overflow-hidden shadow-[0_0_35px_rgba(251,146,60,0.4)]"
+                                    className={`${isMobileView ? 'relative w-[380px] h-[380px] xs:w-[400px] xs:h-[400px] sm:w-[420px] sm:h-[420px]' : 'relative w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[340px] sm:h-[340px]'} md:w-[380px] md:h-[380px] lg:w-[450px] lg:h-[450px] rounded-full border-[8px] md:border-[10px] lg:border-[12px] border-yellow-600 overflow-hidden shadow-[0_0_35px_rgba(251,146,60,0.4)]`}
                                     style={{
                                         transform: `rotate(${rotation}deg)`,
                                         transition: isSpinning ? 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)' : 'none',
@@ -510,7 +522,7 @@ function LuckyWheel() {
                                             >
                                                 {/* Hình ảnh sản phẩm */}
                                                 {product.image && (
-                                                    <div className="relative w-10 h-10 md:w-12 md:h-12 lg:w-14 lg:h-14">
+                                                    <div className={`${isMobileView ? 'relative w-14 h-14 md:w-16 md:h-16 lg:w-14 lg:h-14' : 'relative w-10 h-10 md:w-12 md:h-12 lg:w-14 lg:h-14'}`}>
                                                         <Image
                                                             src={product.image}
                                                             alt={product.name}
@@ -524,7 +536,7 @@ function LuckyWheel() {
                                                     {product.name.split(' ').map((word, idx) => (
                                                         <span
                                                             key={idx}
-                                                            className={`text-[7px] xs:text-[8px] sm:text-[9px] md:text-[10px] lg:text-xs font-black uppercase tracking-tight leading-none ${i % 2 === 0 ? 'text-white drop-shadow-lg' : 'text-slate-900'}`}
+                                                            className={`${isMobileView ? 'text-[9px] xs:text-[10px] sm:text-[11px] md:text-[12px] lg:text-sm' : 'text-[7px] xs:text-[8px] sm:text-[9px] md:text-[10px] lg:text-xs'} font-black uppercase tracking-tight leading-none ${i % 2 === 0 ? 'text-white drop-shadow-lg' : 'text-slate-900'}`}
                                                             style={{
                                                                 textShadow: i % 2 === 0 ? '0 2px 4px rgba(0,0,0,0.3)' : '0 1px 2px rgba(255,255,255,0.8)'
                                                             }}
@@ -625,7 +637,7 @@ function LuckyWheel() {
                                                     </div>
 
                                                     {/* Product Image */}
-                                                    <div className="flex-none relative w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden bg-white border-2 border-slate-100 shadow-sm">
+                                                    <div className={`${isMobileView ? 'flex-none relative w-20 h-20 md:w-24 md:h-24 rounded-lg overflow-hidden bg-white border-2 border-slate-100 shadow-sm' : 'flex-none relative w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden bg-white border-2 border-slate-100 shadow-sm'}`}>
                                                         {product.image ? (
                                                             <Image
                                                                 src={product.image}
@@ -645,7 +657,7 @@ function LuckyWheel() {
                                                         <div className={`inline-block px-3 py-1 rounded-full text-xs font-bold text-white bg-gradient-to-r ${badge.color} mb-2 shadow-sm`}>
                                                             {badge.label}
                                                         </div>
-                                                        <h3 className="text-base md:text-lg font-bold text-slate-900 mb-1 truncate">
+                                                        <h3 className={`${isMobileView ? 'text-lg md:text-xl' : 'text-base md:text-lg'} font-bold text-slate-900 mb-1 truncate`}>
                                                             {product.name}
                                                         </h3>
                                                         {product.description && (

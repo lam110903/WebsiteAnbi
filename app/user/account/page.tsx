@@ -396,6 +396,20 @@ function AccountPage() {
                         {/* Cá nhân Section */}
                         <div className="bg-white rounded-lg shadow-md p-6">
                             <h2 className="text-xl font-bold text-gray-900 mb-6">Cá nhân</h2>
+                            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
+                                <div className="flex items-start gap-3">
+                                    <div className="text-blue-500 text-lg">⚠️</div>
+                                    <div>
+                                        <h3 className="font-semibold text-blue-700 mb-1">
+                                            Lưu ý quan trọng
+                                        </h3>
+                                        <p className="text-sm text-gray-700 leading-6">
+                                            Vui lòng cập nhật đầy đủ và chính xác thông tin cá nhân để đảm bảo sử dụng dịch vụ hiệu quả và chính xác.
+                                            Thông tin của bạn sẽ được bảo mật theo chính sách của hệ thống.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
 
                             <form
                                 onSubmit={async (e) => {

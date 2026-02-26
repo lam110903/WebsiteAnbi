@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Search from '@/app/components/ui/design-software/Search';
 import Banner from '@/app/components/ui/design-software/Banner';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion'; // Thêm thư viện này
 
 type ApiField = { _id: string; name: string; description?: string };
@@ -33,6 +33,8 @@ function DesignSoftware(): ReactElement {
     const [softwares, setSoftwares] = useState<Software[]>([]);
     const [activeField, setActiveField] = useState<string>('all');
     const [searchTerm, setSearchTerm] = useState<string>('');
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const containerRefCurrent = () => containerRef.current;
 
     const fetchFields = useCallback(async () => {
         try {
@@ -116,22 +118,51 @@ function DesignSoftware(): ReactElement {
 
             <main className="max-w-7xl mx-auto px-4 py-12">
                 {/* Categories Filter */}
-                <div className="mb-8 flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
-                    <button
-                        onClick={() => setActiveField('all')}
-                        className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${activeField === 'all' ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-slate-600 border border-slate-200 hover:border-orange-300'}`}
-                    >
-                        Tất cả
-                    </button>
-                    {fields.map(f => (
+                <div className="mb-8 relative">
+                    <div ref={containerRef} className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide scroll-smooth">
                         <button
-                            key={f._id}
-                            onClick={() => setActiveField(f._id)}
-                            className={`px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all ${activeField === f._id ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-slate-600 border border-slate-200 hover:border-orange-300'}`}
+                            onClick={() => setActiveField('all')}
+                            className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${activeField === 'all' ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-slate-600 border border-slate-200 hover:border-orange-300'}`}
                         >
-                            {f.name}
+                            <span className="block truncate max-w-[120px] sm:max-w-none">Tất cả</span>
                         </button>
-                    ))}
+                        {fields.map(f => (
+                            <button
+                                key={f._id}
+                                onClick={() => setActiveField(f._id)}
+                                className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${activeField === f._id ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-slate-600 border border-slate-200 hover:border-orange-300'}`}
+                            >
+                                <span className="block truncate max-w-[120px] sm:max-w-none">{f.name}</span>
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Arrows for mobile */}
+                    <div className="absolute inset-y-0 left-0 flex items-center md:hidden pointer-events-none">
+                        <button
+                            onClick={() => {
+                                const el = containerRefCurrent();
+                                if (el) el.scrollBy({ left: -160, behavior: 'smooth' });
+                            }}
+                            className="pointer-events-auto ml-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm border border-slate-200 flex items-center justify-center shadow"
+                            aria-label="scroll left"
+                        >
+                            <svg className="w-4 h-4 text-slate-600 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+
+                    <div className="absolute inset-y-0 right-0 flex items-center md:hidden">
+                        <button
+                            onClick={() => {
+                                const el = containerRefCurrent();
+                                if (el) el.scrollBy({ left: 160, behavior: 'smooth' });
+                            }}
+                            className="pointer-events-auto mr-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm border border-slate-200 flex items-center justify-center shadow"
+                            aria-label="scroll right"
+                        >
+                            <svg className="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Price Notice Banner */}

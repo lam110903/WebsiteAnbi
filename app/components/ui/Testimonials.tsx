@@ -114,6 +114,24 @@ const testimonials: Testimonial[] = [
         comment: 'Ship nhanh trong ngày đã có hàng rồi, phục vụ rất tốt.',
         rating: 5,
     },
+    {
+        id: 12,
+        name: 'Văn Bằng',
+        username: '@bangvan123',
+        jobTitle: 'Kinh doanh', // Thêm nghề nghiệp
+        avatar: 'https://i.pinimg.com/736x/29/72/78/29727881449c250e6db2f422bd8ff905.jpg',
+        comment: 'Ship nhanh nha , vừa quay vào giải 2 hôm sau đã có rồi thank nnhe.',
+        rating: 5,
+    },
+    {
+        id: 13,
+        name: 'Namhehe',
+        username: '@namphamthe',
+        jobTitle: 'Nghề tự do', // Thêm nghề nghiệp
+        avatar: 'https://i.pinimg.com/736x/99/20/19/992019441c79027a815fca314c3954f4.jpg',
+        comment: 'Giải nhất khó nhỉ, nhưng mà giải nhì cũng rất ok rồi, cảm ơn ad đã tổ chức chương trình này.',
+        rating: 4,
+    },
 ];
 
 const Testimonials: React.FC = () => {

@@ -140,7 +140,7 @@ function BlogDetailPage() {
                     className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
-                
+
                 <div className="absolute bottom-0 left-0 right-0 p-6 md:p-12">
                     <div className="max-w-4xl mx-auto">
                         {/* Category badge */}
@@ -152,11 +152,11 @@ function BlogDetailPage() {
                                 {blog.category.name}
                             </Link>
                         )}
-                        
+
                         <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
                             {blog.title}
                         </h1>
-                        
+
                         <div className="flex flex-wrap items-center gap-4 text-white/80 text-sm">
                             <span className="flex items-center gap-2">
                                 <Calendar className="w-4 h-4" />
@@ -191,7 +191,7 @@ function BlogDetailPage() {
                 </div>
 
                 {/* Main content */}
-                <article 
+                <article
                     className="prose prose-lg max-w-none
                         prose-headings:text-gray-800 prose-headings:font-bold
                         prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl
@@ -252,9 +252,8 @@ function BlogDetailPage() {
                             </button>
                             <button
                                 onClick={handleCopyLink}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${
-                                    copied ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                                }`}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${copied ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                    }`}
                             >
                                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                                 {copied ? "Đã copy" : "Copy link"}

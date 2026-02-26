@@ -46,14 +46,14 @@ export default function Slidebarhandle() {
                 console.log('Slidebarhandle: BroadcastChannel message', val);
                 if (typeof val === 'boolean') setEnabledByAdmin(val);
             };
-        } catch (err) {
+        } catch {
             bc = null;
         }
 
         window.addEventListener('slidebarhandle:visibility-changed', onCustom as EventListener);
         return () => {
             window.removeEventListener('slidebarhandle:visibility-changed', onCustom as EventListener);
-            if (bc) try { bc.close(); } catch (e) { }
+            if (bc) try { bc.close(); } catch { }
         };
     }, []);
 
@@ -89,14 +89,45 @@ export default function Slidebarhandle() {
         }
     }, [enabledByAdmin]);
 
-    const items: { id: number; icon: React.ReactElement<{ size?: number }>; href: string }[] = [
-        { id: 1, icon: <Handshake size={16} />, href: '#' },
-        { id: 2, icon: <Grid size={16} />, href: '#' },
-        { id: 3, icon: <Calendar size={16} />, href: '#' },
-        { id: 4, icon: <History size={16} />, href: '#' },
-        { id: 5, icon: <Github size={16} />, href: '#' },
-        { id: 6, icon: <ChevronRight size={16} />, href: '#' },
-    ];
+    const [items, setItems] = useState<{ id: number; iconName: string; href: string; title?: string }[]>([]);
+
+    // map icon name to a factory so we can pass size with correct typing
+    const iconMap: Record<string, (props: { size?: number }) => React.ReactElement> = {
+        handshake: (p) => <Handshake {...p} />,
+        grid: (p) => <Grid {...p} />,
+        calendar: (p) => <Calendar {...p} />,
+        history: (p) => <History {...p} />,
+        github: (p) => <Github {...p} />,
+        chevron: (p) => <ChevronRight {...p} />,
+        file: (p) => <FileText {...p} />,
+    };
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetch('/api/admin/settings/sidebar-links');
+                const data = await res.json();
+                if (!cancelled && Array.isArray(data) && data.length > 0) {
+                    const arr = data as Array<{ id?: number; iconName?: string; href?: string; title?: string }>;
+                    setItems(arr.map((it, idx) => ({ id: it.id ?? idx + 1, iconName: it.iconName ?? 'handshake', href: it.href ?? '#', title: it.title ?? '' })));
+                } else if (!cancelled) {
+                    // fallback default
+                    setItems([
+                        { id: 1, iconName: 'handshake', href: '#', title: '' },
+                        { id: 2, iconName: 'grid', href: '#', title: '' },
+                        { id: 3, iconName: 'calendar', href: '#', title: '' },
+                        { id: 4, iconName: 'history', href: '#', title: '' },
+                        { id: 5, iconName: 'github', href: '#', title: '' },
+                        { id: 6, iconName: 'chevron', href: '#', title: '' },
+                    ]);
+                }
+            } catch (e) {
+                console.error('Slidebarhandle: failed to load links', e);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, []);
 
     // Logic kích thước icon nhỏ (dành cho 2 item đầu tiên)
     const isSmallIcon = (id: number) => id <= 2;
@@ -131,7 +162,7 @@ export default function Slidebarhandle() {
     }
 
     // 💡 COMPONENT LINK RIÊNG BIỆT cho việc tái sử dụng
-    const SidebarLink: React.FC<{ it: { id: number; icon: React.ReactElement<{ size?: number }>; href: string } }> = ({ it }) => {
+    const SidebarLink: React.FC<{ it: { id: number; iconName: string; href: string; title?: string } }> = ({ it }) => {
         const isActive = it.id === activeId;
         const isSmall = isSmallIcon(it.id);
 
@@ -147,7 +178,8 @@ export default function Slidebarhandle() {
             <a
                 key={it.id}
                 href={it.href}
-                aria-label={`action-${it.id}`}
+                aria-label={it.title || `action-${it.id}`}
+                title={it.title || ''}
                 onClick={(e) => createRipple(e, it.id)}
                 className={`relative ${linkSize} flex items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-200 overflow-hidden`}
                 style={{
@@ -158,7 +190,7 @@ export default function Slidebarhandle() {
                     className={`${containerSize} rounded-full flex items-center justify-center shadow-sm transition-all duration-300 ${iconContainerClass}`}
                 >
                     <span className={isActive ? 'text-white' : 'text-gray-600'}>
-                        {React.cloneElement(it.icon, { size: iconSize })}
+                        {(iconMap[it.iconName] ?? iconMap.handshake)({ size: iconSize })}
                     </span>
                 </div>
             </a>

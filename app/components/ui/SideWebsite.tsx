@@ -119,7 +119,10 @@ function SideWebsite() {
     // Touch scroll state
     const touchScrollRef = React.useRef<HTMLDivElement>(null);
     const touchStartX = React.useRef<number | null>(null);
+    const touchStartY = React.useRef<number | null>(null);
     const touchScrollLeft = React.useRef<number>(0);
+    // null = undecided, true = horizontal, false = vertical
+    const isHorizontalDrag = React.useRef<boolean | null>(null);
     const [products, setProducts] = useState<Theme[]>(INITIAL_TAB_CONTENT);
     const [loading, setLoading] = useState(false);
 
@@ -127,21 +130,43 @@ function SideWebsite() {
         return html.replace(/<[^>]+>/g, '');
     }
 
-    // Touch event handlers for horizontal scroll
+    // Touch event handlers for horizontal scroll while allowing vertical page scroll
     const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
         if (touchScrollRef.current) {
             touchStartX.current = e.touches[0].clientX;
+            touchStartY.current = e.touches[0].clientY;
             touchScrollLeft.current = touchScrollRef.current.scrollLeft;
+            isHorizontalDrag.current = null;
         }
     };
     const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-        if (touchScrollRef.current && touchStartX.current !== null) {
-            const dx = touchStartX.current - e.touches[0].clientX;
-            touchScrollRef.current.scrollLeft = touchScrollLeft.current + dx;
+        if (!touchScrollRef.current || touchStartX.current === null || touchStartY.current === null) return;
+        const currentX = e.touches[0].clientX;
+        const currentY = e.touches[0].clientY;
+        const dx = touchStartX.current - currentX;
+        const dy = touchStartY.current - currentY;
+
+        if (isHorizontalDrag.current === null) {
+            if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                isHorizontalDrag.current = Math.abs(dx) > Math.abs(dy);
+            } else {
+                return;
+            }
         }
+
+        if (!isHorizontalDrag.current) {
+            // Vertical gesture: let the browser handle scrolling the page
+            return;
+        }
+
+        // Horizontal gesture: prevent vertical bounce and perform custom horizontal scroll
+        e.preventDefault();
+        touchScrollRef.current.scrollLeft = touchScrollLeft.current + dx;
     };
     const handleTouchEnd = () => {
         touchStartX.current = null;
+        touchStartY.current = null;
+        isHorizontalDrag.current = null;
     };
 
     React.useEffect(() => {
@@ -243,7 +268,7 @@ function SideWebsite() {
                     <div
                         id="discount-horizontal-scroll"
                         ref={touchScrollRef}
-                        className="flex gap-7 overflow-x-auto scrollbar-hide px-2 touch-pan-x snap-x snap-mandatory"
+                        className="flex gap-7 overflow-x-auto scrollbar-hide px-2 snap-x snap-mandatory"
                         style={{
                             scrollBehavior: 'smooth',
                             WebkitOverflowScrolling: 'touch',

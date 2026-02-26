@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import EmailOtpModal from './EmailOtpModal';
 // Import icons nếu bạn sử dụng thư viện như react-icons
 import { FcGoogle } from 'react-icons/fc';
@@ -99,11 +100,11 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
                 <div className="p-8 sm:p-10">
                     <div className="text-center mb-8">
                         {/* Biểu tượng hoặc Logo */}
-                        <div className="mx-auto mb-3 w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center">
-                            <img src="/logo.png" alt="Logo" className="w-6 h-6" />
+                        <div className="mx-auto mb-3 flex justify-center">
+                            <Image src="/logo2.png" alt="Logo" width={80} height={80} quality={100} priority className="object-contain" />
                         </div>
                         <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Chào mừng trở lại!</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Đăng nhập để truy cập tài khoản của bạn.</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Đăng nhập để sử dụng dịch vụ của Anbi.</p>
                     </div>
 
                     <div className="space-y-4">
@@ -122,7 +123,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
                             ) : (
                                 <FcGoogle className="w-6 h-6" /> // Sử dụng icon Google hiện đại
                             )}
-                            <span className="text-base">
+                            <span className="text-base whitespace-nowrap">
                                 {loading ? 'Đang đăng nhập...' : 'Đăng nhập bằng Google'}
                             </span>
                         </button>
@@ -143,7 +144,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
                                 transition duration-300 transform hover:scale-[1.01] shadow-lg shadow-orange-500/40"
                         >
                             <Mail className="w-5 h-5" />
-                            <span className="text-base">Đăng nhập bằng Email & OTP</span>
+                            <span className="text-base whitespace-nowrap">Đăng nhập Email & OTP</span>
                         </button>
 
                         {/* Hiển thị Lỗi */}
@@ -157,7 +158,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
 
                         {/* Điều khoản và Chính sách */}
                         <p className="pt-4 text-xs text-center text-gray-400 dark:text-gray-500">
-                            Bằng cách tiếp tục, bạn đồng ý với <a href="#" className="underline hover:text-orange-600 dark:hover:text-orange-400">Điều khoản Dịch vụ</a> và <a href="#" className="underline hover:text-orange-600 dark:hover:text-orange-400">Chính sách Quyền riêng tư</a> của chúng tôi.
+                            Bằng cách tiếp tục, bạn đồng ý với <a href="/terms" className="underline hover:text-orange-600 dark:hover:text-orange-400">Điều khoản Dịch vụ</a> và <a href="/tos" className="underline hover:text-orange-600 dark:hover:text-orange-400">Chính sách Quyền riêng tư</a> của chúng tôi.
                         </p>
                     </div>
                 </div>
