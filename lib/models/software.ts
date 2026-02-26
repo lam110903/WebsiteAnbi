@@ -1,9 +1,11 @@
 import mongoose, { Schema, Document } from 'mongoose';
+// ensure SoftwareField model is registered before referencing it in the schema
+import './softwareField';
 
 export interface ISoftware extends Document {
   name: string;
   description?: string;
-  field?: mongoose.Types.ObjectId | any;
+  field?: mongoose.Types.ObjectId | Record<string, unknown>;
   imageData?: string;
   slug?: string;
   price?: number;
