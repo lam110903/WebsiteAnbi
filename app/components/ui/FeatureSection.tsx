@@ -34,7 +34,7 @@ const tabsData: ITab[] = [
             "Bảo trì và hỗ trợ kỹ thuật 24/7." // Thêm 1 mục để danh sách đồng đều hơn
         ],
         ctaText: "Tham khảo dịch vụ thiết kế web",
-        ctaLink: "/servicess/design-web",
+        ctaLink: "/services/design-web",
         imageSrc: { phone: "https://www.sapo.vn/Themes/Portal/Default/StylesV2/images/landingsite/ld-websitedesign/professionalwebsite/thiet-ke-giao-dien-website-chuan-seo.png", tablet: "https://www.sapo.vn/Themes/Portal/Default/StylesV2/images/landingsite/ld-websitedesign/professionalwebsite/thiet-ke-giao-dien-website-chuan-seo.png" },
         imageAlt: "Giao diện website responsive trên điện thoại và máy tính bảng"
     },

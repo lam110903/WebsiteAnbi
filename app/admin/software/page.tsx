@@ -403,7 +403,7 @@ const SoftwarePage = () => {
                                                                 <Trash size={18} />
                                                             </button>
                                                             <div className="w-px h-4 bg-slate-200 mx-1"></div>
-                                                            <a href={`/servicess/design-software/${s.id}`} target="_blank" className="p-2 text-slate-400 hover:text-slate-900 transition-all">
+                                                            <a href={`/services/design-software/${s.id}`} target="_blank" className="p-2 text-slate-400 hover:text-slate-900 transition-all">
                                                                 <ChevronRight size={20} />
                                                             </a>
                                                         </div>

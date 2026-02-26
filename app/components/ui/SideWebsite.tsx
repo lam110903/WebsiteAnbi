@@ -53,7 +53,7 @@ const ThemeCard: React.FC<ThemeProps> = ({ theme, index }) => {
                 {/* Overlay khi hover */}
                 <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                     <div className="flex items-center gap-4 px-4">
-                        <a href={theme.id ? `/servicess/design-web/${theme.id}` : '#'} className="flex flex-col items-center">
+                        <a href={theme.id ? `/services/design-web/${theme.id}` : '#'} className="flex flex-col items-center">
                             <span className="p-3 sm:p-4 bg-white rounded-full text-gray-900 shadow-md transform transition-all duration-200 hover:scale-105 hover:bg-orange-500 hover:text-white">
                                 <Eye size={20} />
                             </span>
@@ -101,7 +101,7 @@ const ThemeCard: React.FC<ThemeProps> = ({ theme, index }) => {
                         Xem thử
                     </a>
                     <a
-                        href={theme.id ? `/servicess/design-web/${theme.id}` : '#'}
+                        href={theme.id ? `/services/design-web/${theme.id}` : '#'}
                         className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 text-center transition-all duration-200"
                         style={{ minWidth: 90 }}
                     >
@@ -325,7 +325,7 @@ function SideWebsite() {
                     </button>
                 </div>
                 <div className="text-center mt-14 sm:mt-20 md:mt-28">
-                    <button onClick={() => window.location.href = '/servicess/design-web'} className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 text-white text-base sm:text-lg font-bold rounded-2xl shadow-2xl shadow-orange-500/30 hover:shadow-orange-500/40 hover:-translate-y-1 transition-all duration-500 overflow-hidden">
+                    <button onClick={() => window.location.href = '/services/design-web'} className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 text-white text-base sm:text-lg font-bold rounded-2xl shadow-2xl shadow-orange-500/30 hover:shadow-orange-500/40 hover:-translate-y-1 transition-all duration-500 overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                         <span className="relative">Xem tất cả giao diện mới</span>
                         <ArrowRight className="relative w-5 h-5 transition-transform duration-300 group-hover:translate-x-2" />

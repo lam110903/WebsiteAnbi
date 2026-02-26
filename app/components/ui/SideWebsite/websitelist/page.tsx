@@ -87,7 +87,7 @@ function WebsitelistPage() {
                                 )}
                                 <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                                     <div className="flex items-center gap-4 px-4">
-                                        <a href={`/servicess/design-web/${prod._id}`} className="flex flex-col items-center">
+                                        <a href={`/services/design-web/${prod._id}`} className="flex flex-col items-center">
                                             <span className="p-3 sm:p-4 bg-white rounded-full text-gray-900 shadow-md transform transition-all duration-200 hover:scale-105 hover:bg-orange-500 hover:text-white">
                                                 <Eye size={20} />
                                             </span>
@@ -127,7 +127,7 @@ function WebsitelistPage() {
                                         Xem thử
                                     </a>
                                     <a
-                                        href={`/servicess/design-web/${prod._id}`}
+                                        href={`/services/design-web/${prod._id}`}
                                         className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 text-center transition-all duration-200"
                                         style={{ minWidth: 90 }}
                                     >

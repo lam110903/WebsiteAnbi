@@ -5,15 +5,16 @@ import { NextResponse } from 'next/server';
 export async function GET() {
   await connectDB();
   // ensure existing documents have slugs (backfill)
-  const slugify = (str: string) =>
-    str
-      .toString()
-      .normalize('NFKD')
-      .replace(/\s+/g, '-')
-      .replace(/[^a-zA-Z0-9\-]/g, '')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '')
-      .toLowerCase();
+    try {
+      const slugify = (str: string) =>
+        str
+          .toString()
+          .normalize('NFKD')
+          .replace(/\s+/g, '-')
+          .replace(/[^a-zA-Z0-9\-]/g, '')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '')
+          .toLowerCase();
 
   const items = await Software.find().populate('field').sort({ createdAt: -1 });
   for (const it of items) {
@@ -33,11 +34,17 @@ export async function GET() {
 
   const fresh = await Software.find().populate('field').sort({ createdAt: -1 });
   return NextResponse.json(fresh);
+    } catch (err: unknown) {
+      console.error('GET /api/admin/software error:', err);
+      const message = err instanceof Error ? err.message : String(err);
+      return NextResponse.json({ error: 'Server error', message }, { status: 500 });
+    }
 }
 
 export async function POST(req: Request) {
-  await connectDB();
-  const body = await req.json();
+    try {
+      await connectDB();
+      const body = await req.json();
   const { id, name, description, fieldId, imageData, price } = body;
   // simple slugify helper
   const slugify = (str: string) =>
@@ -76,5 +83,10 @@ export async function POST(req: Request) {
   }
 
   const created = await Software.create({ name, description, field: fieldId || null, imageData: imageData || '', slug, price: Number(price) || 0 });
-  return NextResponse.json(created);
+      return NextResponse.json(created);
+    } catch (err: unknown) {
+      console.error('POST /api/admin/software error:', err);
+      const message = err instanceof Error ? err.message : String(err);
+      return NextResponse.json({ error: 'Server error', message }, { status: 500 });
+    }
 }

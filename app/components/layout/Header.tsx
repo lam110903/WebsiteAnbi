@@ -126,7 +126,7 @@ function Header() {
                 { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
             ]
         },
-        en: {
+            en: {
             home: "Home",
             about: "About Anbi",
             contact: "Contact",
@@ -146,9 +146,9 @@ function Header() {
             langFull: "English",
             flag: "🇺🇸",
             services: [
-                { href: "/servicess/design-web", icon: "", vi: "Thiết kế web", en: "Web design" },
-                { href: "/servicess/dich-vu-seo", icon: "", vi: "Dịch vụ SEO", en: "SEO Service" },
-                { href: "/servicess/mang-xa-hoi-seo", icon: "", vi: "Mạng xã hội", en: "Social Media & SEO" },
+                { href: "/services/design-web", icon: "", vi: "Thiết kế web", en: "Web design" },
+                { href: "/services/dich-vu-seo", icon: "", vi: "Dịch vụ SEO", en: "SEO Service" },
+                { href: "/services/mang-xa-hoi-seo", icon: "", vi: "Mạng xã hội", en: "Social Media & SEO" },
             ],
             products: [
                 { href: "/product/phan-cung", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
@@ -298,7 +298,7 @@ function Header() {
                                 }}
                             >
                                 {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
-                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/servicess'))} !py-3`}>
+                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/services'))} !py-3`}>
                                     <button
                                         ref={servicesButtonRef}
                                         onClick={() => setIsServicesOpen(s => !s)}
@@ -504,8 +504,8 @@ function Header() {
                             </Link>
 
                             {/* SERVICES MOBILE - Giữ nguyên logic active bên trong map */}
-                            <details className="group border-t border-gray-100 mt-2 pt-2" open={isActivePath('/servicess')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
-                                <summary className={`flex items-center justify-between py-3 cursor-pointer list-none transition ${isActivePath('/servicess') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}>
+                            <details className="group border-t border-gray-100 mt-2 pt-2" open={isActivePath('/services')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
+                                <summary className={`flex items-center justify-between py-3 cursor-pointer list-none transition ${isActivePath('/services') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}>
                                     {currentLangText.service}
                                     <ChevronDown size={18} className="transition-transform duration-300 group-open:rotate-180" />
                                 </summary>

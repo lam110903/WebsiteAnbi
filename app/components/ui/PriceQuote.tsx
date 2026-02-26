@@ -33,7 +33,7 @@ const pricingPlans: PricingPlan[] = [
             {
                 title: 'MODULE WEBSITE',
                 items: ['Chức năng cơ bản Website'],
-                link: '/servicess/design-web'
+                link: '/services/design-web'
             },
             {
                 title: 'PHẦN TÍCH HỢP',
@@ -68,7 +68,7 @@ const pricingPlans: PricingPlan[] = [
             {
                 title: 'MODULE WEBSITE',
                 items: ['Chức năng cơ bản Website'],
-                link: '/servicess/design-web'
+                link: '/services/design-web'
             },
             {
                 title: 'PHẦN TÍCH HỢP',
