@@ -92,6 +92,15 @@ function WebManagementPage() {
     // Ref cho textarea để paste ảnh
     const descriptionRef = useRef<HTMLDivElement>(null);
 
+    // Khi modal mở hoặc editingProduct thay đổi, populate nội dung vào contentEditable một lần
+    // We intentionally avoid syncing on every productForm.description change to prevent caret jumps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        if (showProductModal && descriptionRef.current) {
+            descriptionRef.current.innerHTML = productForm.description || '';
+        }
+    }, [showProductModal, editingProduct]);
+
     // Fetch dữ liệu ban đầu
     useEffect(() => {
         fetchCategories();
@@ -342,13 +351,36 @@ function WebManagementPage() {
                 e.preventDefault();
                 const file = items[i].getAsFile();
                 if (file) {
+                    const editor = descriptionRef.current;
                     const reader = new FileReader();
                     reader.onload = (event) => {
                         const base64 = event.target?.result as string;
-                        setProductForm(prev => ({
-                            ...prev,
-                            description: prev.description + `<img src="${base64}" alt="image" style="max-width:100%;margin:10px 0;" />`
-                        }));
+                        // Insert image at caret position inside contentEditable
+                        const imgHtml = `<img src="${base64}" alt="image" style="max-width:100%;margin:10px 0;" />`;
+                        const sel = window.getSelection();
+                        if (sel && sel.getRangeAt && sel.rangeCount) {
+                            const range = sel.getRangeAt(0);
+                            range.deleteContents();
+                            // Create a temporary container to parse HTML
+                            const temp = document.createElement('div');
+                            temp.innerHTML = imgHtml;
+                            const frag = document.createDocumentFragment();
+                            let node: ChildNode | null;
+                            while ((node = temp.firstChild)) {
+                                frag.appendChild(node);
+                            }
+                            range.insertNode(frag);
+                            // Move cursor after the inserted content
+                            range.collapse(false);
+                            sel.removeAllRanges();
+                            sel.addRange(range);
+                        } else if (editor) {
+                            // fallback: append
+                            editor.innerHTML += imgHtml;
+                        }
+
+                        // Sync state with current innerHTML (use editor if available)
+                        setProductForm(prev => ({ ...prev, description: editor ? editor.innerHTML : (prev.description || '') }));
                     };
                     reader.readAsDataURL(file);
                 }
@@ -888,9 +920,9 @@ function WebManagementPage() {
                                 <div
                                     ref={descriptionRef}
                                     contentEditable
+                                    suppressContentEditableWarning={true}
                                     onPaste={handleDescriptionPaste}
                                     onInput={(e) => setProductForm({ ...productForm, description: e.currentTarget.innerHTML })}
-                                    dangerouslySetInnerHTML={{ __html: productForm.description }}
                                     className="w-full min-h-[150px] px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent overflow-y-auto"
                                     style={{ maxHeight: '300px' }}
                                 />

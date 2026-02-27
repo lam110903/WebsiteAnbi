@@ -1,6 +1,7 @@
 "use client";
 import Header from "@/app/components/layout/Header";
-import { useState, useRef, TouchEvent, MouseEvent, useEffect } from "react";
+import { useState, useRef, TouchEvent, MouseEvent, useEffect, useLayoutEffect } from "react";
+import { createPortal } from 'react-dom';
 import { Search, Grid3X3, Tag, ChevronDown, ChevronLeft, ChevronRight, Images, Layers, Eye, ExternalLink } from "lucide-react";
 import Image from 'next/image';
 import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
@@ -248,6 +249,55 @@ function DesignWebPage() {
     const [dragOffset, setDragOffset] = useState(0);
     const sliderRef = useRef<HTMLDivElement>(null);
     const filterScrollRef = useRef<HTMLDivElement>(null);
+    const filterBarRef = useRef<HTMLDivElement | null>(null);
+    // refs for category buttons so we can portal dropdowns to body and position them
+    const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+    function DropdownPortal({ anchor, anchorBar, open, children }: { anchor: HTMLElement | null, anchorBar?: HTMLElement | null, open: boolean, children: React.ReactNode }) {
+        const [style, setStyle] = useState<{ left: number; top: number; width: number } | null>(null);
+        const elRef = useRef<HTMLDivElement | null>(null);
+
+        // Compute initial left and width, then after mount measure dropdown height
+        useLayoutEffect(() => {
+            if (!open || !anchor) return;
+            const rect = anchor.getBoundingClientRect();
+            const width = Math.max(200, rect.width);
+            const left = rect.left + window.scrollX;
+            // temporary top (below) so element can render and be measured
+            const tempTop = rect.bottom + window.scrollY + 8;
+            setStyle({ left, top: tempTop, width });
+        }, [open, anchor]);
+
+        // After portal content renders, measure and place above the anchor or align to filter bar top
+        useLayoutEffect(() => {
+            if (!open || !anchor) return;
+            const rect = anchor.getBoundingClientRect();
+            const el = elRef.current;
+            if (!el) return;
+            const dropRect = el.getBoundingClientRect();
+            const height = dropRect.height;
+            let top = rect.top + window.scrollY - height - 8;
+            // If anchorBar provided, align dropdown top to the top of the filter bar
+            if (anchorBar) {
+                const barRect = anchorBar.getBoundingClientRect();
+                top = barRect.top + window.scrollY;
+            }
+            const left = rect.left + window.scrollX;
+            setStyle({ left, top, width: Math.max(200, rect.width) });
+        }, [open, anchor, children]);
+
+        if (!open || !anchor || !style) return null;
+
+        return createPortal(
+            <div
+                ref={elRef}
+                style={{ position: 'absolute', left: style.left, top: style.top, width: style.width, zIndex: 9999 }}
+            >
+                {children}
+            </div>,
+            document.body
+        );
+    }
 
     // Chuyển slide trước (trượt từ trái sang)
     const prevSlide = () => {
@@ -668,7 +718,7 @@ function DesignWebPage() {
             {/* Filter Section - Thanh lọc giao diện */}
             <div className="bg-white border-b border-gray-200 py-3 md:py-4 sticky top-0 z-40 backdrop-blur-sm bg-white/95">
                 <div className="max-w-7xl mx-auto px-3 md:px-8">
-                    <div className="relative">
+                    <div ref={filterBarRef} className="relative">
                         {/* Left Arrow */}
                         <button
                             onClick={() => scrollFilterToDirection('left')}
@@ -724,10 +774,13 @@ function DesignWebPage() {
                                     }
                                     return t.category === cat._id;
                                 });
+                                // Nếu activeFilter hiện tại là 1 type thuộc category này, lấy type để hiển thị tên
+                                const activeTypeForCat = categoryTypes.find(t => t._id === activeFilter) || null;
 
                                 return (
                                     <div key={cat._id} className="relative category-dropdown flex-shrink-0">
                                         <button
+                                            ref={(el) => { categoryButtonRefs.current[cat._id] = el; }}
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 setActiveFilter(cat._id);
@@ -739,7 +792,7 @@ function DesignWebPage() {
                                                 }`}
                                         >
                                             <Layers className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
-                                            <span>{cat.name}</span>
+                                            <span>{activeTypeForCat ? activeTypeForCat.name : cat.name}</span>
                                             {categoryTypes.length > 0 && (
                                                 <ChevronDown className={`w-3 md:w-4 h-3 md:h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                                             )}
@@ -748,24 +801,26 @@ function DesignWebPage() {
 
                                         {/* Dropdown menu cho types */}
                                         {isOpen && categoryTypes.length > 0 && (
-                                            <div className="absolute top-full left-0 mt-3 bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[200px] py-2 backdrop-blur-sm">
-                                                {categoryTypes.map((type) => (
-                                                    <button
-                                                        key={type._id}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setActiveFilter(type._id);
-                                                            setOpenDropdown(null);
-                                                        }}
-                                                        className={`w-full text-left px-4 py-2.5 text-xs md:text-sm font-medium transition-all duration-200 ${activeFilter === type._id
-                                                            ? "bg-orange-50 text-orange-600 border-l-2 border-orange-600"
-                                                            : "text-gray-600 hover:bg-gray-50 hover:text-orange-600 border-l-2 border-transparent"
-                                                            }`}
-                                                    >
-                                                        {type.name}
-                                                    </button>
-                                                ))}
-                                            </div>
+                                            <DropdownPortal anchor={categoryButtonRefs.current[cat._id] || null} anchorBar={filterBarRef.current} open={isOpen}>
+                                                <div className="bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[200px] py-2 backdrop-blur-sm">
+                                                    {categoryTypes.map((type) => (
+                                                        <button
+                                                            key={type._id}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setActiveFilter(type._id);
+                                                                setOpenDropdown(null);
+                                                            }}
+                                                            className={`w-full text-left px-4 py-2.5 text-xs md:text-sm font-medium transition-all duration-200 ${activeFilter === type._id
+                                                                ? "bg-orange-50 text-orange-600 border-l-2 border-orange-600"
+                                                                : "text-gray-600 hover:bg-gray-50 hover:text-orange-600 border-l-2 border-transparent"
+                                                                }`}
+                                                        >
+                                                            {type.name}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </DropdownPortal>
                                         )}
                                     </div>
                                 );
