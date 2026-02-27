@@ -73,7 +73,7 @@ const ThemeCard: React.FC<ThemeProps> = ({ theme, index }) => {
             <div className="p-5 flex flex-col flex-1 gap-2">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <h3 className="text-lg font-bold text-gray-800 leading-tight mb-1 truncate">{theme.title}</h3>
+                        <h3 className="text-lg font-bold text-gray-800 leading-tight mb-1 line-clamp-2">{theme.title}</h3>
                         <p className="text-xs text-gray-500">
                             {theme.category && Array.isArray(theme.category) && theme.category.length > 0 ? (
                                 <span>{theme.category.join(' • ')}</span>
