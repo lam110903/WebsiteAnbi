@@ -90,7 +90,7 @@ export default function Home() {
                 </SectionWrapper>
                 <LuckyWheelButton />
                 <ZaloPage />
-                <ChatBot />
+                {/* <ChatBot /> */}
 
             </main>
 

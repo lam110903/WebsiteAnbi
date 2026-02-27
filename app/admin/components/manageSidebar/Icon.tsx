@@ -1,33 +1,48 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 
+type SiteSettings = {
+    chatbotEnabled?: boolean;
+    showChatBot?: boolean;
+    zaloLink?: string;
+    socials?: { zalo?: string } | Record<string, unknown>;
+    zalo?: string;
+    zaloNumber?: string;
+    [key: string]: unknown;
+};
+
+type SaveResponse = Record<string, unknown>;
+
 function IconPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [chatbotEnabled, setChatbotEnabled] = useState<boolean>(true);
     const [zaloLink, setZaloLink] = useState<string>('');
     const [status, setStatus] = useState<string | null>(null);
+    const [savedMeta, setSavedMeta] = useState<Record<string, unknown> | null>(null);
 
     useEffect(() => {
         let mounted = true;
-                (async () => {
+        (async () => {
             try {
                 const res = await fetch('/api/site-settings');
                 if (!res.ok) return;
-                const data = await res.json();
+                const data = await res.json() as SiteSettings;
                 if (!mounted) return;
                 // prefer explicit key, fallback to other names
                 const enabled = typeof data.chatbotEnabled !== 'undefined'
                     ? data.chatbotEnabled
                     : (typeof data.showChatBot !== 'undefined' ? data.showChatBot : true);
                 setChatbotEnabled(Boolean(enabled));
-                        // load possible zalo link keys
-                        const zalo = (data?.zaloLink)
-                            || (data?.socials?.zalo)
-                            || data?.zalo
-                            || data?.zaloNumber
-                            || '';
-                        setZaloLink(String(zalo || ''));
+                // load possible zalo link keys
+                const socialsObj = data?.socials as Record<string, unknown> | undefined;
+                const socialZalo = socialsObj && typeof socialsObj['zalo'] === 'string' ? socialsObj['zalo'] as string : undefined;
+                const zalo = (data?.zaloLink)
+                    || socialZalo
+                    || data?.zalo
+                    || data?.zaloNumber
+                    || '';
+                setZaloLink(String(zalo || ''));
             } catch (err) {
                 console.error('Load settings error', err);
             } finally {
@@ -37,21 +52,49 @@ function IconPage() {
         return () => { mounted = false; };
     }, []);
 
-        const save = async () => {
+    const save = async () => {
         setSaving(true);
         setStatus(null);
         try {
             const res = await fetch('/api/site-settings', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chatbotEnabled, zaloLink })
+                body: JSON.stringify({ chatbotEnabled, zaloLink })
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data?.error || 'Save failed');
+            const data = await res.json() as SaveResponse;
+            if (!res.ok) {
+                const rawErr = data?.error as unknown;
+                const errMsg = typeof rawErr === 'string' ? rawErr : (rawErr ? String(rawErr) : 'Save failed');
+                throw new Error(errMsg);
+            }
             setStatus('Lưu thành công');
+            setSavedMeta(data || null);
+            // re-fetch current settings to reflect persisted state
+            try {
+                const r2 = await fetch('/api/site-settings');
+                if (r2.ok) {
+                    const current = await r2.json() as SiteSettings;
+                    const enabled = typeof current.chatbotEnabled !== 'undefined'
+                        ? current.chatbotEnabled
+                        : (typeof current.showChatBot !== 'undefined' ? current.showChatBot : true);
+                    setChatbotEnabled(Boolean(enabled));
+                    const socialsObj2 = current?.socials as Record<string, unknown> | undefined;
+                    const socialZalo2 = socialsObj2 && typeof socialsObj2['zalo'] === 'string' ? socialsObj2['zalo'] as string : undefined;
+                    const zalo = (current?.zaloLink)
+                        || socialZalo2
+                        || current?.zalo
+                        || current?.zaloNumber
+                        || '';
+                    setZaloLink(String(zalo || ''));
+                }
+            } catch (e) {
+                console.error('Re-fetch after save failed', e);
+            }
         } catch (err) {
             console.error(err);
+            const message = err instanceof Error ? err.message : 'Lưu thất bại';
             setStatus('Lưu thất bại');
+            setSavedMeta({ error: message });
         } finally {
             setSaving(false);
         }
@@ -98,6 +141,12 @@ function IconPage() {
                 </div>
             )}
             {status && <p className="mt-3 text-sm">{status}</p>}
+            {savedMeta && (
+                <div className="mt-2 text-sm text-gray-600">
+                    <div>{'wroteTo' in savedMeta ? `Đã lưu: ${String(savedMeta['wroteTo'])}` : ('error' in savedMeta ? `Lỗi: ${String(savedMeta['error'])}` : 'Response:')}</div>
+                    <pre className="text-xs mt-1 whitespace-pre-wrap">{JSON.stringify(savedMeta, null, 2)}</pre>
+                </div>
+            )}
         </div>
     );
 }

@@ -64,7 +64,7 @@ export default function MobileContactBar() {
                     if (/^tel:/i.test(raw)) setPhoneHref(raw);
                     else setPhoneHref(`tel:${raw.replace(/[^0-9+]/g, '')}`);
                 }
-                
+
                 if (fb) {
                     const m = fb.includes('facebook.com') ? fb.replace(/https?:\/\/(www\.)?facebook.com\//, 'https://m.me/') : `https://m.me/${String(fb).replace(/^https?:\/\//, '')}`;
                     setMessengerHref(m);
