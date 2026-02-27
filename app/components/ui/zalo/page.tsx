@@ -26,7 +26,7 @@ export default function ZaloPage() {
 
     return (
         <div>
-            <div className="fixed bottom-6 right-6 z-50">
+            <div className="hidden lg:block fixed bottom-6 right-6 z-50">
                 <a
                     href={zaloHref}
                     target="_blank"
@@ -34,7 +34,7 @@ export default function ZaloPage() {
                     className="relative flex items-center justify-center w-14 h-14 bg-[#0068ff] rounded-full shadow-lg transition-transform duration-300"
                 >
                     <img
-                        src="/zalo%20(1).png"
+                        src="/zalo.png"
                         alt="Zalo Contact"
                         className="relative w-8 h-8 z-10"
                     />

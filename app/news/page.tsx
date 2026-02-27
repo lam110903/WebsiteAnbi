@@ -34,24 +34,28 @@ function NewPage() {
     const [touchEnd, setTouchEnd] = useState(0);
 
     // Fetch categories
-    const fetchCategories = useCallback(async () => {
+    const fetchCategories = useCallback(async (): Promise<BlogCategory[] | null> => {
         try {
-            const response = await fetch("/api/blog-categories");
+            const response = await fetch('/api/blog-categories');
             const data = await response.json();
-            if (data.success) {
-                setCategories(data.data.filter((cat: BlogCategory) => cat));
+            if (data.success && Array.isArray(data.data)) {
+                const cats = data.data.filter((cat: BlogCategory) => cat);
+                setCategories(cats);
+                return cats;
             }
+            return null;
         } catch (error) {
-            console.error("Error fetching categories:", error);
+            console.error('Error fetching categories:', error);
+            return null;
         }
     }, []);
 
     // Fetch blogs
-    const fetchBlogs = useCallback(async () => {
+    const fetchBlogs = useCallback(async (): Promise<{ [key: string]: Blog[] } | null> => {
         try {
-            const response = await fetch("/api/blogs?isPublished=true&limit=100");
+            const response = await fetch('/api/blogs?isPublished=true&limit=100');
             const data = await response.json();
-            if (data.success) {
+            if (data.success && Array.isArray(data.data)) {
                 // Group blogs by category
                 const grouped: { [key: string]: Blog[] } = {};
                 data.data.forEach((blog: Blog) => {
@@ -62,16 +66,48 @@ function NewPage() {
                     grouped[catId].push(blog);
                 });
                 setBlogsByCategory(grouped);
+                return grouped;
             }
+            return null;
         } catch (error) {
-            console.error("Error fetching blogs:", error);
+            console.error('Error fetching blogs:', error);
+            return null;
         }
     }, []);
 
     useEffect(() => {
         const loadData = async () => {
             setLoading(true);
-            await Promise.all([fetchCategories(), fetchBlogs()]);
+
+            // Try to read cache first for instant render
+            try {
+                if (typeof window !== 'undefined') {
+                    const cached = localStorage.getItem('news_page_v1');
+                    if (cached) {
+                        const parsed = JSON.parse(cached) as { ts: number; categories?: BlogCategory[]; blogsByCategory?: { [key: string]: Blog[] } };
+                        if (parsed && parsed.ts && Date.now() - parsed.ts < 1000 * 60 * 60) {
+                            if (parsed.categories) setCategories(parsed.categories);
+                            if (parsed.blogsByCategory) setBlogsByCategory(parsed.blogsByCategory);
+                            setLoading(false);
+                        }
+                    }
+                }
+            } catch (err) {
+                // ignore cache errors
+            }
+
+            // Fetch fresh data and update cache
+            const [cats, blogs] = await Promise.all([fetchCategories(), fetchBlogs()]);
+
+            try {
+                if (typeof window !== 'undefined') {
+                    const cachePayload = { ts: Date.now(), categories: cats || undefined, blogsByCategory: blogs || undefined };
+                    localStorage.setItem('news_page_v1', JSON.stringify(cachePayload));
+                }
+            } catch (err) {
+                // ignore write errors
+            }
+
             setLoading(false);
         };
         loadData();

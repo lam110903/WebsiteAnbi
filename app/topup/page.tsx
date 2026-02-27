@@ -355,7 +355,7 @@ function TopUpPage() {
                                                 <div className="mt-4">
                                                     <p className="text-xs text-green-600 mb-1"><span className="font-bold">ƯU ĐÃI:</span> Nạp từ 300.000đ trở lên tặng 200.000đ vào tài khoản website!</p>
                                                     <p className="text-sm text-gray-600 mb-3">Chọn nhanh:</p>
-                                                    <div className="grid grid-cols-4 gap-2">
+                                                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                                         {quickAmounts.map((quick) => (
                                                             <button
                                                                 key={quick.value}

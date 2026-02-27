@@ -104,8 +104,24 @@ const Blogs = () => {
         const fetchFeaturedBlogs = async () => {
             setLoading(true);
             setError(false);
+
+            // Try to load cached featured blogs from localStorage for instant render
             try {
-                const res = await fetch("/api/blogs?isPublished=true&limit=20");
+                const cached = typeof window !== 'undefined' ? localStorage.getItem('featuredBlogs_v1') : null;
+                if (cached) {
+                    const parsed = JSON.parse(cached) as { ts: number; data: Blog[] };
+                    // Use cache if it's not older than 1 hour
+                    if (parsed && parsed.ts && Date.now() - parsed.ts < 1000 * 60 * 60 && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                        setBlogs(parsed.data.slice(0, 6));
+                        setLoading(false);
+                    }
+                }
+            } catch (err) {
+                // ignore cache errors
+            }
+
+            try {
+                const res = await fetch('/api/blogs?isPublished=true&limit=20');
 
                 if (!res.ok) {
                     const errorData = await res.json().catch(() => ({}));
@@ -115,23 +131,27 @@ const Blogs = () => {
                 const data = await res.json();
 
                 if (data.success && Array.isArray(data.data) && data.data.length > 0) {
-                    // Lọc các bài viết nổi bật
                     const featuredBlogs = (data.data as Blog[])
                         .filter((b) => b.isFeatured === true)
                         .slice(0, 6);
 
-                    // Nếu không có featured blogs, lấy 6 bài viết mới nhất
-                    if (featuredBlogs.length === 0) {
-                        setBlogs(data.data.slice(0, 6));
-                    } else {
-                        setBlogs(featuredBlogs);
+                    const final = featuredBlogs.length === 0 ? data.data.slice(0, 6) : featuredBlogs;
+                    setBlogs(final);
+
+                    // Update cache
+                    try {
+                        if (typeof window !== 'undefined') {
+                            localStorage.setItem('featuredBlogs_v1', JSON.stringify({ ts: Date.now(), data: final }));
+                        }
+                    } catch (err) {
+                        // ignore localStorage write errors
                     }
                 } else {
                     setBlogs([]);
                 }
             } catch (e) {
                 const errorMessage = e instanceof Error ? e.message : String(e);
-                console.error("Lỗi khi tải bài viết nổi bật:", errorMessage);
+                console.error('Lỗi khi tải bài viết nổi bật:', errorMessage);
                 setError(true);
                 setBlogs([]);
             } finally {

@@ -2,9 +2,11 @@
 import Header from "@/app/components/layout/Header";
 import { useState, useRef, TouchEvent, MouseEvent, useEffect } from "react";
 import { Search, Grid3X3, Tag, ChevronDown, ChevronLeft, ChevronRight, Images, Layers, Eye, ExternalLink } from "lucide-react";
+import Image from 'next/image';
 import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
 import Footer from "@/app/components/layout/Footer";
 import AboutPageWeb from "@/app/components/ui/design-web/About";
+import PriceQuote from '@/app/components/ui/PriceQuote';
 // Interface cho WebCategory từ API
 interface WebCategory {
     _id: string;
@@ -27,6 +29,14 @@ interface SliderImage {
     alt?: string;
     link?: string;
     order?: number;
+}
+
+interface SupportEntry {
+    label?: string;
+    href?: string;
+    value?: string;
+    phone?: string;
+    tel?: string;
 }
 
 // Interface cho WebProduct từ API
@@ -68,6 +78,7 @@ function DesignWebPage() {
     // State để hiển thị form mua ngay
     const [showBuyForm, setShowBuyForm] = useState(false);
     const [buyProduct, setBuyProduct] = useState<WebProduct | null>(null);
+    const [zaloHref, setZaloHref] = useState<string>('https://zalo.me/0123456789');
 
     // Fetch categories và types từ API
     useEffect(() => {
@@ -85,8 +96,8 @@ function DesignWebPage() {
                 if (typeData.types) {
                     setTypes(typeData.types);
                 }
-            } catch (err) {
-                console.error('Lỗi lấy danh mục và loại:', err);
+            } catch (error) {
+                console.error('Lỗi lấy danh mục và loại:', error);
             }
         };
         fetchCategoriesAndTypes();
@@ -113,13 +124,48 @@ function DesignWebPage() {
                 if (data.sliders) {
                     setSliderImages(data.sliders);
                 }
-            } catch (err) {
-                console.error('Lỗi lấy danh sách slider:', err);
+            } catch (error) {
+                console.error('Lỗi lấy danh sách slider:', error);
             } finally {
                 setLoadingSliders(false);
             }
         };
         fetchSliders();
+    }, []);
+
+    // Fetch site settings to get Zalo link for CTA
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await fetch('/api/site-settings');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!mounted) return;
+                let zaloRaw = data?.zaloLink || data?.socials?.zalo || data?.zalo || data?.zaloNumber;
+                if (!zaloRaw && Array.isArray(data?.support)) {
+                    const found = data.support.find((s: SupportEntry) => {
+                        const label = String(s?.label || '').toLowerCase();
+                        const href = String(s?.href || '');
+                        const value = String(s?.value || '');
+                        return label.includes('zalo') || href.includes('zalo') || value.includes('zalo');
+                    });
+                    if (found) zaloRaw = (found.href as string) || (found.value as string) || (found.phone as string) || (found.tel as string) || (found as unknown as string);
+                }
+                if (zaloRaw) {
+                    let href = String(zaloRaw);
+                    if (!/^https?:\/\//i.test(href)) {
+                        const digits = href.replace(/[^0-9+]/g, '');
+                        href = `https://zalo.me/${digits}`;
+                    }
+                    setZaloHref(href);
+                }
+            } catch (error) {
+                // ignore
+                console.error('Lỗi lấy site settings:', error);
+            }
+        })();
+        return () => { mounted = false; };
     }, []);
 
     // Fetch products từ API (giao diện web quản trị thêm)
@@ -131,8 +177,8 @@ function DesignWebPage() {
                 if (data.products) {
                     setProducts(data.products);
                 }
-            } catch (err) {
-                console.error('Lỗi lấy danh sách sản phẩm web:', err);
+            } catch (error) {
+                console.error('Lỗi lấy danh sách sản phẩm web:', error);
             } finally {
                 setLoadingProducts(false);
             }
@@ -147,7 +193,7 @@ function DesignWebPage() {
             const tmp = document.createElement('div');
             tmp.innerHTML = html;
             return tmp.textContent || tmp.innerText || '';
-        } catch (err) {
+        } catch {
             return html.replace(/<[^>]*>?/gm, '');
         }
     };
@@ -159,7 +205,7 @@ function DesignWebPage() {
             const txt = document.createElement('textarea');
             txt.innerHTML = html;
             return txt.value;
-        } catch (err) {
+        } catch {
             return html;
         }
     };
@@ -326,6 +372,18 @@ function DesignWebPage() {
         return () => clearInterval(interval);
     }, [sliderImages.length]);
 
+    const scrollToPriceQuote = () => {
+        try {
+            const el = document.getElementById('price-quote');
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        } catch (e) {
+            // fallback: navigate to anchor
+            window.location.hash = '#price-quote';
+        }
+    };
+
     return (
         <>
             <Header />
@@ -386,13 +444,13 @@ function DesignWebPage() {
 
                         {/* Nút CTA với hiệu ứng */}
                         <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                            <button className="group px-8 py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-full shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-105 transition-all duration-300 text-lg flex items-center justify-center gap-2">
+                            <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="group inline-flex px-8 py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-full shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-105 transition-all duration-300 text-lg items-center justify-center gap-2">
                                 Nhận tư vấn miễn phí
                                 <span className="group-hover:translate-x-1 transition-transform duration-300">→</span>
-                            </button>
-                            <button className="px-8 py-4 border-2 border-orange-500 text-orange-600 font-bold rounded-full hover:bg-orange-50 transition-all duration-300 text-lg">
+                            </a>
+                            {/* <button onClick={scrollToPriceQuote} className="px-8 py-4 border-2 border-orange-500 text-orange-600 font-bold rounded-full hover:bg-orange-50 transition-all duration-300 text-lg">
                                 Xem báo giá
-                            </button>
+                            </button> */}
                         </div>
                     </div>
 
@@ -439,9 +497,11 @@ function DesignWebPage() {
                                     <div className={`hidden lg:block absolute left-0 w-32 lg:w-40 h-[300px] z-0 -translate-x-4 scale-90 transition-all duration-500 ${isAnimating && direction === "left" ? "translate-x-8 opacity-100 scale-95" : isAnimating && direction === "right" ? "-translate-x-12 opacity-0 scale-75" : ""
                                         }`}>
                                         <div className="w-full h-full bg-white rounded-xl shadow-lg overflow-hidden opacity-50 blur-[1px]">
-                                            <img
+                                            <Image
                                                 src={sliderImages[(currentSlide - 1 + sliderImages.length) % sliderImages.length].url}
                                                 alt={sliderImages[(currentSlide - 1 + sliderImages.length) % sliderImages.length].alt || "Previous"}
+                                                width={320}
+                                                height={300}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -475,16 +535,20 @@ function DesignWebPage() {
                                                             rel="noopener noreferrer"
                                                             className="block cursor-pointer"
                                                         >
-                                                            <img
+                                                            <Image
                                                                 src={sliderImages[currentSlide].url}
                                                                 alt={sliderImages[currentSlide].alt || "Giao diện"}
+                                                                width={800}
+                                                                height={320}
                                                                 className="w-full h-64 object-cover transition-transform duration-700 hover:scale-105"
                                                             />
                                                         </a>
                                                     ) : (
-                                                        <img
+                                                        <Image
                                                             src={sliderImages[currentSlide].url}
                                                             alt={sliderImages[currentSlide].alt || "Giao diện"}
+                                                            width={800}
+                                                            height={320}
                                                             className="w-full h-64 object-cover transition-transform duration-700 hover:scale-105"
                                                         />
                                                     )}
@@ -514,9 +578,11 @@ function DesignWebPage() {
                                     <div className={`hidden lg:block absolute right-0 w-32 lg:w-40 h-[300px] z-0 translate-x-4 scale-90 transition-all duration-500 ${isAnimating && direction === "right" ? "-translate-x-8 opacity-100 scale-95" : isAnimating && direction === "left" ? "translate-x-12 opacity-0 scale-75" : ""
                                         }`}>
                                         <div className="w-full h-full bg-white rounded-xl shadow-lg overflow-hidden opacity-50 blur-[1px]">
-                                            <img
+                                            <Image
                                                 src={sliderImages[(currentSlide + 1) % sliderImages.length].url}
                                                 alt={sliderImages[(currentSlide + 1) % sliderImages.length].alt || "Next"}
+                                                width={320}
+                                                height={300}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -817,9 +883,11 @@ function DesignWebPage() {
                                         style={{ minHeight: 420 }}
                                     >
                                         <div className="relative h-44 bg-gray-50 flex items-center justify-center overflow-hidden">
-                                            <img
+                                            <Image
                                                 src={prod.image || '/placeholder-templates.png'}
                                                 alt={prod.name}
+                                                width={400}
+                                                height={220}
                                                 className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                                             />
                                             {prod.isDiscount && (
@@ -888,7 +956,7 @@ function DesignWebPage() {
                             <div className="bg-white rounded-xl w-full max-w-4xl overflow-hidden shadow-2xl max-h-[90vh]">
                                 <div className="grid grid-cols-1 md:grid-cols-2 h-full">
                                     <div className="md:h-auto h-64 bg-gray-100 flex items-center justify-center">
-                                        <img src={selectedProduct.image || '/placeholder-templates.png'} alt={selectedProduct.name} className="w-full h-full object-cover" />
+                                        <Image src={selectedProduct.image || '/placeholder-templates.png'} alt={selectedProduct.name} width={600} height={360} className="w-full h-full object-cover" />
                                     </div>
                                     <div className="p-6 overflow-y-auto max-h-[90vh]">
                                         <h3 className="text-3xl font-extrabold text-gray-900 mb-2">{selectedProduct.name}</h3>

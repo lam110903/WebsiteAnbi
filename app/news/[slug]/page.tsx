@@ -78,22 +78,26 @@ function BlogDetailPage() {
 
     // Copy link
     const handleCopyLink = () => {
-        navigator.clipboard.writeText(window.location.href);
+        const url = typeof window !== 'undefined' && blog ? `${window.location.origin}/news/${blog.slug}` : window.location.href;
+        navigator.clipboard.writeText(url);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };
 
     // Share functions
     const shareOnFacebook = () => {
-        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank');
+        const url = typeof window !== 'undefined' && blog ? `${window.location.origin}/news/${blog.slug}` : window.location.href;
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
     };
 
     const shareOnTwitter = () => {
-        window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(blog?.title || '')}`, '_blank');
+        const url = typeof window !== 'undefined' && blog ? `${window.location.origin}/news/${blog.slug}` : window.location.href;
+        window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(blog?.title || '')}`, '_blank');
     };
 
     const shareOnLinkedin = () => {
-        window.open(`https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(window.location.href)}&title=${encodeURIComponent(blog?.title || '')}`, '_blank');
+        const url = typeof window !== 'undefined' && blog ? `${window.location.origin}/news/${blog.slug}` : window.location.href;
+        window.open(`https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(url)}&title=${encodeURIComponent(blog?.title || '')}`, '_blank');
     };
 
     if (loading) {
