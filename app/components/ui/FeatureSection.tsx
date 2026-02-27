@@ -51,7 +51,7 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Tìm hiểu giải pháp ERP",
         ctaLink: "/services/design-software",
-        imageSrc: { phone: "/images/mockup/phone-erp.png", tablet: "/images/mockup/tablet-erp.png" },
+        imageSrc: { phone: "https://i.pinimg.com/736x/67/4d/09/674d09f6b84a8d92dd5f76be668c89d8.jpg", tablet: "https://i.pinimg.com/736x/67/4d/09/674d09f6b84a8d92dd5f76be668c89d8.jpg" },
         imageAlt: "Giao diện hệ thống quản trị doanh nghiệp trên máy tính"
     },
     {
@@ -67,7 +67,7 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Xem ngay sản phẩm AI",
         ctaLink: "/product/san-pham-so",
-        imageSrc: { phone: "/images/mockup/phone-design.png", tablet: "https://i.pinimg.com/736x/e3/8d/73/e38d73148881dedcd6b8275932a9ec6b.jpg" },
+        imageSrc: { phone: "/images/mockup/phone-design.png", tablet: "https://i.pinimg.com/736x/b1/ab/2a/b1ab2ab1b20a918966cdd0b91a4fb2cd.jpg" },
         imageAlt: "Giao diện ứng dụng phần mềm trên thiết bị di động"
     },
     {
@@ -83,7 +83,7 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Xem ngay sản phẩm",
         ctaLink: "/product/linh-kien",
-        imageSrc: { phone: "/images/mockup/phone-speed.png", tablet: "/images/mockup/tablet-speed.png" },
+        imageSrc: { phone: "https://i.pinimg.com/736x/2b/94/74/2b94748a1dfac4f156afd4b5e7999e75.jpg", tablet: "https://i.pinimg.com/736x/0c/9e/d4/0c9ed4627fca6ee7c0f47d724dbfb9ca.jpg" },
         imageAlt: "Thiết bị phần cứng máy tính và phụ kiện"
     },
     {
@@ -99,7 +99,7 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Khám phá công cụ Marketing",
         ctaLink: "/services/dich-vu-seo",
-        imageSrc: { phone: "/images/mockup/phone-marketing.png", tablet: "/images/mockup/tablet-marketing.png" },
+        imageSrc: { phone: "/images/mockup/phone-marketing.png", tablet: "https://i.pinimg.com/736x/1b/c2/da/1bc2da17ca5fdf25ff407c1ffe60c8d7.jpg" },
         imageAlt: "Biểu đồ marketing và công cụ quảng cáo trên thiết bị"
     },
     {
@@ -115,7 +115,7 @@ const tabsData: ITab[] = [
         ],
         ctaText: "Xem sản phẩm số",
         ctaLink: "/product/san-pham-so",
-        imageSrc: { phone: "/images/mockup/phone-digital.png", tablet: "/images/mockup/tablet-digital.png" },
+        imageSrc: { phone: "/images/mockup/phone-digital.png", tablet: "/ThietKe-41538.png" },
         imageAlt: "Sản phẩm số: khóa học, template và công cụ"
     },
 ];
