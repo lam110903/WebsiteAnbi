@@ -49,6 +49,16 @@
           "id": "2jddxtw",
           "text": "Bảo hành sản phẩm",
           "url": "#"
+        },
+        {
+          "id": "76055si",
+          "text": "Mục mớiccccc",
+          "url": "#"
+        },
+        {
+          "id": "skapjix",
+          "text": "Mục mớicsdcsdc",
+          "url": "#"
         }
       ]
     },
@@ -93,7 +103,5 @@
     "address": "aaaaaaaaaaaaaaaan",
     "show": true,
     "text": "Mã số thuế: 0312345678 | Giấy phép ĐKKD số: 0312345678 do Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026"
-  },
-  "chatbotEnabled": false,
-  "zaloLink": "https://zalo.me/0363801821"
+  }
 }
