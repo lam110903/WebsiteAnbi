@@ -18,57 +18,63 @@ function FooterPage() {
     const [support, setSupport] = useState<{ label: string; value: string; href?: string }[]>([]);
     const [legal, setLegal] = useState<{ address: string; show: boolean; text?: string }>({ address: 'TP. Hồ Chí Minh, Việt Nam', show: true, text: 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
     const [loading, setLoading] = useState(false);
+    const [savedMeta, setSavedMeta] = useState<{ wroteTo?: string; ephemeral?: boolean; message?: string } | null>(null);
+
+    async function fetchFooter() {
+        try {
+            const r = await fetch('/api/admin/footer');
+            const res = await r.json();
+            const data = res?.data || {};
+            if (data.sections) setSections(data.sections);
+            if (data.socials) setSocials({
+                facebook: data.socials.facebook || '',
+                instagram: data.socials.instagram || '',
+                tiktok: data.socials.tiktok || '',
+                youtube: data.socials.youtube || ''
+            });
+            // support both `cert` (legacy) and `certs` (new)
+            if (Array.isArray(data.certs)) {
+                setCerts(data.certs.map((c: unknown) => {
+                    const obj = c as Record<string, unknown>;
+                    return {
+                        src: typeof obj.src === 'string' ? obj.src : '',
+                        href: typeof obj.href === 'string' ? obj.href : ''
+                    };
+                }));
+            } else if (data.cert) {
+                const obj = data.cert as Record<string, unknown>;
+                setCerts([{ src: typeof obj.src === 'string' ? obj.src : '', href: typeof obj.href === 'string' ? obj.href : '' }]);
+            }
+            // support can be an array (new) or object (legacy)
+            if (Array.isArray(data.support)) {
+                setSupport(data.support.map((it: unknown) => {
+                    const obj = it as Record<string, unknown>;
+                    return {
+                        label: typeof obj.label === 'string' ? obj.label : (typeof obj.hotline === 'string' ? 'Hotline' : 'Item'),
+                        value: typeof obj.value === 'string' ? obj.value : (typeof obj.hotline === 'string' ? obj.hotline as string : ''),
+                        href: typeof obj.href === 'string' ? obj.href : undefined
+                    };
+                }));
+            } else if (data.support && typeof data.support === 'object') {
+                const s = data.support as Record<string, unknown>;
+                setSupport([
+                    { label: 'Hotline', value: typeof s.hotline === 'string' ? s.hotline : '19001903', href: typeof s.hotline === 'string' ? `tel:${s.hotline}` : undefined },
+                    { label: 'Email', value: typeof s.email === 'string' ? s.email : 'support@anbishop.vn', href: typeof s.email === 'string' ? `mailto:${s.email}` : undefined }
+                ]);
+            } else {
+                setSupport([{ label: 'Hotline', value: '19001903', href: 'tel:19001903' }, { label: 'Email', value: 'support@anbishop.vn', href: 'mailto:support@anbishop.vn' }]);
+            }
+            if (data.legal && typeof data.legal === 'object') {
+                const l = data.legal as Record<string, unknown>;
+                setLegal({ address: typeof l.address === 'string' ? l.address : 'TP. Hồ Chí Minh, Việt Nam', show: typeof l.show === 'boolean' ? l.show : true, text: typeof l.text === 'string' ? l.text : 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
+            }
+        } catch (e) {
+            console.error('Failed to load footer', e);
+        }
+    }
 
     useEffect(() => {
-        fetch('/api/admin/footer')
-            .then((r) => r.json())
-            .then((res) => {
-                const data = res?.data || {};
-                if (data.sections) setSections(data.sections);
-                if (data.socials) setSocials({
-                    facebook: data.socials.facebook || '',
-                    instagram: data.socials.instagram || '',
-                    tiktok: data.socials.tiktok || '',
-                    youtube: data.socials.youtube || ''
-                });
-                // support both `cert` (legacy) and `certs` (new)
-                if (Array.isArray(data.certs)) {
-                    setCerts(data.certs.map((c: unknown) => {
-                        const obj = c as Record<string, unknown>;
-                        return {
-                            src: typeof obj.src === 'string' ? obj.src : '',
-                            href: typeof obj.href === 'string' ? obj.href : ''
-                        };
-                    }));
-                } else if (data.cert) {
-                    const obj = data.cert as Record<string, unknown>;
-                    setCerts([{ src: typeof obj.src === 'string' ? obj.src : '', href: typeof obj.href === 'string' ? obj.href : '' }]);
-                }
-                // support can be an array (new) or object (legacy)
-                if (Array.isArray(data.support)) {
-                    setSupport(data.support.map((it: unknown) => {
-                        const obj = it as Record<string, unknown>;
-                        return {
-                            label: typeof obj.label === 'string' ? obj.label : (typeof obj.hotline === 'string' ? 'Hotline' : 'Item'),
-                            value: typeof obj.value === 'string' ? obj.value : (typeof obj.hotline === 'string' ? obj.hotline as string : ''),
-                            href: typeof obj.href === 'string' ? obj.href : undefined
-                        };
-                    }));
-                } else if (data.support && typeof data.support === 'object') {
-                    const s = data.support as Record<string, unknown>;
-                    setSupport([
-                        { label: 'Hotline', value: typeof s.hotline === 'string' ? s.hotline : '19001903', href: typeof s.hotline === 'string' ? `tel:${s.hotline}` : undefined },
-                        { label: 'Email', value: typeof s.email === 'string' ? s.email : 'support@anbishop.vn', href: typeof s.email === 'string' ? `mailto:${s.email}` : undefined }
-                    ]);
-                } else {
-                    setSupport([{ label: 'Hotline', value: '19001903', href: 'tel:19001903' }, { label: 'Email', value: 'support@anbishop.vn', href: 'mailto:support@anbishop.vn' }]);
-                }
-                if (data.legal && typeof data.legal === 'object') {
-                    const l = data.legal as Record<string, unknown>;
-                    setLegal({ address: typeof l.address === 'string' ? l.address : 'TP. Hồ Chí Minh, Việt Nam', show: typeof l.show === 'boolean' ? l.show : true, text: typeof l.text === 'string' ? l.text : 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
-                }
-            })
-            .catch(() => { })
+        fetchFooter();
     }, []);
 
     function addSection() {
@@ -102,19 +108,25 @@ function FooterPage() {
     async function save() {
         setLoading(true);
         try {
+            setSavedMeta(null);
             const res = await fetch('/api/admin/footer', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ sections, socials, certs, support, legal })
             });
             const data = await res.json();
-            if (!data.ok) alert('Lưu thất bại: ' + (data.message || ''));
-            else alert('Lưu thành công');
+            if (!data.ok) {
+                setSavedMeta({ message: data.message || 'Lưu thất bại' });
+                alert('Lưu thất bại: ' + (data.message || ''));
+            } else {
+                setSavedMeta({ wroteTo: data.wroteTo, ephemeral: data.ephemeral, message: 'Lưu thành công' });
+                // refresh canonical data from server (DB or fallback) so UI reflects saved state
+                await fetchFooter();
+            }
+            console.info('Footer save response:', data);
         } catch (error) {
-            // log error for debugging
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore-next-line
             console.error(error);
+            setSavedMeta({ message: 'Lưu thất bại' });
             alert('Lưu thất bại');
         } finally {
             setLoading(false);
@@ -133,6 +145,16 @@ function FooterPage() {
                     <button onClick={save} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded shadow-sm disabled:opacity-60" disabled={loading}><FaSave /> {loading ? 'Đang lưu...' : 'Lưu'}</button>
                 </div>
             </div>
+
+            {savedMeta && (
+                <div className="mt-3">
+                    <div className="text-sm">
+                        <strong>Trạng thái:</strong> {savedMeta.message}
+                        {savedMeta.wroteTo && <span className="ml-3 font-medium">(Đã ghi vào: {savedMeta.wroteTo})</span>}
+                        {savedMeta.ephemeral && <span className="ml-3 text-yellow-600 font-medium">*** LƯU TẠM THỜI (KHÔNG BỀN VỮNG) ***</span>}
+                    </div>
+                </div>
+            )}
 
             <div className="space-y-4">
                 {sections.length === 0 && (

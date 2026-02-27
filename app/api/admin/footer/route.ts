@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
+import connectDB from '../../../../lib/mongodb';
+import SettingModel from '../../../../lib/models/setting';
 
 const FILE = path.join(process.cwd(), 'tmp_footer.json');
 const FALLBACK_FILE = path.join(os.tmpdir(), 'tmp_footer.json');
@@ -57,6 +59,18 @@ async function writeFooterFile(content: string) {
 }
 
 export async function GET() {
+  // Try DB first
+  try {
+    await connectDB();
+    const doc = await SettingModel.findOne({ key: 'footer' }).lean();
+    if (doc && doc.value) {
+      return NextResponse.json({ ok: true, data: doc.value });
+    }
+  } catch (dbErr) {
+    // ignore DB errors and fallback to file
+    console.warn('Footer GET: DB read failed, falling back to file', dbErr);
+  }
+
   try {
     const content = await readFooterFile();
     const data = JSON.parse(content);
@@ -74,12 +88,29 @@ export async function POST(req: NextRequest) {
     if (!body || !Array.isArray(body.sections)) {
       return NextResponse.json({ ok: false, message: 'Invalid payload' }, { status: 400 });
     }
+    // Try writing to MongoDB first (durable storage)
+    try {
+      await connectDB();
+      const saved = await SettingModel.findOneAndUpdate(
+        { key: 'footer' },
+        { value: body },
+        { upsert: true, new: true }
+      );
+      if (saved) {
+        return NextResponse.json({ ok: true, wroteTo: 'mongodb', ephemeral: false });
+      }
+    } catch (dbErr) {
+      // on DB error, log and continue to file fallback
+      await logFooterError('Footer POST: DB write failed, falling back to file', { message: (dbErr as Error).message });
+    }
+
     const result = await writeFooterFile(JSON.stringify(body, null, 2));
     // If persisted to fallback (not repo), log a warning so you're aware it's not durable
-    if (result.path === FALLBACK_FILE) {
+    const ephemeral = result.path === FALLBACK_FILE;
+    if (ephemeral) {
       await logFooterError('Footer saved to fallback temp file (not persisted to repo).', { wroteTo: result.path });
     }
-    return NextResponse.json({ ok: true, wroteTo: result.path });
+    return NextResponse.json({ ok: true, wroteTo: result.path, ephemeral });
   } catch (err) {
     const error = err as Error;
     // Log the error for diagnostics
