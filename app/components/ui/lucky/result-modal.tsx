@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Trophy, Gift, Sparkles } from "lucide-react";
 import Image from "next/image";
@@ -19,6 +19,41 @@ interface ResultModalProps {
 }
 
 const ResultModal = ({ isOpen, onClose, prize }: ResultModalProps) => {
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+
+    useEffect(() => {
+        if (isOpen) {
+            if (!audioRef.current) audioRef.current = new Audio('/sounds/WinPrize.mp3');
+            const a = audioRef.current;
+            a.volume = 0.9;
+            a.currentTime = 0;
+            a.play().catch((e) => {
+                // autoplay may be blocked; ignore errors
+                console.debug('Play sound failed', e);
+            });
+        } else {
+            if (audioRef.current) {
+                try {
+                    audioRef.current.pause();
+                    audioRef.current.currentTime = 0;
+                } catch {
+                    // ignore
+                }
+            }
+        }
+
+        return () => {
+            if (audioRef.current) {
+                try {
+                    audioRef.current.pause();
+                    audioRef.current.currentTime = 0;
+                } catch {
+                    // ignore
+                }
+            }
+        };
+    }, [isOpen]);
+
     if (!prize) return null;
 
     const getRankInfo = (rank: string) => {
