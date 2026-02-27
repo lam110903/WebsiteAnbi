@@ -253,7 +253,7 @@ const Blogs = () => {
                                             </span>
                                         </div>
                                         <div className="p-3 md:p-4">
-                                            <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-blue-600 line-clamp-2 transition-colors duration-300">
+                                            <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-orange-600 line-clamp-2 transition-colors duration-300">
                                                 {blog.title}
                                             </h3>
                                             <p className="text-gray-500 text-sm mt-2 line-clamp-3">

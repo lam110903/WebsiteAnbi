@@ -290,7 +290,7 @@ function BlogDetailPage() {
                                         />
                                     </div>
                                     <div className="p-4">
-                                        <h3 className="font-bold text-gray-800 group-hover:text-cyan-600 line-clamp-2 transition-colors">
+                                        <h3 className="font-bold text-gray-800 group-hover:text-orange-600 line-clamp-2 transition-colors">
                                             {relatedBlog.title}
                                         </h3>
                                         <p className="text-gray-500 text-sm mt-2 line-clamp-2">{relatedBlog.description}</p>
