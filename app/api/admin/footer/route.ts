@@ -6,14 +6,36 @@ import os from 'os';
 const FILE = path.join(process.cwd(), 'tmp_footer.json');
 const FALLBACK_FILE = path.join(os.tmpdir(), 'tmp_footer.json');
 
-async function readFooterFile(): Promise<string> {
+async function logFooterError(message: string, meta?: Record<string, unknown>) {
+  const timestamp = new Date().toISOString();
+  const entry = { timestamp, message, meta };
+  const logContent = JSON.stringify(entry) + '\n';
+  const LOG_DIR = path.join(process.cwd(), 'logs');
+  const LOG_FILE = path.join(LOG_DIR, 'footer-errors.log');
+  const FALLBACK_LOG = path.join(os.tmpdir(), 'footer-errors.log');
+
   try {
-    return await fs.readFile(FILE, 'utf-8');
+    await fs.mkdir(LOG_DIR, { recursive: true });
+    await fs.appendFile(LOG_FILE, logContent, 'utf-8');
   } catch (err) {
-    // try fallback (e.g., serverless /var/task is read-only)
+    // fallback to temp dir if project dir is read-only
     try {
-      return await fs.readFile(FALLBACK_FILE, 'utf-8');
+      await fs.appendFile(FALLBACK_LOG, logContent, 'utf-8');
     } catch (e) {
+      // as last resort, print to console and include both errors for debugging
+      console.error('Failed to write footer log to disk', { inner: e, outer: err, entry });
+    }
+  }
+}
+
+async function readFooterFile(): Promise<string> {
+  // Prefer the writable fallback file when present (matches writeFallback behavior)
+  try {
+    return await fs.readFile(FALLBACK_FILE, 'utf-8');
+  } catch (err) {
+    try {
+      return await fs.readFile(FILE, 'utf-8');
+    } catch {
       throw err;
     }
   }
@@ -28,7 +50,7 @@ async function writeFooterFile(content: string) {
     try {
       await fs.writeFile(FALLBACK_FILE, content, 'utf-8');
       return { path: FALLBACK_FILE };
-    } catch (e) {
+    } catch {
       throw err;
     }
   }
@@ -39,7 +61,7 @@ export async function GET() {
     const content = await readFooterFile();
     const data = JSON.parse(content);
     return NextResponse.json({ ok: true, data });
-  } catch (err) {
+  } catch {
     // return sensible defaults when file not found or unreadable
     return NextResponse.json({ ok: true, data: { sections: [], socials: {}, certs: [{ src: '/cert/bo-cong-thuong.png', href: '' }], support: [ { label: 'Hotline', value: '19001903', href: 'tel:19001903' }, { label: 'Email', value: 'support@anbishop.vn', href: 'mailto:support@anbishop.vn' } ], legal: { address: 'TP. Hồ Chí Minh, Việt Nam', show: true } } });
   }
@@ -53,8 +75,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, message: 'Invalid payload' }, { status: 400 });
     }
     const result = await writeFooterFile(JSON.stringify(body, null, 2));
+    // If persisted to fallback (not repo), log a warning so you're aware it's not durable
+    if (result.path === FALLBACK_FILE) {
+      await logFooterError('Footer saved to fallback temp file (not persisted to repo).', { wroteTo: result.path });
+    }
     return NextResponse.json({ ok: true, wroteTo: result.path });
   } catch (err) {
-    return NextResponse.json({ ok: false, message: (err as Error).message }, { status: 500 });
+    const error = err as Error;
+    // Log the error for diagnostics
+    try {
+      await logFooterError('Failed to save footer', { message: error.message, stack: error.stack });
+    } catch (e) {
+      console.error('Error while logging footer error', e);
+    }
+    return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
   }
 }

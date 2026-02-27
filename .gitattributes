@@ -1,0 +1,6 @@
+# Enforce consistent line endings
+# Treat JSON files as text and keep LF in the repository
+*.json text eol=lf
+
+# Use core.autocrlf or per-file settings for other file types
+* text=auto
