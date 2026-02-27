@@ -40,6 +40,11 @@ function LuckyWheel() {
     const [userBalance, setUserBalance] = useState(0);
     const spinAudioRef = useRef<HTMLAudioElement | null>(null);
     const [isMobileView, setIsMobileView] = useState(false);
+    const [expandedDescriptions, setExpandedDescriptions] = useState<Record<number, boolean>>({});
+
+    const toggleExpand = (id: number) => {
+        setExpandedDescriptions(prev => ({ ...prev, [id]: !prev[id] }));
+    };
 
     // Trạng thái đăng nhập từ Firebase
     const isLoggedIn = !!user;
@@ -673,9 +678,19 @@ function LuckyWheel() {
                                                             {product.name}
                                                         </h3>
                                                         {product.description && (
-                                                            <p className="text-xs md:text-sm text-slate-600 mb-2 line-clamp-2">
-                                                                {product.description}
-                                                            </p>
+                                                            <div>
+                                                                <p className={`text-xs md:text-sm text-slate-600 mb-2 ${expandedDescriptions[product.id] ? '' : 'line-clamp-2'}`}>
+                                                                    {product.description}
+                                                                </p>
+                                                                {product.description && product.description.length > 150 && (
+                                                                    <button
+                                                                        onClick={() => toggleExpand(product.id)}
+                                                                        className="text-sm text-orange-500 font-semibold"
+                                                                    >
+                                                                        {expandedDescriptions[product.id] ? 'Thu gọn' : 'Xem thêm'}
+                                                                    </button>
+                                                                )}
+                                                            </div>
                                                         )}
                                                         <p className="text-sm md:text-base font-bold text-orange-600">
                                                             {product.price > 0
@@ -773,6 +788,7 @@ function LuckyWheel() {
                                         <li className="flex flex-col gap-1 p-3 rounded-xl bg-slate-50 border border-slate-100">
                                             <span className="text-slate-900 text-sm font-bold">Giải thưởng hiện vật:</span>
                                             <span className="text-slate-500 text-sm font-normal">- Gửi trong vòng 3 ngày làm việc, kể từ khi trúng giải.</span>
+                                            <span className="text-slate-500 text-sm font-normal">- Vui lòng chủ động liên hệ với bộ phận CSKH để được kiểm tra và nhận giải.</span>
                                         </li>
                                         <li className="flex gap-2 text-sm italic text-slate-400 pl-1">
                                             <span>* Voucher có hạn dùng 30 ngày kể từ lúc trúng.</span>
