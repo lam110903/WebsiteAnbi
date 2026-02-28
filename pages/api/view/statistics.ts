@@ -13,7 +13,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfRange = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+  // Lấy log tối thiểu cho các báo cáo: 3 tháng trước để tính monthlyData chính xác
+  const startOfRange = new Date(now.getFullYear(), now.getMonth() - 3, 1);
   const logs = await ViewLog.find({ createdAt: { $gte: startOfRange } }).lean();
 
   const totalMonth = logs.filter(l => l.createdAt >= startOfMonth).length;
@@ -37,6 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const monthlyData: { name: string; total: number }[] = [];
+  // Trả về 3 tháng (tháng hiện tại và 2 tháng trước)
   for (let i = 2; i >= 0; i--) {
     const month = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const nextMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1);

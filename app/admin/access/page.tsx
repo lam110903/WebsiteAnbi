@@ -79,7 +79,7 @@ function AccessPage() {
                     <h2 className="text-lg font-bold mb-4 text-gray-700">Xu hướng truy cập 7 ngày</h2>
                     <div className="h-[300px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={[...dailyData].reverse()}>
+                            <LineChart data={dailyData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                                 <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
