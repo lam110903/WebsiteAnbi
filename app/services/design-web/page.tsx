@@ -8,6 +8,7 @@ import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
 import Footer from "@/app/components/layout/Footer";
 import AboutPageWeb from "@/app/components/ui/design-web/About";
 import PriceQuote from '@/app/components/ui/PriceQuote';
+import ZaloWidget from "@/app/components/ui/zalo2/page";
 // Interface cho WebCategory từ API
 interface WebCategory {
     _id: string;
@@ -840,25 +841,50 @@ function DesignWebPage() {
             {/* Thanh tìm kiếm - modern */}
             <div className="bg-white">
                 <div className="max-w-7xl mx-auto px-4 md:px-8 py-4">
-                    <form onSubmit={(e) => { e.preventDefault(); /* keep filtering via searchTerm state */ }} className="flex items-center gap-3">
-                        <div className="relative flex-1">
+                    <form
+                        onSubmit={(e) => { e.preventDefault(); /* keep filtering via searchTerm state */ }}
+                        className="flex flex-col md:flex-row items-center gap-3"
+                        aria-label="Tìm giao diện"
+                    >
+                        <div className="relative flex-1 w-full">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Search className="w-5 h-5" /></span>
                             <input
                                 type="text"
                                 placeholder="Tìm giao diện theo từ khóa, ví dụ: bán hàng, spa, nhà hàng..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-14 pr-36 py-3 bg-white border border-gray-200 rounded-full shadow-sm focus:ring-2 focus:ring-orange-100 focus:border-orange-400 transition"
+                                className="w-full text-sm md:text-base pl-14 pr-28 md:pr-36 py-3 bg-white border border-gray-200 rounded-full shadow-sm focus:ring-2 focus:ring-orange-100 focus:border-orange-400 transition"
+                                aria-label="Tìm giao diện theo từ khóa"
                             />
 
                             {searchTerm && (
-                                <button type="button" onClick={() => setSearchTerm('')} className="absolute right-36 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 px-3">✕</button>
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchTerm('')}
+                                    className="absolute right-28 md:right-36 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 px-3"
+                                    aria-label="Xóa tìm kiếm"
+                                >
+                                    ✕
+                                </button>
                             )}
 
-                            <button type="button" onClick={() => { setActiveFilter('all'); }} className="absolute right-2 top-1/2 -translate-y-1/2 bg-orange-50 text-orange-600 px-3 py-1.5 rounded-full inline-flex items-center gap-2 border border-orange-100 hover:bg-orange-100">Bộ lọc</button>
+                            <button
+                                type="button"
+                                onClick={() => { setActiveFilter('all'); }}
+                                className="absolute right-2 md:right-2 top-1/2 -translate-y-1/2 bg-orange-50 text-orange-600 px-3 py-1.5 rounded-full inline-flex items-center gap-2 border border-orange-100 hover:bg-orange-100"
+                                aria-label="Bộ lọc"
+                            >
+                                <span className="hidden sm:inline">Bộ lọc</span>
+                                <span className="sm:hidden text-sm">Lọc</span>
+                            </button>
                         </div>
 
-                        <button type="submit" className="px-6 py-3 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 transition">Tìm giao diện</button>
+                        <button
+                            type="submit"
+                            className="w-full md:w-auto mt-2 md:mt-0 px-6 py-3 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 transition"
+                        >
+                            Tìm giao diện
+                        </button>
                     </form>
                 </div>
             </div>
@@ -1047,6 +1073,7 @@ function DesignWebPage() {
                         </div>
                     )}
                 </div>
+                <ZaloWidget />
             </div>
             <Footer />
         </>

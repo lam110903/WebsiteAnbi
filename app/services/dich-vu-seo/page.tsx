@@ -9,6 +9,7 @@ import Distinctive from '@/app/components/ui/seo/distinctive';
 import OurSEO from '@/app/components/ui/seo/ourseo';
 import SeoQuestions from '@/app/components/ui/seo/seoquestions';
 import ServicePackage from '@/app/components/ui/seo/servicepackage';
+import ZaloWidget from '@/app/components/ui/zalo2/page';
 // Hook để detect khi element vào viewport
 const useInView = (ref: RefObject<HTMLElement | null>, options: IntersectionObserverInit = {}) => {
     const [isVisible, setIsVisible] = useState(false);
@@ -457,6 +458,7 @@ export default function SEOServicePage() {
                     </section> */}
                 </div>
             </main>
+            <ZaloWidget />
             <Footer />
         </>
     );
