@@ -334,10 +334,10 @@ function InterfacePage() {
                                                                 <div
                                                                     key={product._id}
                                                                     onClick={() => handleOpenProductDetail(product)}
-                                                                    className="relative bg-white border border-gray-100 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group flex-shrink-0 w-36 sm:w-48 md:w-48 lg:w-56 flex flex-col h-full hover:border-gray-200 cursor-pointer"
+                                                                    className="relative bg-white border border-gray-100 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group flex-shrink-0 w-44 sm:w-56 md:w-60 lg:w-72 flex flex-col h-full hover:border-gray-200 cursor-pointer"
                                                                 >
                                                                     {/* Product Image */}
-                                                                    <div className="relative w-full aspect-square md:aspect-4/3 bg-gray-100 overflow-hidden">
+                                                                    <div className="relative w-full aspect-square md:aspect-[4/3] bg-gray-100 overflow-hidden" style={{ minHeight: '180px' }}>
                                                                         {product.image ? (
                                                                             <Image
                                                                                 src={product.image}
@@ -385,11 +385,13 @@ function InterfacePage() {
 
                                                                     {/* Product Info */}
                                                                     <div className="p-3 sm:p-4 md:p-3 flex flex-col flex-1">
-                                                                        <h3 className="font-semibold text-gray-900 text-xs sm:text-base md:text-sm line-clamp-1 mb-2 sm:mb-3">
+                                                                        <h3
+                                                                            title={product.name}
+                                                                            className="font-semibold text-gray-900 text-base sm:text-lg md:text-sm line-clamp-2 mb-2 sm:mb-3"
+                                                                            style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                                                                        >
                                                                             {product.name}
                                                                         </h3>
-
-                                                                        {/* Rating */}
                                                                         <div className="flex items-center gap-1 mb-2 sm:mb-3 whitespace-nowrap">
                                                                             <div className="flex text-yellow-400 text-xs gap-0.5">
                                                                                 {(() => {
@@ -416,7 +418,7 @@ function InterfacePage() {
 
                                                                         {/* Price */}
                                                                         <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                                                                            <span className="text-base sm:text-xl md:text-lg font-black text-orange-600">
+                                                                            <span className="text-xl sm:text-2xl md:text-lg font-black text-orange-600">
                                                                                 {product.sellingPrice.toLocaleString('vi-VN')}₫
                                                                             </span>
                                                                             {product.originalPrice > product.sellingPrice && (

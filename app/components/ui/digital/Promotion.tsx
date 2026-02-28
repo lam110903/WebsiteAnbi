@@ -436,7 +436,7 @@ function Promotion() {
                                         const slug = createSlug(product.name) || product.slug || product._id;
                                         return (
                                             <Link key={product._id} href={`/product/linh-kien/${slug}`}>
-                                                <div className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer h-full group flex-shrink-0 w-40 sm:w-48 md:w-52 lg:w-56">
+                                                <div className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer h-full group flex-shrink-0 w-[calc(56% - 0.5rem)] sm:w-48 md:w-52 lg:w-56">
                                                     {/* Image Container */}
                                                     <div className="relative w-full aspect-square bg-gray-100 overflow-hidden flex items-center justify-center">
                                                         {product.image && (
@@ -517,7 +517,10 @@ function Promotion() {
                                                             </p>
                                                         )}
 
-                                                        <h3 className="text-xs font-semibold text-gray-900 line-clamp-1 mb-1">
+                                                        <h3
+                                                            className="text-sm md:text-base font-semibold text-gray-900 line-clamp-2 mb-1 whitespace-normal break-words leading-tight"
+                                                            style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                                                        >
                                                             {product.name}
                                                         </h3>
 
@@ -549,7 +552,7 @@ function Promotion() {
                                                         {/* Price */}
                                                         <div className="mb-2 space-y-0.5 h-8 flex items-center">
                                                             <div className="flex items-center gap-2">
-                                                                <span className="text-sm font-bold text-red-500">
+                                                                <span className="text-base md:text-lg font-bold text-red-500">
                                                                     ₫{(product.sellingPrice || product.price || 0).toLocaleString('vi-VN')}
                                                                 </span>
                                                                 {product.originalPrice && product.originalPrice > (product.sellingPrice || product.price || 0) && (

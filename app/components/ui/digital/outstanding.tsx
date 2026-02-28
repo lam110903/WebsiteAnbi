@@ -40,6 +40,7 @@ function Outstanding() {
     const [loading, setLoading] = useState(true);
     const [addingToCart, setAddingToCart] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
+    const [isHovered, setIsHovered] = useState(false);
     const [startX, setStartX] = useState(0);
     const [scrollLeft, setScrollLeft] = useState(0);
     const [reviewStats, setReviewStats] = useState<Record<string, { count: number; avg: number }>>({});
@@ -86,6 +87,7 @@ function Outstanding() {
     // Auto scroll effect
     useEffect(() => {
         if (!scrollRef.current || products.length === 0) return;
+        if (isHovered) return; // pause auto-scroll while hovering
 
         const autoScrollInterval = setInterval(() => {
             if (!scrollRef.current) return;
@@ -106,7 +108,7 @@ function Outstanding() {
         }, 3000); // Scroll every 3 seconds
 
         return () => clearInterval(autoScrollInterval);
-    }, [products]);
+    }, [products, isHovered]);
 
     const fetchFeaturedProducts = async () => {
         try {
@@ -321,10 +323,11 @@ function Outstanding() {
                 {/* Product List Container */}
                 <div
                     ref={scrollRef}
+                    onMouseEnter={() => setIsHovered(true)}
                     onMouseDown={handleMouseDown}
                     onMouseMove={handleMouseMove}
                     onMouseUp={handleMouseUp}
-                    onMouseLeave={handleMouseLeave}
+                    onMouseLeave={() => { setIsHovered(false); handleMouseLeave(); }}
                     className={`flex gap-2 sm:gap-3 md:gap-4 overflow-x-auto scrollbar-hide px-1 sm:px-2 pb-2 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                     style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', userSelect: 'none' }}
                 >
@@ -332,12 +335,12 @@ function Outstanding() {
                         <div
                             key={p._id}
                             onClick={() => handleProductClick(p)}
-                            className="group bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 flex-shrink-0 w-[calc(80vw-16px)] xs:w-[calc(60vw-16px)] sm:w-[calc(40vw-16px)] md:w-[calc(28vw-16px)] lg:w-[calc(22vw-16px)] xl:w-[calc(18vw-16px)] 2xl:w-[320px] min-w-[220px] max-w-xs relative flex flex-col hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                            className="group bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 flex-shrink-0 w-[calc(92vw-24px)] xs:w-[calc(78vw-24px)] sm:w-[calc(44vw-20px)] md:w-[calc(32vw-20px)] lg:w-[calc(26vw-20px)] xl:w-[320px] 2xl:w-[360px] min-w-[200px] max-w-[420px] relative flex flex-col hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer"
                         >
                             {/* Badges */}
                             <div className="absolute top-1 sm:top-2 left-1 sm:left-2 right-1 sm:right-2 flex justify-between items-start z-10">
                                 {p.isSale && (
-                                    <span className="bg-gradient-to-r from-red-600 to-red-500 text-white text-[8px] sm:text-[9px] font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md shadow-lg">
+                                    <span className="bg-gradient-to-r from-red-600 to-red-500 text-white text-xs sm:text-sm font-bold px-2 py-1 rounded-md shadow-lg">
                                         Giảm {Math.round(((p.originalPrice - p.sellingPrice) / p.originalPrice) * 100)}%
                                     </span>
                                 )}
@@ -354,7 +357,7 @@ function Outstanding() {
                                     disabled={favoriteLoading === p._id}
                                     aria-label={wishlist.includes(p._id) ? 'Đã thêm vào yêu thích' : 'Thêm vào yêu thích'}
                                 >
-                                    <Heart className={`w-3 h-3 sm:w-3.5 sm:h-3.5 transition-all duration-200
+                                    <Heart className={`w-4 h-4 sm:w-5 sm:h-5 transition-all duration-200
                                         ${wishlist.includes(p._id)
                                             ? 'text-red-500 fill-red-500 drop-shadow-[0_0_2px_rgba(239,68,68,0.5)] scale-110'
                                             : 'text-gray-400 group-hover:text-red-500'}
@@ -364,35 +367,35 @@ function Outstanding() {
 
                             {p.isDiscount && (
                                 <div className="absolute top-1 sm:top-2 left-1/2 -translate-x-1/2 z-10">
-                                    <span className="bg-gradient-to-r from-blue-500 to-blue-400 text-white text-[8px] sm:text-[9px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full shadow-md">
+                                    <span className="bg-gradient-to-r from-blue-500 to-blue-400 text-white text-xs sm:text-sm font-bold px-2 py-1 rounded-full shadow-md">
                                         Trả góp 0%
                                     </span>
                                 </div>
                             )}
 
                             {/* Image */}
-                            <div className="relative mt-4 sm:mt-6 h-28 sm:h-32 md:h-36 bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg overflow-hidden group-hover:scale-105 transition-transform duration-300">
+                            <div className="relative mt-4 sm:mt-6 h-40 sm:h-44 md:h-48 lg:h-52 bg-gradient-to-br from-gray-10 to-gray-10 rounded-lg overflow-hidden group-hover:scale-105 transition-transform duration-300">
                                 <Image
                                     src={p.image}
                                     alt={p.name}
                                     fill
-                                    className="object-contain p-1 sm:p-2"
+                                    className="object-contain p-2 sm:p-3"
                                 />
                             </div>
 
                             {/* Info */}
                             <div className="mt-2 sm:mt-3 flex-1 flex flex-col gap-1 sm:gap-2">
-                                <h4 className="text-xs sm:text-sm md:text-base font-bold text-gray-800 line-clamp-2 h-8 sm:h-10 group-hover:text-blue-600 transition-colors leading-tight">
+                                <h4 className="text-sm sm:text-sm md:text-base font-bold text-gray-800 line-clamp-2 h-8 sm:h-10 group-hover:text-blue-600 transition-colors leading-tight">
                                     {p.name}
                                 </h4>
 
                                 {/* Price */}
                                 <div className="flex flex-col gap-0.5 sm:gap-1 h-12 sm:h-14">
-                                    <span className="text-red-600 font-black text-base sm:text-lg md:text-xl">
+                                    <span className="text-red-600 font-black text-lg sm:text-lg md:text-xl">
                                         {p.sellingPrice.toLocaleString('vi-VN')}₫
                                     </span>
                                     {p.originalPrice > p.sellingPrice && (
-                                        <span className="text-gray-400 text-xs sm:text-sm md:text-base line-through">
+                                        <span className="text-gray-400 text-sm sm:text-sm md:text-base line-through">
                                             {p.originalPrice.toLocaleString('vi-VN')}₫
                                         </span>
                                     )}

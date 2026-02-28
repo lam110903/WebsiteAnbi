@@ -302,14 +302,14 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                                         height={192}
                                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                                     />
-                                    {product.isSale && (
+                                    {/* {product.isSale && (
                                         <div className="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">
                                             🔥 Sale
                                         </div>
-                                    )}
+                                    )} */}
                                     {product.isDiscount && (
-                                        <div className="absolute top-3 left-3 bg-orange-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">
-                                            Khuyến mãi
+                                        <div className="absolute top-3 left-3 bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">
+                                            🔥Hot
                                         </div>
                                     )}
                                     {/* Stock Badge */}

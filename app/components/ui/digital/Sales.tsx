@@ -373,7 +373,7 @@ function SalesPage() {
                             onMouseLeave={handleMouseLeave}
                             onMouseUp={handleMouseUp}
                             onMouseMove={handleMouseMove}
-                            className="flex overflow-x-auto gap-2 sm:gap-3 md:gap-4 pb-2 sm:pb-3 md:pb-4 scroll-smooth cursor-grab active:cursor-grabbing"
+                            className="flex overflow-x-auto gap-1 sm:gap-3 md:gap-4 pb-2 sm:pb-3 md:pb-4 scroll-smooth cursor-grab active:cursor-grabbing"
                             style={{ scrollBehavior: 'smooth' }}
                         >
                             {filteredProducts.map((product) => {
@@ -385,18 +385,18 @@ function SalesPage() {
                                 return (
                                     <div
                                         key={product._id}
-                                        className="flex-shrink-0 w-40 sm:w-48 md:w-56 bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-md hover:shadow-xl transition-shadow overflow-hidden cursor-pointer group"
+                                        className="flex-shrink-0 w-[calc(46% - 0.5rem)] sm:w-56 md:w-64 bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-md hover:shadow-xl transition-shadow overflow-hidden cursor-pointer group"
                                         onClick={() => handleOpenProductDetail(product)}
                                     >
                                         {/* Image Container */}
-                                        <div className="relative h-40 sm:h-48 md:h-56 bg-gradient-to-br from-orange-100 to-orange-50 overflow-hidden flex items-center justify-center group-hover:from-orange-200 group-hover:to-orange-100 transition-colors">
+                                        <div className="relative h-[36vw] sm:h-56 md:h-64 bg-gradient-to-br from-orange-100 to-orange-50 overflow-hidden flex items-center justify-center group-hover:from-orange-200 group-hover:to-orange-100 transition-colors">
                                             {product.image ? (
                                                 <Image
                                                     src={product.image}
                                                     alt={product.name}
-                                                    width={200}
-                                                    height={200}
-                                                    className="object-contain w-28 sm:w-32 md:w-40 h-28 sm:h-32 md:h-40"
+                                                    width={260}
+                                                    height={260}
+                                                    className="object-contain w-full h-full sm:w-44 md:w-52 sm:h-44 md:h-52"
                                                 />
                                             ) : (
                                                 <div className="flex items-center justify-center text-gray-400 text-xs sm:text-sm h-full">
@@ -454,7 +454,10 @@ function SalesPage() {
                                         {/* Product Info */}
                                         <div className="p-2 sm:p-3 md:p-4">
                                             {/* Name */}
-                                            <h3 className="font-semibold text-gray-800 mb-2 sm:mb-3 line-clamp-2 text-xs sm:text-sm md:text-sm h-7 sm:h-9">
+                                            <h3
+                                                className="font-semibold text-gray-800 mb-2 sm:mb-3 line-clamp-2 text-xs sm:text-sm md:text-sm whitespace-normal break-words leading-tight"
+                                                style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                                            >
                                                 {product.name}
                                             </h3>
 
