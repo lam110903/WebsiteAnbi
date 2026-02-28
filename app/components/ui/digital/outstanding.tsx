@@ -10,6 +10,7 @@ import type { User } from 'firebase/auth';
 
 interface IProduct {
     _id: string;
+    slug?: string;
     name: string;
     image: string;
     originalPrice: number;
@@ -246,8 +247,9 @@ function Outstanding() {
 
     const handleProductClick = (product: IProduct) => {
         if (!isDragging) {
-            const slug = createSlug(product.name);
-            router.push(`/product/linh-kien/${slug}`);
+            // Prefer slug generated from current name so URL follows the updated name.
+            const target = createSlug(product.name) || product.slug || product._id;
+            router.push(`/product/linh-kien/${target}`);
         }
     };
 

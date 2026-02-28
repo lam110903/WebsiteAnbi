@@ -349,13 +349,13 @@ export default function CategoriesPage() {
                         {/* Product List Render */}
                         <div className="min-h-[400px]">
                             {loading ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 px-2 md:px-0">
+                                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-8 px-2 md:px-0">
                                     {[1, 2, 3, 4, 5, 6].map((n) => (
                                         <div key={n} className="h-80 bg-gray-200 rounded-2xl animate-pulse" />
                                     ))}
                                 </div>
                             ) : filteredProducts.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 px-1 md:px-0">
+                                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 px-1 md:px-0">
                                     {filteredProducts.map(product => (
                                         <div
                                             key={product._id}
@@ -364,12 +364,12 @@ export default function CategoriesPage() {
                                         >
                                             <div className="relative h-48 bg-gray-100 flex items-center justify-center">
                                                 <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
-                                                {product.isSale && (
+                                                {/* {product.isSale && (
                                                     <div className="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">🔥 Sale</div>
                                                 )}
                                                 {product.isDiscount && (
                                                     <div className="absolute top-3 left-3 bg-orange-500 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-sm">Khuyến mãi</div>
-                                                )}
+                                                )} */}
                                             </div>
                                             <div className="p-4 flex flex-col flex-grow">
                                                 <div className="flex items-start justify-between gap-2 mb-2">

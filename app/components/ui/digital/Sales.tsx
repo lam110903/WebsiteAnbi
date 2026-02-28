@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Loader, Heart, ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
+import { Loader, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useWishlist } from '../../../hooks/WishlistContext';
 
 interface Category {
@@ -13,7 +13,7 @@ interface Category {
 interface Product {
     _id: string;
     name: string;
-    slug: string;
+    slug?: string;
     image?: string;
     originalPrice: number;
     sellingPrice: number;
@@ -50,7 +50,6 @@ function SalesPage() {
     const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
     // Cart
-    const [addingToCart, setAddingToCart] = useState<string | null>(null);
     const [cartToast, setCartToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
     // Countdown Timer
@@ -70,8 +69,8 @@ function SalesPage() {
     };
 
     const handleOpenProductDetail = (product: Product) => {
-        const slug = createSlug(product.name);
-        router.push(`/product/linh-kien/${slug}`);
+        const target = createSlug(product.name) || product.slug || product._id;
+        router.push(`/product/linh-kien/${target}`);
     };
 
     // Fetch sale products
@@ -227,45 +226,7 @@ function SalesPage() {
         return Math.round(((original - selling) / original) * 100);
     };
 
-    // Add to Cart Handler
-    const handleAddToCart = async (product: Product) => {
-        try {
-            setAddingToCart(product._id);
-            const { getAuth } = await import('firebase/auth');
-            const auth = getAuth();
-            const user = auth.currentUser;
-            if (!user) {
-                setCartToast({ message: 'Bạn cần đăng nhập để thêm vào giỏ hàng!', type: 'error' });
-                setTimeout(() => setCartToast(null), 2000);
-                return;
-            }
-            const idToken = await user.getIdToken();
-            const res = await fetch('/api/cart', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${idToken}`,
-                },
-                body: JSON.stringify({ product: { ...product, price: product.sellingPrice, quantity: 1 } })
-            });
-            if (res.ok) {
-                setCartToast({
-                    message: `Đã thêm vào giỏ hàng! Giá: ${product.sellingPrice.toLocaleString('vi-VN')}₫`,
-                    type: 'success'
-                });
-                if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new Event('cart-updated'));
-                }
-            } else {
-                setCartToast({ message: 'Có lỗi khi thêm vào giỏ!', type: 'error' });
-            }
-        } catch {
-            setCartToast({ message: 'Có lỗi xảy ra!', type: 'error' });
-        } finally {
-            setTimeout(() => setCartToast(null), 2000);
-            setAddingToCart(null);
-        }
-    };
+    // Add to Cart handler removed (not used in UI here)
 
     // Toggle Favorite Handler
     const handleToggleFavorite = async (productId: string) => {

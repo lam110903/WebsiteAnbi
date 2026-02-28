@@ -102,10 +102,36 @@ export default function ProductDetailPage() {
             const res = await fetch('/api/admin/products');
             const data = await res.json();
             const products = Array.isArray(data) ? data : data.data || [];
-            // Tìm sản phẩm theo slug hoặc ID
-            const found = products.find((p: IProduct) => p.slug === productId || p._id === productId);
+
+            const createSlug = (name?: string) => {
+                if (!name) return '';
+                return name
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/\u0300-\u036f/g, '')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/[^a-z0-9\s-]/g, '')
+                    .trim()
+                    .replace(/\s+/g, '-')
+                    .replace(/-+/g, '-');
+            };
+
+            // Tìm sản phẩm theo slug, ID, hoặc slug phát sinh từ tên hiện tại
+            const found = products.find((p: IProduct) => p.slug === productId || p._id === productId || createSlug(p.name) === productId);
 
             if (found) {
+                // Redirect to canonical slug based on current product name so URL reflects updated name
+                const canonical = createSlug(found.name) || found.slug || found._id;
+                if (canonical && canonical !== productId) {
+                    try {
+                        router.replace(`/product/linh-kien/${canonical}`);
+                    } catch (e) {
+                        // ignore routing errors
+                    }
+                    return;
+                }
+
                 setProduct(found);
                 // Fetch related products từ cùng danh mục
                 const categoryId = typeof found.category === 'string' ? found.category : found.category?._id;

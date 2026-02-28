@@ -59,8 +59,8 @@ function InterfacePage() {
 
     // Navigate to product detail page
     const handleOpenProductDetail = (product: Product) => {
-        const slug = product.slug || createSlug(product.name);
-        router.push(`/product/linh-kien/${slug}`);
+        const target = createSlug(product.name) || product.slug || product._id;
+        router.push(`/product/linh-kien/${target}`);
     };
 
     useEffect(() => {

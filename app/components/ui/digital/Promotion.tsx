@@ -433,7 +433,7 @@ function Promotion() {
                                         }
                                     `}</style>
                                     {products.map((product) => {
-                                        const slug = product.slug || createSlug(product.name);
+                                        const slug = createSlug(product.name) || product.slug || product._id;
                                         return (
                                             <Link key={product._id} href={`/product/linh-kien/${slug}`}>
                                                 <div className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer h-full group flex-shrink-0 w-40 sm:w-48 md:w-52 lg:w-56">
