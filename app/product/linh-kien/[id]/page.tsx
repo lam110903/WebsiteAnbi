@@ -65,6 +65,12 @@ interface PromotionGift {
     active: boolean;
 }
 
+interface SupportItem {
+    label?: string;
+    value?: string;
+    href?: string;
+}
+
 export default function ProductDetailPage() {
     const { wishlist, refreshWishlist } = useWishlist();
     // Review stats state
@@ -92,6 +98,7 @@ export default function ProductDetailPage() {
     const [selectedColorCode, setSelectedColorCode] = useState<string>('');
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [showVideoModal, setShowVideoModal] = useState(false);
+    const [hotline, setHotline] = useState<string>('0123456789');
 
     // Gift promotions
     const [giftPromotions, setGiftPromotions] = useState<PromotionGift[]>([]);
@@ -126,7 +133,7 @@ export default function ProductDetailPage() {
                 if (canonical && canonical !== productId) {
                     try {
                         router.replace(`/product/linh-kien/${canonical}`);
-                    } catch (e) {
+                    } catch {
                         // ignore routing errors
                     }
                     return;
@@ -148,7 +155,7 @@ export default function ProductDetailPage() {
         } finally {
             setLoading(false);
         }
-    }, [productId]);
+    }, [productId, router]);
 
     useEffect(() => {
         if (productId) {
@@ -268,7 +275,7 @@ export default function ProductDetailPage() {
             const initialIndex = allImages.indexOf(initialImage);
             setCurrentImageIndex(initialIndex !== -1 ? initialIndex : 0);
         }
-    }, [product]);
+    }, [product, searchParams]);
 
     // Fetch reviews and compute stats (count and average) for this product
     useEffect(() => {
@@ -341,6 +348,24 @@ export default function ProductDetailPage() {
 
         fetchGiftPromotions();
     }, [product]);
+
+    // Load admin-saved footer (hotline) for floating contact button
+    useEffect(() => {
+        const loadFooter = async () => {
+            try {
+                const res = await fetch('/api/admin/footer');
+                const data = await res.json();
+                const support = data?.data?.support;
+                if (Array.isArray(support)) {
+                    const hot = support.find((s: SupportItem) => (s.label || '').toLowerCase() === 'hotline');
+                    if (hot && hot.value) setHotline(String(hot.value));
+                }
+            } catch {
+                // ignore and keep default hotline
+            }
+        };
+        loadFooter();
+    }, []);
 
     const getAllImages = () => {
         if (!product) return [];
@@ -698,6 +723,42 @@ export default function ProductDetailPage() {
         return `https://www.youtube.com/embed/${videoId}`;
     };
 
+    const escapeHtml = (unsafe: string) => {
+        return unsafe
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    };
+
+    const renderDescriptionHTML = (desc: string) => {
+        if (!desc) return '';
+        const escaped = escapeHtml(desc);
+
+        // Replace markdown image syntax ![alt](url) with <img>, trimming accidental trailing punctuation and allowing newlines inside parentheses
+        let withImages = escaped.replace(/!\[([^\]]*)\]\(([\s\S]*?)\)/g, (_match, alt, src) => {
+            let s = (src || '').replace(/[\s\n\r]+/g, '').trim();
+            if (s.startsWith('<') && s.endsWith('>')) s = s.slice(1, -1);
+            s = s.replace(/[\)\]\.,;!]+$/g, '');
+            return `<img src="${s}" alt="${alt}" class="max-w-full rounded-md my-2" />`;
+        });
+
+        // Also convert plain image URLs and absolute/relative paths into images.
+        // Capture optional trailing punctuation and keep it outside the <img> tag
+        withImages = withImages.replace(/((?:https?:\/\/|\/)[^\s<>]+?\.(?:png|jpe?g|gif|webp)(?:\?\S*)?)([)\]\.,;!]?(?=[\s<>]|$))/gi, (_match, url, trailing) => {
+            const trail = trailing || '';
+            return `<img src="${url}" alt="image" class="max-w-full rounded-md my-2" />${trail}`;
+        });
+
+        // Also handle cases where the closing parenthesis is on the next line after the URL
+        withImages = withImages.replace(/((?:https?:\/\/|\/)[^\s<>]+?\.(?:png|jpe?g|gif|webp)(?:\?\S*)?)\s*\)\s*(?=[\s<>]|$)/gi, (_match, url) => {
+            return `<img src="${url}" alt="image" class="max-w-full rounded-md my-2" />)`;
+        });
+
+        return withImages.replace(/\n/g, '<br/>');
+    };
+
 
 
     if (loading) {
@@ -961,8 +1022,8 @@ export default function ProductDetailPage() {
                             {product.description && (
                                 <div className="mt-4 md:mt-6 lg:mt-8 bg-blue-50 rounded-lg md:rounded-xl border border-blue-200 p-4 md:p-5 lg:p-6 shadow-sm">
                                     <h3 className="text-lg md:text-xl lg:text-2xl font-bold text-gray-900 mb-3 md:mb-4">Mô tả sản phẩm</h3>
-                                    <div className={`text-gray-700 leading-relaxed whitespace-pre-line transition-all ${!isDescriptionExpanded && product.description.length > 500 ? 'line-clamp-6' : ''}`}>
-                                        {product.description}
+                                    <div className={`text-gray-700 leading-relaxed transition-all ${!isDescriptionExpanded && product.description.length > 500 ? 'line-clamp-6' : ''}`}>
+                                        <div dangerouslySetInnerHTML={{ __html: renderDescriptionHTML(product.description || '') }} />
                                     </div>
                                     {product.description.length > 500 && (
                                         <button
@@ -1343,7 +1404,7 @@ export default function ProductDetailPage() {
                         <button
                             onClick={() => addToCart(product)}
                             disabled={product.stock <= 0}
-                            className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white font-bold py-1.5 sm:py-2 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 text-[10px] sm:text-xs"
+                            className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white font-bold py-1.5 sm:py-2 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 text-sm sm:text-base"
                         >
                             <ShoppingCart className="w-3.5 h-3.5" />
                             <span>{product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng'}</span>
@@ -1432,7 +1493,7 @@ export default function ProductDetailPage() {
 
             {/* Floating Contact Button */}
             <a
-                href="tel:0123456789"
+                href={`tel:${hotline}`}
                 className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 bg-orange-600 text-white p-4 rounded-full shadow-2xl hover:bg-red-700 transition-all z-40 flex items-center gap-2 group"
             >
                 <span className="hidden group-hover:inline-block text-sm font-semibold mr-1">Liên hệ</span>

@@ -82,6 +82,8 @@ interface ManufacturerModalProps {
 }
 const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) => {
     const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 4;
     const [name, setName] = useState("");
     const [country, setCountry] = useState("");
     const [image, setImage] = useState("");
@@ -98,6 +100,7 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
             fetch("/api/admin/manufacturer")
                 .then(res => res.json())
                 .then(data => setManufacturers(data.manufacturers || []));
+            setCurrentPage(1);
         }
     }, [open]);
 
@@ -302,78 +305,127 @@ const ManufacturerModal: React.FC<ManufacturerModalProps> = ({ open, onClose }) 
                                 </tr>
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-100">
-                                {manufacturers.map((man) => (
-                                    <tr key={man._id}>
-                                        <td className="px-6 py-4 text-sm font-medium text-gray-500">{man._id}</td>
-                                        <td className="px-6 py-4">
-                                            {editId === man._id ? (
-                                                <div className="space-y-2">
-                                                    <input
-                                                        value={editImage}
-                                                        onChange={e => setEditImage(e.target.value)}
-                                                        className="border p-1 rounded text-xs w-full"
-                                                        placeholder="URL ảnh"
-                                                    />
-                                                    <label className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition">
-                                                        <UploadCloud size={14} />
-                                                        {editUploading ? "Đang tải..." : "Chọn ảnh"}
+                                {(() => {
+                                    const totalPages = Math.ceil(manufacturers.length / itemsPerPage) || 1;
+                                    const indexOfLastItem = currentPage * itemsPerPage;
+                                    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+                                    const currentManufacturers = manufacturers.slice(indexOfFirstItem, indexOfLastItem);
+                                    return currentManufacturers.map((man) => (
+                                        <tr key={man._id}>
+                                            <td className="px-6 py-4 text-sm font-medium text-gray-500">{man._id}</td>
+                                            <td className="px-6 py-4">
+                                                {editId === man._id ? (
+                                                    <div className="space-y-2">
                                                         <input
-                                                            type="file"
-                                                            accept="image/*"
-                                                            onChange={(e) => {
-                                                                const file = e.target.files?.[0];
-                                                                if (file) handleImageUpload(file, true);
-                                                            }}
-                                                            className="hidden"
-                                                            disabled={editUploading}
+                                                            value={editImage}
+                                                            onChange={e => setEditImage(e.target.value)}
+                                                            className="border p-1 rounded text-xs w-full"
+                                                            placeholder="URL ảnh"
                                                         />
-                                                    </label>
-                                                    {editImage && (
-                                                        <div className="w-12 h-12 rounded-lg border overflow-hidden">
-                                                            <Image src={editImage} alt="Preview" width={48} height={48} className="w-full h-full object-cover" />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                man.image ? (
-                                                    <div className="w-12 h-12 rounded-lg border-2 border-gray-200 overflow-hidden">
-                                                        <Image src={man.image} alt={man.name} width={48} height={48} className="w-full h-full object-cover" />
+                                                        <label className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition">
+                                                            <UploadCloud size={14} />
+                                                            {editUploading ? "Đang tải..." : "Chọn ảnh"}
+                                                            <input
+                                                                type="file"
+                                                                accept="image/*"
+                                                                onChange={(e) => {
+                                                                    const file = e.target.files?.[0];
+                                                                    if (file) handleImageUpload(file, true);
+                                                                }}
+                                                                className="hidden"
+                                                                disabled={editUploading}
+                                                            />
+                                                        </label>
+                                                        {editImage && (
+                                                            <div className="w-12 h-12 rounded-lg border overflow-hidden">
+                                                                <Image src={editImage} alt="Preview" width={48} height={48} className="w-full h-full object-cover" />
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 ) : (
-                                                    <div className="w-12 h-12 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
-                                                        <ImageIcon size={20} className="text-gray-400" />
-                                                    </div>
-                                                )
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm font-semibold text-gray-900">
-                                            {editId === man._id ? (
-                                                <input value={editName} onChange={e => setEditName(e.target.value)} className="border p-1 rounded" />
-                                            ) : man.name}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-600">
-                                            {editId === man._id ? (
-                                                <input value={editCountry} onChange={e => setEditCountry(e.target.value)} className="border p-1 rounded" />
-                                            ) : man.country}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm font-medium flex gap-2">
-                                            {editId === man._id ? (
-                                                <>
-                                                    <button onClick={handleEditSave} disabled={loading} className="text-green-600 hover:text-green-900 p-1 rounded-full hover:bg-green-50 transition"><Check size={16} /></button>
-                                                    <button onClick={() => setEditId(null)} className="text-gray-400 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 transition"><X size={16} /></button>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <button onClick={() => handleEdit(man)} className="text-blue-600 hover:text-blue-900 p-1 rounded-full hover:bg-blue-50 transition"><Edit size={16} /></button>
-                                                    <button onClick={() => handleDelete(man._id)} className="text-red-600 hover:text-red-900 p-1 rounded-full hover:bg-red-50 transition"><Trash2 size={16} /></button>
-                                                </>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
+                                                    man.image ? (
+                                                        <div className="w-12 h-12 rounded-lg border-2 border-gray-200 overflow-hidden">
+                                                            <Image src={man.image} alt={man.name} width={48} height={48} className="w-full h-full object-cover" />
+                                                        </div>
+                                                    ) : (
+                                                        <div className="w-12 h-12 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                                                            <ImageIcon size={20} className="text-gray-400" />
+                                                        </div>
+                                                    )
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 text-sm font-semibold text-gray-900">
+                                                {editId === man._id ? (
+                                                    <input value={editName} onChange={e => setEditName(e.target.value)} className="border p-1 rounded" />
+                                                ) : man.name}
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-600">
+                                                {editId === man._id ? (
+                                                    <input value={editCountry} onChange={e => setEditCountry(e.target.value)} className="border p-1 rounded" />
+                                                ) : man.country}
+                                            </td>
+                                            <td className="px-6 py-4 text-sm font-medium flex gap-2">
+                                                {editId === man._id ? (
+                                                    <>
+                                                        <button onClick={handleEditSave} disabled={loading} className="text-green-600 hover:text-green-900 p-1 rounded-full hover:bg-green-50 transition"><Check size={16} /></button>
+                                                        <button onClick={() => setEditId(null)} className="text-gray-400 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 transition"><X size={16} /></button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button onClick={() => handleEdit(man)} className="text-blue-600 hover:text-blue-900 p-1 rounded-full hover:bg-blue-50 transition"><Edit size={16} /></button>
+                                                        <button onClick={() => handleDelete(man._id)} className="text-red-600 hover:text-red-900 p-1 rounded-full hover:bg-red-50 transition"><Trash2 size={16} /></button>
+                                                    </>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ));
+                                })()}
                             </tbody>
                         </table>
                     </div>
+
+                    {/* Pagination for manufacturers */}
+                    {manufacturers.length > itemsPerPage && (
+                        <div className="flex items-center justify-between pt-4">
+                            <div className="text-sm text-gray-600">
+                                Hiển thị {(manufacturers.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1)}-{Math.min(currentPage * itemsPerPage, manufacturers.length)} trong tổng {manufacturers.length} hãng
+                            </div>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === 1
+                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                        }`}
+                                >
+                                    Trước
+                                </button>
+                                {[...Array(Math.ceil(manufacturers.length / itemsPerPage))].map((_, index) => (
+                                    <button
+                                        key={index}
+                                        onClick={() => { setCurrentPage(index + 1); setEditId(null); }}
+                                        className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === index + 1
+                                            ? 'bg-purple-600 text-white'
+                                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                            }`}
+                                    >
+                                        {index + 1}
+                                    </button>
+                                ))}
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(manufacturers.length / itemsPerPage), p + 1))}
+                                    disabled={currentPage === Math.ceil(manufacturers.length / itemsPerPage)}
+                                    className={`px-3 py-1 rounded-lg text-sm font-medium transition ${currentPage === Math.ceil(manufacturers.length / itemsPerPage)
+                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                        }`}
+                                >
+                                    Sau
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Footer Modal */}

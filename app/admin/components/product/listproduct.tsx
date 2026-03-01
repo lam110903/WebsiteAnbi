@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Plus, Edit, Trash, Eye, X, Loader, Star, Upload } from "lucide-react";
 import Image from "next/image";
 import VideoProduct from "./videoproduct";
@@ -94,6 +94,206 @@ const ListProduct = () => {
         isDiscount: false,
         views: 0,
     });
+
+    const descRef = useRef<HTMLTextAreaElement | null>(null);
+
+    const [pastedImages, setPastedImages] = useState<string[]>([]);
+
+    // Upload helper used for pasted/dropped images into description
+    const uploadFile = async (file: File): Promise<string | null> => {
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+            if (!res.ok) return null;
+            const data = await res.json();
+            return data.url || null;
+        } catch (err) {
+            console.error('uploadFile error', err);
+            return null;
+        }
+    };
+
+    const insertAtCursor = (textarea: HTMLTextAreaElement | null, text: string) => {
+        if (!textarea) return text;
+        const start = textarea.selectionStart || 0;
+        const end = textarea.selectionEnd || 0;
+        const prev = textarea.value || '';
+        const next = prev.slice(0, start) + text + prev.slice(end);
+        // update form state
+        setFormData(prevState => ({ ...prevState, description: next }));
+        // restore cursor after React updates
+        window.requestAnimationFrame(() => {
+            try {
+                textarea.selectionStart = textarea.selectionEnd = start + text.length;
+                textarea.focus();
+            } catch { }
+        });
+        return next;
+    };
+
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const removePastedImage = (url: string) => {
+        setPastedImages(prev => prev.filter(u => u !== url));
+        setFormData(prev => ({
+            ...prev,
+            description: prev.description.replace(new RegExp(`!\[[^\]]*\]\(${escapeRegex(url)}\)`, 'g'), '')
+        }));
+    };
+
+    const escapeHtml = (unsafe: string) => {
+        return unsafe
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    };
+
+    const renderDescriptionHTML = (desc: string) => {
+        if (!desc) return '';
+        // escape to avoid XSS, then convert markdown image syntax to <img>
+        const escaped = escapeHtml(desc);
+        let withImages = escaped.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" class="max-w-full rounded-md my-2" />');
+        withImages = withImages.replace(/((?:https?:\/\/|\/)[^\s)]+\.(?:png|jpe?g|gif|webp)(?:\?\S*)?)/gi, '<img src="$1" alt="image" class="max-w-full rounded-md my-2" />');
+        return withImages.replace(/\n/g, '<br/>');
+    };
+
+    const handlePasteDescription = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        // If HTML present (e.g., copying from web), parse and convert images
+        const htmlData = e.clipboardData?.getData('text/html');
+        if (htmlData) {
+            e.preventDefault();
+            const doc = new DOMParser().parseFromString(htmlData, 'text/html');
+            const body = doc.body;
+            const parts: string[] = [];
+
+            const processNode = async (node: ChildNode): Promise<string> => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    return (node.textContent || '');
+                }
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    const el = node as Element;
+                    if (el.tagName.toLowerCase() === 'img') {
+                        const src = (el as HTMLImageElement).src || '';
+                        if (!src) return '';
+                        // If data URL, upload it
+                        if (src.startsWith('data:')) {
+                            try {
+                                setUploading(true);
+                                const resp = await fetch(src);
+                                const blob = await resp.blob();
+                                const file = new File([blob], 'pasted-image.' + (blob.type.split('/')[1] || 'png'), { type: blob.type });
+                                const url = await uploadFile(file);
+                                setUploading(false);
+                                if (url) {
+                                    setPastedImages(prev => [url, ...prev]);
+                                    return `![](${url})`;
+                                }
+                            } catch (err) {
+                                console.error('upload pasted data URL failed', err);
+                                setUploading(false);
+                                return '';
+                            }
+                        }
+                        // For http(s) src, keep as-is (avoid CORS fetch)
+                        if (src.startsWith('http')) {
+                            setPastedImages(prev => [src, ...prev]);
+                            return `![](${src})`;
+                        }
+                        return '';
+                    }
+
+                    // Block-level elements: ensure spacing/newlines
+                    const tag = el.tagName.toLowerCase();
+                    const isBlock = ['div', 'p', 'br', 'li', 'ul', 'ol', 'table', 'tr'].includes(tag);
+                    const childResults: string[] = [];
+                    for (let i = 0; i < node.childNodes.length; i++) {
+                        // eslint-disable-next-line no-await-in-loop
+                        const r = await processNode(node.childNodes[i]);
+                        childResults.push(r);
+                    }
+                    const joined = childResults.join('');
+                    return isBlock ? joined + '\n' : joined;
+                }
+                return '';
+            };
+
+            for (let i = 0; i < body.childNodes.length; i++) {
+                // eslint-disable-next-line no-await-in-loop
+                const part = await processNode(body.childNodes[i]);
+                parts.push(part);
+            }
+
+            const finalText = parts.join('\n').replace(/\r\n/g, '\n');
+            if (finalText.trim()) {
+                insertAtCursor(descRef.current, finalText);
+                return;
+            }
+        }
+
+        // First try Clipboard files (works for many OS-level copy operations)
+        const files = e.clipboardData?.files;
+        if (files && files.length > 0) {
+            let insertedAny = false;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file && file.type && file.type.startsWith('image/')) {
+                    e.preventDefault();
+                    setUploading(true);
+                    const url = await uploadFile(file);
+                    setUploading(false);
+                    if (url) {
+                        insertAtCursor(descRef.current, `![](${url})`);
+                        setPastedImages(prev => [url, ...prev]);
+                        insertedAny = true;
+                    }
+                }
+            }
+            if (insertedAny) return;
+        }
+
+        // Fallback: iterate clipboard items (some browsers expose images here)
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            try {
+                if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+                    e.preventDefault();
+                    const file = item.getAsFile();
+                    if (!file) continue;
+                    setUploading(true);
+                    const url = await uploadFile(file);
+                    setUploading(false);
+                    if (url) {
+                        insertAtCursor(descRef.current, `![](${url})`);
+                        setPastedImages(prev => [url, ...prev]);
+                    }
+                }
+            } catch (err) {
+                // ignore individual item errors and continue
+                console.error('clipboard item handling error', err);
+            }
+        }
+        // allow normal paste for non-image content
+    };
+
+    const handleDescriptionDrop = async (e: React.DragEvent<HTMLTextAreaElement>) => {
+        e.preventDefault();
+        const files = e.dataTransfer?.files;
+        if (!files || files.length === 0) return;
+        const file = files[0];
+        if (!file.type.startsWith('image/')) return alert('Vui lòng thả file ảnh');
+        setUploading(true);
+        const url = await uploadFile(file);
+        setUploading(false);
+        if (url) {
+            insertAtCursor(descRef.current, `![](${url})`);
+            setPastedImages(prev => [url, ...prev]);
+        }
+    };
 
     // Fetch dữ liệu khi component load
     useEffect(() => {
@@ -786,7 +986,7 @@ const ListProduct = () => {
                         {/* Mô tả */}
                         <div className="mt-6 pt-6 border-t">
                             <label className="text-sm font-medium text-gray-700">Mô tả chi tiết</label>
-                            <p className="text-gray-700 mt-2 whitespace-pre-wrap">{detailProduct.description}</p>
+                            <div className="text-gray-700 mt-2" dangerouslySetInnerHTML={{ __html: renderDescriptionHTML(detailProduct.description || '') }} />
                         </div>
 
                         {/* Bình luận */}
@@ -844,11 +1044,34 @@ const ListProduct = () => {
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Mô tả chi tiết</label>
                                 <textarea
+                                    ref={descRef}
                                     value={formData.description}
                                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                    placeholder="Nhập mô tả sản phẩm"
-                                    className="w-full border p-2 rounded-md h-20"
+                                    onPaste={handlePasteDescription}
+                                    onDrop={handleDescriptionDrop}
+                                    onDragOver={(e) => e.preventDefault()}
+                                    placeholder="Nhập mô tả sản phẩm (có thể dán ảnh từ clipboard)"
+                                    className="w-full border p-2 rounded-md h-40 md:h-64"
                                 />
+                                {uploading && <div className="text-xs text-green-600 mt-1">Đang upload ảnh...</div>}
+
+                                {pastedImages.length > 0 && (
+                                    <div className="mt-3 grid grid-cols-4 gap-2">
+                                        {pastedImages.map((url) => (
+                                            <div key={url} className="relative w-full h-24 bg-gray-100 rounded overflow-hidden border">
+                                                <img src={url} alt="pasted" className="w-full h-full object-cover" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removePastedImage(url)}
+                                                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center"
+                                                    aria-label="Xóa ảnh"
+                                                >
+                                                    ×
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                             <VideoProduct />
 
@@ -920,7 +1143,7 @@ const ListProduct = () => {
 
                             {/* Ảnh phụ */}
                             <div className="border rounded-lg p-4 bg-gray-50">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh phụ (tối đa 5 ảnh)</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh phụ (tối đa 10 ảnh)</label>
                                 <div className="space-y-3">
                                     {/* Drag & Drop Area for SubImages */}
                                     <div
@@ -931,13 +1154,13 @@ const ListProduct = () => {
                                         className={`flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-4 transition ${dragActive
                                             ? 'border-green-500 bg-green-100'
                                             : 'border-green-300 hover:bg-green-50'
-                                            } ${(formData.subImages?.length || 0) >= 5 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                            } ${(formData.subImages?.length || 0) >= 10 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                                     >
                                         <label className="flex items-center justify-center gap-2 w-full cursor-pointer">
                                             <Upload size={20} className="text-green-600" />
                                             <div className="text-center">
                                                 <span className="text-sm font-semibold text-green-600">Kéo ảnh vào đây</span>
-                                                <span className="text-xs text-gray-500 block">hoặc click để chọn ({formData.subImages?.length || 0}/5)</span>
+                                                <span className="text-xs text-gray-500 block">hoặc click để chọn ({formData.subImages?.length || 0}/10)</span>
                                             </div>
                                             <input
                                                 type="file"
@@ -945,15 +1168,15 @@ const ListProduct = () => {
                                                 onChange={(e) => {
                                                     const file = e.target.files?.[0];
                                                     if (file) {
-                                                        if ((formData.subImages?.length || 0) >= 5) {
-                                                            alert('Tối đa 5 ảnh phụ!');
+                                                        if ((formData.subImages?.length || 0) >= 10) {
+                                                            alert('Tối đa 10 ảnh phụ!');
                                                             return;
                                                         }
                                                         handleImageUpload(file, true);
                                                     }
                                                 }}
                                                 className="hidden"
-                                                disabled={uploading || (formData.subImages?.length || 0) >= 5}
+                                                disabled={uploading || (formData.subImages?.length || 0) >= 10}
                                             />
                                         </label>
                                     </div>
@@ -963,7 +1186,7 @@ const ListProduct = () => {
                                         <label className="text-xs text-gray-600 block mb-1">Hoặc nhập URL ảnh phụ (cách nhau bằng dấu phẩy)</label>
                                         <textarea
                                             value={formData.subImages?.join(',') || ''}
-                                            onChange={(e) => setFormData({ ...formData, subImages: e.target.value.split(',').filter(s => s.trim()).slice(0, 5) })}
+                                            onChange={(e) => setFormData({ ...formData, subImages: e.target.value.split(',').filter(s => s.trim()).slice(0, 10) })}
                                             placeholder="url1, url2, url3..."
                                             className="w-full border p-2 rounded-md h-12 text-xs"
                                         />
