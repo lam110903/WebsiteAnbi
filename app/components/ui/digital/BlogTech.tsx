@@ -71,7 +71,7 @@ function BlogTech() {
 
                 {/* Content Area */}
                 {loading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
                         {[...Array(6)].map((_, i) => <BlogSkeleton key={i} />)}
                     </div>
                 ) : blogs.length === 0 ? (
@@ -79,7 +79,7 @@ function BlogTech() {
                         <p className="text-slate-400 font-medium text-sm sm:text-base">Hiện tại chưa có bài viết nào mới.</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
                         {blogs.map((blog) => (
                             <Link
                                 key={blog._id}
@@ -116,11 +116,10 @@ function BlogTech() {
                                         )}
                                     </div>
 
-                                    <h3 className="font-bold text-slate-800 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-orange-500 transition-colors mb-2">
+                                    <h3 className="font-bold text-slate-800 text-sm sm:text-base leading-snug line-clamp-2 group-hover:text-orange-500 transition-colors mb-2">
                                         {blog.title}
                                     </h3>
-
-                                    <p className="text-[11px] xs:text-xs text-slate-500 line-clamp-2 leading-relaxed mb-2 flex-grow">
+                                    <p className="text-sm xs:text-sm text-slate-500 line-clamp-2 leading-relaxed mb-2 flex-grow">
                                         {blog.description}
                                     </p>
 
