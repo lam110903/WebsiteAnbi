@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import Link from "next/link";
+import Image from "next/image";
 import { Loader2, Calendar, Eye, ChevronRight, ChevronLeft, Tag, Folder, ArrowRight } from "lucide-react";
 
 interface BlogCategory {
@@ -27,11 +28,12 @@ interface Blog {
 function NewPage() {
     const [categories, setCategories] = useState<BlogCategory[]>([]);
     const [blogsByCategory, setBlogsByCategory] = useState<{ [key: string]: Blog[] }>({});
-    const [loading, setLoading] = useState(true);
+    const [loadingCategories, setLoadingCategories] = useState(true);
+    const [loadingBlogs, setLoadingBlogs] = useState(true);
     const [selectedCategory, setSelectedCategory] = useState<string>("all");
     const filterScrollRef = useRef<HTMLDivElement>(null);
     const [touchStart, setTouchStart] = useState(0);
-    const [touchEnd, setTouchEnd] = useState(0);
+    // Removed unused touchEnd
 
     // Fetch categories
     const fetchCategories = useCallback(async (): Promise<BlogCategory[] | null> => {
@@ -76,41 +78,59 @@ function NewPage() {
     }, []);
 
     useEffect(() => {
-        const loadData = async () => {
-            setLoading(true);
-
-            // Try to read cache first for instant render
-            try {
-                if (typeof window !== 'undefined') {
-                    const cached = localStorage.getItem('news_page_v1');
-                    if (cached) {
-                        const parsed = JSON.parse(cached) as { ts: number; categories?: BlogCategory[]; blogsByCategory?: { [key: string]: Blog[] } };
-                        if (parsed && parsed.ts && Date.now() - parsed.ts < 1000 * 60 * 60) {
-                            if (parsed.categories) setCategories(parsed.categories);
-                            if (parsed.blogsByCategory) setBlogsByCategory(parsed.blogsByCategory);
-                            setLoading(false);
+        // Try to read cache first for instant render
+        // Removed unused cacheCategories, cacheBlogs
+        try {
+            if (typeof window !== 'undefined') {
+                const cached = localStorage.getItem('news_page_v1');
+                if (cached) {
+                    const parsed = JSON.parse(cached) as { ts: number; categories?: BlogCategory[]; blogsByCategory?: { [key: string]: Blog[] } };
+                    if (parsed && parsed.ts && Date.now() - parsed.ts < 1000 * 60 * 60) {
+                        if (parsed.categories) {
+                            setCategories(parsed.categories);
+                            setLoadingCategories(false);
+                        }
+                        if (parsed.blogsByCategory) {
+                            setBlogsByCategory(parsed.blogsByCategory);
+                            setLoadingBlogs(false);
                         }
                     }
                 }
-            } catch (err) {
-                // ignore cache errors
             }
+        } catch { }
 
-            // Fetch fresh data and update cache
-            const [cats, blogs] = await Promise.all([fetchCategories(), fetchBlogs()]);
-
+        // Fetch categories
+        fetchCategories().then((cats) => {
+            if (cats) setCategories(cats);
+            setLoadingCategories(false);
+            // Update cache
             try {
                 if (typeof window !== 'undefined') {
-                    const cachePayload = { ts: Date.now(), categories: cats || undefined, blogsByCategory: blogs || undefined };
-                    localStorage.setItem('news_page_v1', JSON.stringify(cachePayload));
+                    const cached = localStorage.getItem('news_page_v1');
+                    let parsed: Record<string, unknown> = {};
+                    if (cached) parsed = JSON.parse(cached);
+                    parsed.ts = Date.now();
+                    parsed.categories = cats || undefined;
+                    localStorage.setItem('news_page_v1', JSON.stringify(parsed));
                 }
-            } catch (err) {
-                // ignore write errors
-            }
-
-            setLoading(false);
-        };
-        loadData();
+            } catch { }
+        });
+        // Fetch blogs
+        fetchBlogs().then((blogs) => {
+            if (blogs) setBlogsByCategory(blogs);
+            setLoadingBlogs(false);
+            // Update cache
+            try {
+                if (typeof window !== 'undefined') {
+                    const cached = localStorage.getItem('news_page_v1');
+                    let parsed: Record<string, unknown> = {};
+                    if (cached) parsed = JSON.parse(cached);
+                    parsed.ts = Date.now();
+                    parsed.blogsByCategory = blogs || undefined;
+                    localStorage.setItem('news_page_v1', JSON.stringify(parsed));
+                }
+            } catch { }
+        });
     }, [fetchCategories, fetchBlogs]);
 
     // Format date
@@ -156,10 +176,10 @@ function NewPage() {
     };
 
     const handleTouchEnd = (e: React.TouchEvent) => {
-        setTouchEnd(e.changedTouches[0].clientX);
-        if (touchStart - e.changedTouches[0].clientX > 50) {
+        const endX = e.changedTouches[0].clientX;
+        if (touchStart - endX > 50) {
             scrollFilterToDirection('right');
-        } else if (e.changedTouches[0].clientX - touchStart > 50) {
+        } else if (endX - touchStart > 50) {
             scrollFilterToDirection('left');
         }
     };
@@ -202,7 +222,7 @@ function NewPage() {
 
             {/* Main Content */}
             <div className="max-w-7xl mx-auto px-4 py-12">
-                {loading ? (
+                {(loadingCategories || loadingBlogs) && categories.length === 0 && Object.keys(blogsByCategory).length === 0 ? (
                     <div className="flex items-center justify-center py-20">
                         <Loader2 className="w-10 h-10 animate-spin text-cyan-500" />
                     </div>
@@ -301,10 +321,14 @@ function NewPage() {
                                                         className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-500 border border-gray-100"
                                                     >
                                                         <div className="relative overflow-hidden h-36">
-                                                            <img
+                                                            <Image
                                                                 src={blog.thumbnail}
                                                                 alt={blog.title}
-                                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                                                fill
+                                                                className="object-cover group-hover:scale-110 transition-transform duration-700"
+                                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                                                                quality={60}
+                                                                placeholder="empty"
                                                             />
                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                                                             <div className="absolute top-2 left-2">
@@ -349,7 +373,7 @@ function NewPage() {
                                         <div className="w-20 h-20 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
                                             <Folder className="w-10 h-10 text-gray-400" />
                                         </div>
-                                        <h3 className="text-xl font-semibold text-gray-800 mb-2">Chưa có bài viết nào</h3>
+                                        <h3 className="text-xl font-semibold text-gray-800 mb-2">Đang tải bài viết...</h3>
                                         <p className="text-gray-500">Các bài viết sẽ được cập nhật sớm</p>
                                     </div>
                                 )}
@@ -381,10 +405,14 @@ function NewPage() {
                                             className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-500 border border-gray-100"
                                         >
                                             <div className="relative h-36 overflow-hidden">
-                                                <img
+                                                <Image
                                                     src={blog.thumbnail}
                                                     alt={blog.title}
-                                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                                    fill
+                                                    className="object-cover group-hover:scale-110 transition-transform duration-700"
+                                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                                                    quality={60}
+                                                    placeholder="empty"
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                                                 {blog.category && typeof blog.category === 'object' && (
