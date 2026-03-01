@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
@@ -91,6 +91,9 @@ export default function ProductDetailPage() {
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+    const descRef = useRef<HTMLDivElement | null>(null);
+    const [descOverflow, setDescOverflow] = useState(false);
+    const [collapsedHeightPx, setCollapsedHeightPx] = useState(0);
     const [selectedVersion, setSelectedVersion] = useState<string>('');
     const [selectedColor, setSelectedColor] = useState<string>('');
     const [selectedVersionImage, setSelectedVersionImage] = useState<string>('');
@@ -276,6 +279,24 @@ export default function ProductDetailPage() {
             setCurrentImageIndex(initialIndex !== -1 ? initialIndex : 0);
         }
     }, [product, searchParams]);
+
+    useLayoutEffect(() => {
+        const el = descRef.current;
+        if (!el) {
+            setDescOverflow(false);
+            return;
+        }
+
+        const cs = getComputedStyle(el);
+        const lineHeight = parseFloat(cs.lineHeight || '24') || 24;
+        const collapsedLines = 6;
+        const collapsedPx = lineHeight * collapsedLines;
+        setCollapsedHeightPx(collapsedPx);
+
+        // scrollHeight gives full content height
+        const isOverflowing = el.scrollHeight > collapsedPx + 1;
+        setDescOverflow(isOverflowing);
+    }, [product, isDescriptionExpanded]);
 
     // Fetch reviews and compute stats (count and average) for this product
     useEffect(() => {
@@ -1022,25 +1043,35 @@ export default function ProductDetailPage() {
                             {product.description && (
                                 <div className="mt-4 md:mt-6 lg:mt-8 bg-blue-50 rounded-lg md:rounded-xl border border-blue-200 p-4 md:p-5 lg:p-6 shadow-sm">
                                     <h3 className="text-lg md:text-xl lg:text-2xl font-bold text-gray-900 mb-3 md:mb-4">Mô tả sản phẩm</h3>
-                                    <div className={`text-gray-700 leading-relaxed transition-all ${!isDescriptionExpanded && product.description.length > 500 ? 'line-clamp-6' : ''}`}>
-                                        <div dangerouslySetInnerHTML={{ __html: renderDescriptionHTML(product.description || '') }} />
-                                    </div>
-                                    {product.description.length > 500 && (
-                                        <button
-                                            onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                                            className="text-orange-600 font-semibold text-sm mt-4 hover:text-orange-700 transition-colors flex items-center gap-1"
+                                    <div className="relative">
+                                        <div
+                                            ref={descRef}
+                                            className="text-gray-700 leading-relaxed transition-[max-height] duration-300 ease-in-out"
+                                            style={{
+                                                maxHeight: isDescriptionExpanded ? undefined : (collapsedHeightPx || 144),
+                                                overflow: 'hidden'
+                                            }}
                                         >
-                                            {isDescriptionExpanded ? (
-                                                <>
-                                                    Thu gọn ↑
-                                                </>
-                                            ) : (
-                                                <>
-                                                    Xem thêm →
-                                                </>
-                                            )}
-                                        </button>
-                                    )}
+                                            <div dangerouslySetInnerHTML={{ __html: renderDescriptionHTML(product.description || '') }} />
+                                        </div>
+
+                                        {/* gradient fade when collapsed and overflowing */}
+                                        {!isDescriptionExpanded && descOverflow && (
+                                            <div className="pointer-events-none absolute left-0 right-0 bottom-0 h-12 bg-gradient-to-t from-blue-50 to-transparent z-0" />
+                                        )}
+
+                                        {/* Toggle button */}
+                                        {descOverflow && (
+                                            <div className="mt-4 relative z-10">
+                                                <button
+                                                    onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                                                    className="text-orange-600 font-semibold text-sm hover:text-orange-700 transition-colors flex items-center gap-1"
+                                                >
+                                                    {isDescriptionExpanded ? 'Thu gọn ↑' : 'Xem thêm →'}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -1360,7 +1391,7 @@ export default function ProductDetailPage() {
                                 {/* Row 3: Trust Badges */}
                                 <div className="flex flex-wrap gap-3 pt-2 text-xs text-gray-600">
                                     <span className="flex items-center gap-1">
-                                        <Check className="w-4 h-4 text-green-600" /> Chính hãng
+                                        <Check className="w-4 h-4 text-green-600" /> Hàng chính hãng
                                     </span>
                                     <span className="flex items-center gap-1">
                                         <Check className="w-4 h-4 text-green-600" /> Bảo hành 12 tháng
