@@ -10,6 +10,7 @@ import LoginModal from '@/app/components/ui/LoginModal';
 import { FiHeart, FiShare2 } from 'react-icons/fi';
 import { CreditCard } from 'lucide-react';
 import { sanitizeDescriptionHTML } from '@/lib/htmlSanitizer';
+import Comment from '@/app/components/ui/sanphamso/Comment';
 
 interface Product {
     _id?: string;
@@ -1346,6 +1347,7 @@ function ProductDetail() {
                     onGoogleSignInRedirect={async () => { await signInWithGoogleRedirect(); }}
                 />
             )}
+            <Comment productId={product?._id || ''} productName={product?.name} />
             <Footer />
         </div>
     );

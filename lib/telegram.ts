@@ -118,3 +118,54 @@ export async function sendServicePackageTelegramMessage({ fullName, email, phone
     return false;
   }
 }
+
+// Gửi thông báo bình luận MMO về Telegram
+export async function sendCommentMMOTelegramMessage({ userName, userEmail, productName, content }: {
+  userName: string;
+  userEmail: string;
+  productName: string;
+  content: string;
+}) {
+  const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN_COMMENT_MMO;
+  const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID_COMMENT_MMO;
+
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+    console.warn('Telegram Comment MMO bot not configured. Skipping Telegram notification.');
+    return false;
+  }
+
+  try {
+    const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+    let message = `<b>💬 Bình Luận MMO Mới</b>\n\n`;
+    message += `<b>👤 Người bình luận:</b>\n`;
+    message += `📝 Tên: <b>${userName}</b>\n`;
+    message += `📧 Email: <b>${userEmail}</b>\n`;
+    message += `\n<b>📦 Sản phẩm:</b>\n`;
+    message += `🛍️ <b>${productName}</b>\n`;
+    message += `\n<b>💭 Nội dung:</b>\n`;
+    message += `${content}\n`;
+    message += `\n<b>⏰ Thời gian:</b> ${new Date().toLocaleString('vi-VN')}`;
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        text: message,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true
+      })
+    });
+
+    if (res.ok) {
+      console.log(`✅ Comment MMO Telegram notification sent to ${TELEGRAM_CHAT_ID}`);
+      return true;
+    } else {
+      console.error(`❌ Failed to send Telegram notification: ${res.statusText}`);
+      return false;
+    }
+  } catch (error) {
+    console.error('❌ Error sending Telegram notification:', error);
+    return false;
+  }
+}
