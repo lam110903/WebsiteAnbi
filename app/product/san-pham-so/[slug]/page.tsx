@@ -9,6 +9,7 @@ import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import LoginModal from '@/app/components/ui/LoginModal';
 import { FiHeart, FiShare2 } from 'react-icons/fi';
 import { CreditCard } from 'lucide-react';
+import { sanitizeDescriptionHTML } from '@/lib/htmlSanitizer';
 
 interface Product {
     _id?: string;
@@ -818,12 +819,12 @@ function ProductDetail() {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
                         {/* Image Gallery */}
                         <div className="flex flex-col gap-5 items-center">
-                            <div className="relative" style={{ width: '380px', height: '380px' }}>
+                            <div className="relative bg-gray-100 flex items-center justify-center" style={{ width: '380px', height: '380px', borderRadius: '12px' }}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={variantImages?.[selectedImage] || mainImage}
                                     alt={product.name}
-                                    className="object-cover w-full h-full"
+                                    className="object-contain w-full h-full"
                                     style={{ maxWidth: '380px', maxHeight: '380px', margin: '0 auto', borderRadius: '12px' }}
                                 />
                                 {/* Discount badge removed from image, now shown next to original price */}
@@ -1199,10 +1200,32 @@ function ProductDetail() {
                     {product.description && (
                         <div className="bg-gray-50 p-8 rounded-lg mb-16">
                             <h2 className="text-2xl font-bold text-gray-900 mb-4">Chi tiết sản phẩm</h2>
-                            <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                                {expandDesc ? product.description : (product.description.length > 300 ? product.description.slice(0, 300) + '...' : product.description)}
-                            </div>
-                            {product.description.length > 300 && (
+
+                            {/* Preview - always show */}
+                            {!expandDesc && (
+                                <div
+                                    className="description-content text-gray-700 leading-relaxed"
+                                    dangerouslySetInnerHTML={{
+                                        __html: sanitizeDescriptionHTML(
+                                            product.description.length > 80
+                                                ? product.description.slice(0, 80) + '...'
+                                                : product.description
+                                        )
+                                    }}
+                                />
+                            )}
+
+                            {/* Full content - show when expanded */}
+                            {expandDesc && (
+                                <div
+                                    className="description-content text-gray-700 leading-relaxed"
+                                    dangerouslySetInnerHTML={{
+                                        __html: sanitizeDescriptionHTML(product.description)
+                                    }}
+                                />
+                            )}
+
+                            {product.description.length > 80 && (
                                 <button
                                     onClick={() => setExpandDesc(prev => !prev)}
                                     className="mt-3 text-sm text-blue-600 font-semibold hover:underline"
@@ -1210,6 +1233,50 @@ function ProductDetail() {
                                     {expandDesc ? 'Thu gọn' : 'Xem thêm'}
                                 </button>
                             )}
+                            <style jsx>{`
+                              .description-content img {
+                                max-width: 100%;
+                                height: auto;
+                                border-radius: 0.375rem;
+                                border: 1px solid rgb(209, 213, 219);
+                                margin: 1rem 0;
+                                display: block;
+                              }
+                              .description-content h1,
+                              .description-content h2,
+                              .description-content h3,
+                              .description-content h4,
+                              .description-content h5,
+                              .description-content h6 {
+                                font-weight: bold;
+                                margin: 1rem 0 0.5rem 0;
+                                color: rgb(17, 24, 39);
+                              }
+                              .description-content h1 { font-size: 1.875rem; }
+                              .description-content h2 { font-size: 1.5rem; }
+                              .description-content h3 { font-size: 1.25rem; }
+                              .description-content p {
+                                margin: 0.5rem 0;
+                                color: rgb(31, 41, 55);
+                                line-height: 1.625;
+                              }
+                              .description-content ul,
+                              .description-content ol {
+                                margin: 1rem 0 1rem 1.5rem;
+                                color: rgb(31, 41, 55);
+                              }
+                              .description-content li {
+                                margin: 0.5rem 0;
+                              }
+                              .description-content strong,
+                              .description-content b {
+                                font-weight: bold;
+                              }
+                              .description-content a {
+                                color: rgb(37, 99, 235);
+                                text-decoration: underline;
+                              }
+                            `}</style>
                         </div>
                     )}
 
@@ -1217,7 +1284,7 @@ function ProductDetail() {
                     {relatedProducts.length > 0 && (
                         <div className="mb-16">
                             <h2 className="text-2xl font-bold text-gray-900 mb-6">Sản phẩm liên quan</h2>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                 {relatedProducts.map((p) => {
                                     const relatedDiscount = calculateDiscount(p.originalPrice, p.sellingPrice);
                                     return (
@@ -1226,12 +1293,13 @@ function ProductDetail() {
                                             href={`/product/san-pham-so/${slugify(p.name)}`}
                                             className="bg-white rounded-lg border border-gray-100 overflow-hidden hover:shadow-lg transition-all"
                                         >
-                                            <div className="relative aspect-[4/3] bg-gray-100">
+                                            <div className="relative h-auto bg-gray-100 flex items-center justify-center" style={{ minHeight: '200px' }}>
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
                                                     src={p.images?.[0] || '/images/placeholder.jpg'}
                                                     alt={p.name}
-                                                    className="w-full h-full object-cover hover:scale-105 transition-transform"
+                                                    className="w-full h-full object-contain hover:scale-105 transition-transform"
+                                                    style={{ maxWidth: '100%', maxHeight: '100%' }}
                                                 />
                                                 {relatedDiscount > 0 && (
                                                     <div className="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">
@@ -1240,15 +1308,15 @@ function ProductDetail() {
                                                 )}
                                             </div>
                                             <div className="p-4">
-                                                <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 mb-3">
+                                                <h3 className="text-base font-semibold text-gray-800 line-clamp-2 mb-3">
                                                     {p.name}
                                                 </h3>
                                                 <div className="flex flex-col">
-                                                    <span className="text-red-600 font-black text-base">
+                                                    <span className="text-red-600 font-black text-lg">
                                                         {p.sellingPrice.toLocaleString('vi-VN')}đ
                                                     </span>
                                                     {relatedDiscount > 0 && (
-                                                        <span className="text-[10px] text-gray-400 line-through">
+                                                        <span className="text-xs text-gray-400 line-through">
                                                             {p.originalPrice.toLocaleString('vi-VN')}đ
                                                         </span>
                                                     )}

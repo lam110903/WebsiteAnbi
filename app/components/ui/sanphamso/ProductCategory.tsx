@@ -106,11 +106,11 @@ function ProductCategory() {
                                             return (
                                                 <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
                                                     <div className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col cursor-pointer">
-                                                        <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
+                                                        <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden flex items-center justify-center">
                                                             <img
                                                                 src={mainImage}
                                                                 alt={product.name}
-                                                                className="w-full h-full object-cover"
+                                                                className="w-full h-full object-contain"
                                                             />
                                                             {product.inventory === 0 && (
                                                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center">

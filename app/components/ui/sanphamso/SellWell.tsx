@@ -70,13 +70,13 @@ function SellWell() {
 
                             return (
                                 <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
-                                    <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
+                                    <div className="bg-white rounded-lg shadow-md overflow-visible hover:shadow-lg transition-shadow cursor-pointer">
                                         {/* Image Container */}
-                                        <div className="relative w-full h-48 bg-gray-200 overflow-hidden group">
+                                        <div className="relative w-full bg-gray-100">
                                             <img
                                                 src={mainImage}
                                                 alt={product.name}
-                                                className={`w-full h-full object-cover transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
+                                                className={`w-full h-auto object-contain transition-all duration-300 py-12 ${product.inventory === 0 ? 'opacity-50' : ''
                                                     }`}
                                             />
                                             {product.inventory === 0 && (
@@ -85,15 +85,15 @@ function SellWell() {
                                                 </div>
                                             )}
                                             {discountPercent > 0 && (
-                                                <div className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
+                                                <div className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
                                                     -{discountPercent}%
                                                 </div>
                                             )}
-                                            <div className="absolute top-2 left-2 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                                            <div className="absolute top-2 left-2 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
                                                 Bán chạy
                                             </div>
                                             {/* Sold Counter */}
-                                            <div className="absolute bottom-2 left-2 bg-green-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+                                            <div className="absolute bottom-2 left-2 bg-green-600 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
                                                 Đã bán: {product.sold}
                                             </div>
                                         </div>

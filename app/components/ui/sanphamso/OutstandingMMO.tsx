@@ -71,11 +71,11 @@ function OutstandingMMO() {
                                 <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
                                     <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
                                         {/* Image Container */}
-                                        <div className="relative w-full h-48 bg-gray-200 overflow-hidden group">
+                                        <div className="relative w-full h-64 bg-gray-100 overflow-hidden group flex items-center justify-center">
                                             <img
                                                 src={mainImage}
                                                 alt={product.name}
-                                                className={`w-full h-full object-cover transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
+                                                className={`w-full h-full object-contain transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
                                                     }`}
                                             />
                                             {product.inventory === 0 && (

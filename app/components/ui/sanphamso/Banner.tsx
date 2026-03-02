@@ -66,7 +66,7 @@ export default function BannerSps() {
     const currentBanner = banners[currentIndex] || banners[0];
 
     return (
-        <div className="relative w-full h-64 bg-gray-200 rounded-lg overflow-hidden mb-8">
+        <div className="relative w-full h-80 md:h-96 bg-gray-200 rounded-lg overflow-hidden mb-8">
             {currentBanner.link ? (
                 <a href={currentBanner.link} target="_blank" rel="noopener noreferrer">
                     <img

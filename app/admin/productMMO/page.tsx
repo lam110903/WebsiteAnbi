@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Trash2, Edit2, Plus, X, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Edit2, Plus, X, Image as ImageIcon, Copy } from 'lucide-react';
 
 interface Product {
     _id?: string;
@@ -205,6 +205,49 @@ function ProductMMOPage() {
         });
     };
 
+    const insertImageIntoDescription = (imageUrl: string) => {
+        const descriptionEditor = document.getElementById('description-editor');
+        if (descriptionEditor) {
+            descriptionEditor.focus();
+
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.alt = 'Inserted image';
+            img.style.maxWidth = '400px';
+            img.style.maxHeight = '300px';
+            img.style.height = 'auto';
+            img.style.borderRadius = '8px';
+            img.style.margin = '8px 0';
+            img.style.border = '1px solid rgb(209, 213, 219)';
+            img.style.cursor = 'pointer';
+            img.className = 'description-image';
+
+            const br = document.createElement('br');
+
+            const selection = window.getSelection();
+            if (selection && selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0);
+                range.insertNode(img);
+                range.insertNode(br);
+                range.setStartAfter(br);
+                range.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            } else {
+                descriptionEditor.appendChild(img);
+                descriptionEditor.appendChild(br);
+            }
+
+            // Update formData immediately
+            setTimeout(() => {
+                setFormData(prev => ({
+                    ...prev,
+                    description: descriptionEditor.innerHTML
+                }));
+            }, 0);
+        }
+    };
+
     const handleAddVariant = async () => {
         if (variantName && variantSellingPrice > 0 && variantImage) {
             if (editingVariantIndex !== null) {
@@ -291,6 +334,22 @@ function ProductMMOPage() {
                 });
                 if (response.ok) {
                     await fetchProducts();
+                    // Lấy lại dữ liệu sản phẩm vừa sửa để cập nhật formData
+                    if (editingId) {
+                        try {
+                            const res = await fetch(`/api/admin/products-mmo/${editingId}`);
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data.data) {
+                                    setFormData({
+                                        ...data.data,
+                                        uses: data.data.uses || '',
+                                        variants: Array.isArray(data.data.variants) ? data.data.variants : [],
+                                    });
+                                }
+                            }
+                        } catch { }
+                    }
                 } else {
                     const errorData = await response.json();
                     alert('Lỗi xóa loại sản phẩm: ' + (errorData.error || 'Không thể xóa loại sản phẩm'));
@@ -1008,15 +1067,46 @@ function ProductMMOPage() {
                                 </div>
                                 {/* Description */}
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Mô tả *</label>
-                                    <textarea
-                                        name="description"
-                                        value={formData.description}
-                                        onChange={handleInputChange}
-                                        required
-                                        rows={4}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Mô tả * (Kéo ảnh hoặc nhấp nút Chèn ảnh để thêm ảnh)</label>
+                                    <div
+                                        id="description-editor"
+                                        contentEditable
+                                        onBlur={() => {
+                                            const editor = document.getElementById('description-editor');
+                                            if (editor) {
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    description: editor.innerHTML || ''
+                                                }));
+                                            }
+                                        }}
+                                        suppressContentEditableWarning
+                                        style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-32 bg-white"
+                                        dangerouslySetInnerHTML={{ __html: formData.description || '' }}
                                     />
+                                    {/* Image Insert Palette */}
+                                    {formData.images.length > 0 && (
+                                        <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                            <p className="text-sm font-medium text-gray-700 mb-2">Chèn ảnh vào mô tả:</p>
+                                            <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
+                                                {formData.images.map((img, idx) => (
+                                                    <div key={idx} className="relative group">
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img src={img} alt={`insert-${idx}`} className="w-full h-16 object-cover rounded border border-gray-300 group-hover:border-blue-500 transition" />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => insertImageIntoDescription(img)}
+                                                            className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center rounded transition opacity-0 group-hover:opacity-100"
+                                                            title="Chèn ảnh"
+                                                        >
+                                                            <Copy size={16} className="text-white" />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Notes */}
