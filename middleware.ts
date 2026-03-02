@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export function middleware(request: NextRequest) {
+// Using proxy pattern for Next.js 16+ instead of middleware convention
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
   // Cho phép truy cập /admin/login mà không cần xác thực
