@@ -212,6 +212,7 @@ function ProductDetail() {
     const [favoriteLoading, setFavoriteLoading] = useState<string | null>(null);
     const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
     const [isFavorited, setIsFavorited] = useState<boolean>(false);
+    const [expandDesc, setExpandDesc] = useState<boolean>(false);
 
     const fetchProductDetail = useCallback(async () => {
         try {
@@ -1196,13 +1197,19 @@ function ProductDetail() {
 
                     {/* Product Description */}
                     {product.description && (
-
                         <div className="bg-gray-50 p-8 rounded-lg mb-16">
                             <h2 className="text-2xl font-bold text-gray-900 mb-4">Chi tiết sản phẩm</h2>
                             <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                                {product.description}
+                                {expandDesc ? product.description : (product.description.length > 300 ? product.description.slice(0, 300) + '...' : product.description)}
                             </div>
-
+                            {product.description.length > 300 && (
+                                <button
+                                    onClick={() => setExpandDesc(prev => !prev)}
+                                    className="mt-3 text-sm text-blue-600 font-semibold hover:underline"
+                                >
+                                    {expandDesc ? 'Thu gọn' : 'Xem thêm'}
+                                </button>
+                            )}
                         </div>
                     )}
 

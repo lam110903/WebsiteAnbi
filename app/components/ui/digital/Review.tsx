@@ -170,27 +170,27 @@ function ReviewPage() {
 
                                         {/* Products Section */}
                                         {video.products.length > 0 ? (
-                                            <div className="p-2 sm:p-3 space-y-1 sm:space-y-1.5 flex-1 flex flex-col justify-between bg-white border-t border-gray-100">
+                                            <div className="p-1.5 sm:p-2 space-y-0.5 sm:space-y-1 flex-1 flex flex-col justify-between bg-white border-t border-gray-100">
                                                 {video.products.slice(0, 2).map((product) => (
                                                     <div
                                                         key={product._id}
                                                         onClick={() => router.push(`/product/linh-kien/${product.slug || product._id}`)}
-                                                        className="flex gap-2 items-start text-xs cursor-pointer hover:bg-blue-50 p-1.5 rounded transition-colors h-16 sm:h-20"
+                                                        className="flex gap-2 items-start text-xs cursor-pointer hover:bg-blue-50 p-1.5 rounded transition-colors h-auto"
                                                     >
                                                         {product.image && (
                                                             <Image
                                                                 src={product.image}
                                                                 alt={product.name}
-                                                                width={40}
-                                                                height={40}
-                                                                className="rounded object-cover flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12"
+                                                                width={80}
+                                                                height={80}
+                                                                className="rounded object-cover flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20"
                                                             />
                                                         )}
                                                         <div className="flex-1 flex flex-col justify-start min-w-0">
-                                                            <h4 className="text-xs sm:text-sm font-semibold text-gray-900 line-clamp-2 hover:text-blue-600 transition-colors">
+                                                            <h4 className="text-xs font-semibold text-gray-900 line-clamp-2 hover:text-blue-600 transition-colors">
                                                                 {product.name}
                                                             </h4>
-                                                            <div className="flex items-center gap-1 flex-wrap mt-1">
+                                                            <div className="flex items-center gap-1 flex-wrap mt-0.5">
                                                                 <span className="text-orange-600 font-bold text-xs">
                                                                     {(product.sellingPrice || 0).toLocaleString('vi-VN')}₫
                                                                 </span>

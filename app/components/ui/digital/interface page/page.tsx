@@ -387,7 +387,7 @@ function InterfacePage() {
                                                                     <div className="p-3 sm:p-4 md:p-3 flex flex-col flex-1">
                                                                         <h3
                                                                             title={product.name}
-                                                                            className="font-semibold text-gray-900 text-base sm:text-lg md:text-sm line-clamp-2 mb-2 sm:mb-3"
+                                                                            className="font-semibold text-gray-900 text-base sm:text-lg md:text-sm line-clamp-2 mb-2 sm:mb-3 min-h-[52px] sm:min-h-[56px] md:min-h-[44px]"
                                                                             style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
                                                                         >
                                                                             {product.name}
@@ -430,7 +430,7 @@ function InterfacePage() {
 
                                                                         {/* Stock Status */}
                                                                         <p className="text-xs sm:text-xs text-gray-600 mb-2 sm:mb-3">
-                                                                            Kho: <span className={product.stock > 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
+                                                                            Còn lại: <span className={product.stock > 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
                                                                                 {product.stock > 0 ? `${product.stock}` : 'Hết'}
                                                                             </span>
                                                                         </p>
