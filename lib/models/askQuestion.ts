@@ -7,11 +7,16 @@ export interface IAskQuestion extends Document {
   email?: string;
   photoURL?: string;
   productId: string;
+  productName?: string;
   replies?: IReply[];
   adminReply?: {
     content: string;
     createdAt: string;
   };
+  adminReplies?: Array<{
+    content: string;
+    createdAt: string;
+  }>;
 }
 
 export interface IReply {
@@ -42,11 +47,18 @@ const AskQuestionSchema = new Schema<IAskQuestion>({
   email: String,
   photoURL: String,
   productId: { type: String, required: true },
+  productName: String,
   replies: [ReplySchema],
   adminReply: {
     content: { type: String },
     createdAt: { type: String }
   },
+  adminReplies: [
+    {
+      content: { type: String },
+      createdAt: { type: String }
+    }
+  ],
 });
 
 export default mongoose.models.AskQuestion || mongoose.model<IAskQuestion>('AskQuestion', AskQuestionSchema);

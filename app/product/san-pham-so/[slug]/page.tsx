@@ -839,6 +839,9 @@ function ProductDetail() {
                             </div>
 
                             {/* Thumbnail Images: show all product images below the main image */}
+                            {product.images && product.images.length === 1 && (
+                                <div className="mt-2 text-xs text-gray-400 italic text-center">Sản phẩm chỉ có 1 ảnh</div>
+                            )}
                             {product.images && product.images.length > 1 && (
                                 <div className="flex gap-4 justify-center mt-2 flex-wrap">
                                     {product.images.map((img, index) => {
@@ -890,7 +893,7 @@ function ProductDetail() {
 
                             {/* Product Name */}
                             <div>
-                                <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-1">
+                                <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1">
                                     {product.name}
                                 </h1>
                                 {/* Price Section - now directly under name */}
@@ -1294,7 +1297,7 @@ function ProductDetail() {
                                             href={`/product/san-pham-so/${slugify(p.name)}`}
                                             className="bg-white rounded-lg border border-gray-100 overflow-hidden hover:shadow-lg transition-all"
                                         >
-                                            <div className="relative h-auto bg-gray-100 flex items-center justify-center" style={{ minHeight: '200px' }}>
+                                            <div className="relative h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 flex items-center justify-center overflow-hidden">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
                                                     src={p.images?.[0] || '/images/placeholder.jpg'}
@@ -1308,12 +1311,12 @@ function ProductDetail() {
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="p-4">
-                                                <h3 className="text-base font-semibold text-gray-800 line-clamp-2 mb-3">
+                                            <div className="p-2 sm:p-3 md:p-4">
+                                                <h3 className="text-sm sm:text-base font-semibold text-gray-800 line-clamp-2 mb-2 sm:mb-3">
                                                     {p.name}
                                                 </h3>
-                                                <div className="flex flex-col">
-                                                    <span className="text-red-600 font-black text-lg">
+                                                <div className="flex items-baseline gap-2 flex-wrap">
+                                                    <span className="text-base sm:text-lg font-black text-red-600">
                                                         {p.sellingPrice.toLocaleString('vi-VN')}đ
                                                     </span>
                                                     {relatedDiscount > 0 && (

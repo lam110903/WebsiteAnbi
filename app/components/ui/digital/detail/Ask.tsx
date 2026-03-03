@@ -8,7 +8,7 @@ import Image from 'next/image';
 
 function Ask() {
     // State for replying to a comment or reply
-    const [replying, setReplying] = useState<{ idx: number; parentIdx?: number } | null>(null);
+    const [replying, setReplying] = useState<{ idx: number; parentIdx?: number; adminReplyIdx?: number } | null>(null);
     const [replyContent, setReplyContent] = useState('');
     // State for see more/collapse replies
     const [showRepliesIdx, setShowRepliesIdx] = useState<number | null>(null);
@@ -91,6 +91,11 @@ function Ask() {
         photoURL?: string;
         replies?: Reply[];
     }
+    interface AdminReply {
+        _id?: string;
+        message: string;
+        repliedAt: string;
+    }
     interface Question {
         _id?: string;
         name: string;
@@ -103,31 +108,57 @@ function Ask() {
             content: string;
             createdAt: string;
         };
+        adminReplies?: AdminReply[];
         replies?: Reply[];
     }
     const [questions, setQuestions] = useState<Question[]>([]);
 
     // Lấy danh sách hỏi đáp từ MongoDB khi load trang
-    const fetchQuestions = React.useCallback(() => {
+    const fetchQuestions = React.useCallback(async () => {
         if (!productId) {
             console.warn('fetchQuestions: productId undefined!', params);
             return;
         }
         console.log('Fetch với productId:', productId);
-        fetch(`/api/ask?productId=${encodeURIComponent(productId)}`)
-            .then(async res => {
-                const data = await res.json();
-                if (!res.ok) {
-                    console.error('API GET /api/ask error:', data);
-                } else {
-                    console.log('Fetched questions:', data);
-                }
-                if (Array.isArray(data)) setQuestions(data.map((q: Question) => ({ ...q, replies: q.replies || [] })));
-            });
+        try {
+            const res = await fetch(`/api/ask?productId=${encodeURIComponent(productId)}`);
+            const data = await res.json();
+            if (!res.ok) {
+                console.error('API GET /api/ask error:', data);
+                return;
+            }
+            console.log('Fetched questions:', data);
+            if (Array.isArray(data)) {
+                const mappedQuestions = data.map((q: Question) => {
+                    // Xử lý adminReplies array (multiple replies)
+                    let adminReplies: AdminReply[] = [];
+                    if (q.adminReplies && Array.isArray(q.adminReplies)) {
+                        adminReplies = q.adminReplies.map((reply: { _id?: string; message?: string; content?: string; repliedAt?: string; createdAt?: string }) => ({
+                            _id: reply._id,
+                            message: reply.message || reply.content || '',
+                            repliedAt: reply.repliedAt || reply.createdAt || new Date().toISOString(),
+                        }));
+                    }
+                    return {
+                        ...q,
+                        adminReplies: adminReplies,
+                        replies: q.replies || [],
+                    };
+                });
+                setQuestions(mappedQuestions);
+            }
+        } catch (error) {
+            console.error('fetchQuestions error:', error);
+        }
     }, [productId, params]);
 
     React.useEffect(() => {
         fetchQuestions();
+        // Auto-refresh questions every 10 seconds to show new admin replies
+        const interval = setInterval(() => {
+            fetchQuestions();
+        }, 10000);
+        return () => clearInterval(interval);
     }, [fetchQuestions]);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -188,7 +219,7 @@ function Ask() {
                 <div className="bg-gray-50 rounded-lg border border-gray-200 p-3 sm:p-4 md:p-6">
                     <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
                         {/* Mascot Icon */}
-                        <div className="flex-shrink-0 flex justify-center sm:block">
+                        <div className="shrink-0 flex justify-center sm:block">
                             <Image
                                 src="/logo1.png"
                                 alt="Mascot"
@@ -254,13 +285,13 @@ function Ask() {
                                                 className="w-full px-4 py-3 sm:py-4 bg-white border border-gray-200 rounded-xl shadow-sm focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all text-sm placeholder:text-gray-400"
                                             />
                                             {/* Đường line trang trí phía dưới khi focus */}
-                                            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-[2px] bg-orange-500 transition-all duration-300 group-focus-within/input:w-[90%] rounded-full" />
+                                            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-orange-500 transition-all duration-300 group-focus-within/input:w-[90%] rounded-full" />
                                         </div>
 
                                         {/* Nút gửi */}
                                         <button
                                             type="submit"
-                                            className="bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold px-6 py-3 sm:py-4 rounded-xl transition-all shadow-lg shadow-orange-500/20 active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap text-sm tracking-wide"
+                                            className="bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold px-6 py-3 sm:py-4 rounded-xl transition-all shadow-lg shadow-orange-500/20 active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap text-sm tracking-wide"
                                         >
                                             Gửi câu hỏi
                                             <Send className="w-4 h-4" />
@@ -298,67 +329,241 @@ function Ask() {
                                                             <span className="text-xs text-gray-400">{formatTimeAgo(new Date(q.createdAt))}</span>
                                                         </div>
                                                         <div className="text-gray-800 text-sm mb-1">{q.content}</div>
-                                                        {/* Hiển thị phản hồi admin nếu có */}
-                                                        {/* PHẦN PHẢN HỒI CỦA ADMIN */}
-                                                        {q.adminReply && (
-                                                            <div className="mt-3 ml-2 md:ml-6 relative">
-                                                                {/* Đường kẻ nối góc (L-shape connector) - Tùy chọn để tăng tính thẩm mỹ */}
-                                                                <div className="absolute -left-4 top-0 bottom-1/2 w-4 border-l-2 border-b-2 border-gray-100 rounded-bl-xl"></div>
+                                                        {/* Merged replies: admin + users sorted by time */}
+                                                        {(() => {
+                                                            type MergedItem =
+                                                                | { kind: 'admin'; data: AdminReply; adminIdx: number }
+                                                                | { kind: 'adminLegacy'; data: { content: string; createdAt: string } }
+                                                                | { kind: 'user'; data: Reply; rIdx: number };
 
-                                                                <div className="flex gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-2xl">
-                                                                    {/* Avatar Admin */}
-                                                                    <div className="flex-shrink-0 relative">
-                                                                        <Image
-                                                                            src="/logo1.png"
-                                                                            alt="Admin Avatar"
-                                                                            width={36}
-                                                                            height={36}
-                                                                            className="w-9 h-9 rounded-full object-cover shadow-sm border-2 border-white"
-                                                                        />
-                                                                        {/* Chấm xanh online cho uy tín */}
-                                                                        <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></div>
-                                                                    </div>
+                                                            const merged: MergedItem[] = [];
 
-                                                                    {/* Nội dung phản hồi */}
-                                                                    <div className="flex-1 min-w-0">
-                                                                        <div className="flex items-center gap-2 mb-1">
-                                                                            <span className="font-bold text-blue-900 text-sm">Quản trị viên</span>
-                                                                            <span className="text-[10px] text-gray-400">
-                                                                                • {formatTimeAgo(new Date(q.adminReply.createdAt))}
-                                                                            </span>
-                                                                        </div>
-                                                                        <p className="text-gray-700 text-sm leading-snug">
-                                                                            {q.adminReply.content}
-                                                                        </p>
-                                                                    </div>
+                                                            // Add adminReplies (new)
+                                                            if (q.adminReplies && q.adminReplies.length > 0) {
+                                                                q.adminReplies.forEach((ar: AdminReply, adminIdx: number) => {
+                                                                    merged.push({ kind: 'admin', data: ar, adminIdx });
+                                                                });
+                                                            }
+                                                            // Add legacy adminReply (backward compat)
+                                                            if (q.adminReply && (!q.adminReplies || q.adminReplies.length === 0)) {
+                                                                merged.push({ kind: 'adminLegacy', data: q.adminReply });
+                                                            }
+                                                            // Add user replies
+                                                            if (q.replies && q.replies.length > 0) {
+                                                                q.replies.forEach((r: Reply, rIdx: number) => {
+                                                                    merged.push({ kind: 'user', data: r, rIdx });
+                                                                });
+                                                            }
+
+                                                            // Sort by time ascending
+                                                            merged.sort((a, b) => {
+                                                                const dateA = a.kind === 'admin' ? a.data.repliedAt
+                                                                    : a.kind === 'adminLegacy' ? a.data.createdAt
+                                                                        : a.data.createdAt;
+                                                                const dateB = b.kind === 'admin' ? b.data.repliedAt
+                                                                    : b.kind === 'adminLegacy' ? b.data.createdAt
+                                                                        : b.data.createdAt;
+                                                                return new Date(dateA).getTime() - new Date(dateB).getTime();
+                                                            });
+
+                                                            if (merged.length === 0) return null;
+
+                                                            const visibleItems = merged.length > 2 && showRepliesIdx !== idx
+                                                                ? merged.slice(0, 2)
+                                                                : merged;
+
+                                                            return (
+                                                                <div className="mt-3 ml-2 md:ml-6 space-y-3">
+                                                                    {visibleItems.map((item) => {
+                                                                        if (item.kind === 'admin') {
+                                                                            const adminReply = item.data;
+                                                                            const adminIdx = item.adminIdx;
+                                                                            return (
+                                                                                <div key={`admin-${adminIdx}`} className="relative">
+                                                                                    <div className="absolute -left-4 top-0 bottom-1/2 w-4 border-l-2 border-b-2 border-gray-100 rounded-bl-xl"></div>
+                                                                                    <div className="flex gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-2xl">
+                                                                                        <div className="shrink-0 relative">
+                                                                                            <Image src="/logo1.png" alt="Admin Avatar" width={36} height={36} className="w-9 h-9 rounded-full object-cover shadow-sm border-2 border-white" />
+                                                                                            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></div>
+                                                                                        </div>
+                                                                                        <div className="flex-1 min-w-0">
+                                                                                            <div className="flex items-center gap-2 mb-1">
+                                                                                                <span className="font-bold text-blue-900 text-sm">CSKH - Anbi</span>
+                                                                                                <Image src="/tichxanh.png" alt="verified" width={14} height={14} className="w-3.5 h-3.5 shrink-0" />
+                                                                                                <span className="text-[10px] text-gray-400">• {formatTimeAgo(new Date(adminReply.repliedAt))}</span>
+                                                                                            </div>
+                                                                                            <p className="text-gray-700 text-sm leading-snug">{adminReply.message}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <button
+                                                                                        className="text-gray-500 text-xs font-bold flex items-center gap-1.5 hover:text-blue-600 transition-colors mt-1 ml-1"
+                                                                                        onClick={() => {
+                                                                                            if (!user) { setShowLogin(true); }
+                                                                                            else { setReplying({ idx, parentIdx: -2, adminReplyIdx: adminIdx }); }
+                                                                                        }}
+                                                                                    >
+                                                                                        <Send className="w-3.5 h-3.5" /><span>Trả lời</span>
+                                                                                    </button>
+                                                                                    {replying?.idx === idx && replying?.parentIdx === -2 && replying?.adminReplyIdx === adminIdx && (
+                                                                                        <form className="mt-3 ml-2 md:ml-6 flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-200" onSubmit={e => handleReplySubmit(e, idx)}>
+                                                                                            <div className="bg-gray-100 border-l-4 border-blue-500 p-2 rounded text-sm">
+                                                                                                <div className="text-blue-600 font-semibold">@CSKH - Anbi</div>
+                                                                                                <div className="text-gray-700 text-xs mt-1">{adminReply.message}</div>
+                                                                                            </div>
+                                                                                            <input type="text" className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" value={replyContent} onChange={e => setReplyContent(e.target.value)} placeholder="Viết phản hồi của bạn..." autoFocus />
+                                                                                            <div className="flex gap-2 items-center">
+                                                                                                <button type="submit" disabled={!replyContent.trim()} className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">Gửi</button>
+                                                                                                <button type="button" onClick={() => setReplying(null)} className="text-gray-500 hover:text-gray-700 text-sm font-medium">Hủy</button>
+                                                                                            </div>
+                                                                                        </form>
+                                                                                    )}
+                                                                                </div>
+                                                                            );
+                                                                        }
+
+                                                                        if (item.kind === 'adminLegacy') {
+                                                                            const ar = item.data;
+                                                                            return (
+                                                                                <div key="admin-legacy" className="relative">
+                                                                                    <div className="absolute -left-4 top-0 bottom-1/2 w-4 border-l-2 border-b-2 border-gray-100 rounded-bl-xl"></div>
+                                                                                    <div className="flex gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-2xl">
+                                                                                        <div className="shrink-0 relative">
+                                                                                            <Image src="/logo1.png" alt="Admin Avatar" width={36} height={36} className="w-9 h-9 rounded-full object-cover shadow-sm border-2 border-white" />
+                                                                                            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></div>
+                                                                                        </div>
+                                                                                        <div className="flex-1 min-w-0">
+                                                                                            <div className="flex items-center gap-2 mb-1">
+                                                                                                <span className="font-bold text-blue-900 text-sm">CSKH - Anbi</span>
+                                                                                                <Image src="/tichxanh.png" alt="verified" width={14} height={14} className="w-3.5 h-3.5 shrink-0" />
+                                                                                                <span className="text-[10px] text-gray-400">• {formatTimeAgo(new Date(ar.createdAt))}</span>
+                                                                                            </div>
+                                                                                            <p className="text-gray-700 text-sm leading-snug">{ar.content}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <button
+                                                                                        className="text-gray-500 text-xs font-bold flex items-center gap-1.5 hover:text-blue-600 transition-colors mt-1 ml-1"
+                                                                                        onClick={() => { if (!user) { setShowLogin(true); } else { setReplying({ idx, parentIdx: -3 }); } }}
+                                                                                    >
+                                                                                        <Send className="w-3.5 h-3.5" /><span>Trả lời</span>
+                                                                                    </button>
+                                                                                    {replying?.idx === idx && replying?.parentIdx === -3 && (
+                                                                                        <form className="mt-3 ml-2 md:ml-6 flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-200" onSubmit={e => handleReplySubmit(e, idx)}>
+                                                                                            <div className="bg-gray-100 border-l-4 border-blue-500 p-2 rounded text-sm">
+                                                                                                <div className="text-blue-600 font-semibold">@CSKH - Anbi</div>
+                                                                                                <div className="text-gray-700 text-xs mt-1">{ar.content}</div>
+                                                                                            </div>
+                                                                                            <input type="text" className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" value={replyContent} onChange={e => setReplyContent(e.target.value)} placeholder="Viết phản hồi của bạn..." autoFocus />
+                                                                                            <div className="flex gap-2 items-center">
+                                                                                                <button type="submit" disabled={!replyContent.trim()} className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">Gửi</button>
+                                                                                                <button type="button" onClick={() => setReplying(null)} className="text-gray-500 hover:text-gray-700 text-sm font-medium">Hủy</button>
+                                                                                            </div>
+                                                                                        </form>
+                                                                                    )}
+                                                                                </div>
+                                                                            );
+                                                                        }
+
+                                                                        // kind === 'user'
+                                                                        const r = item.data;
+                                                                        const rIdx = item.rIdx;
+                                                                        return (
+                                                                            <div key={`user-${rIdx}`} className="flex flex-col gap-1">
+                                                                                <div className="flex items-start gap-2">
+                                                                                    {r.photoURL ? (
+                                                                                        <Image src={r.photoURL} alt={r.name} width={32} height={32} className="w-8 h-8 rounded-full object-cover mt-1" />
+                                                                                    ) : (
+                                                                                        <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-purple-600 mt-1">{r.name?.charAt(0).toUpperCase()}</div>
+                                                                                    )}
+                                                                                    <div className="flex-1">
+                                                                                        <div className="flex items-center gap-2 mb-1">
+                                                                                            <span className="font-semibold text-gray-900 text-sm">{r.name}</span>
+                                                                                            <span className="text-xs text-gray-400">{formatTimeAgo(new Date(r.createdAt))}</span>
+                                                                                        </div>
+                                                                                        <div className="text-gray-800 text-sm">{r.content}</div>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <button
+                                                                                    className="text-gray-500 text-xs font-bold flex items-center gap-1.5 hover:text-blue-600 transition-colors ml-10"
+                                                                                    onClick={() => { if (!user) { setShowLogin(true); } else { setReplying({ idx, parentIdx: rIdx }); } }}
+                                                                                >
+                                                                                    <Send className="w-3.5 h-3.5" /><span>Trả lời</span>
+                                                                                </button>
+                                                                                {replying && replying.idx === idx && replying.parentIdx === rIdx && (
+                                                                                    <form className="mt-1 ml-10 flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-200" onSubmit={e => handleReplySubmit(e, idx, rIdx)}>
+                                                                                        <div className="bg-gray-100 border-l-4 border-blue-500 p-2 rounded text-sm">
+                                                                                            <div className="text-blue-600 font-semibold">@{r.name}</div>
+                                                                                            <div className="text-gray-700 text-xs mt-1">{r.content}</div>
+                                                                                        </div>
+                                                                                        <input type="text" className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" value={replyContent} onChange={e => setReplyContent(e.target.value)} placeholder="Viết phản hồi của bạn..." autoFocus />
+                                                                                        <div className="flex gap-2 items-center">
+                                                                                            <button type="submit" disabled={!replyContent.trim()} className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">Gửi</button>
+                                                                                            <button type="button" onClick={() => setReplying(null)} className="text-gray-500 hover:text-gray-700 text-sm font-medium">Hủy</button>
+                                                                                        </div>
+                                                                                    </form>
+                                                                                )}
+                                                                                {r.replies && r.replies.length > 0 && (
+                                                                                    <div className="ml-10 mt-1 space-y-2">
+                                                                                        {r.replies.map((rr: Reply, rrIdx: number) => (
+                                                                                            <div key={rrIdx} className="flex items-start gap-2">
+                                                                                                {rr.photoURL ? (
+                                                                                                    <Image src={rr.photoURL} alt={rr.name} width={28} height={28} className="w-7 h-7 rounded-full object-cover mt-1" />
+                                                                                                ) : (
+                                                                                                    <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-purple-600 mt-1">{rr.name?.charAt(0).toUpperCase()}</div>
+                                                                                                )}
+                                                                                                <div className="flex-1">
+                                                                                                    <div className="flex items-center gap-2 mb-1">
+                                                                                                        <span className="font-semibold text-gray-900 text-xs">{rr.name}</span>
+                                                                                                        <span className="text-xs text-gray-400">{formatTimeAgo(new Date(rr.createdAt))}</span>
+                                                                                                    </div>
+                                                                                                    <div className="bg-gray-50 border-l-2 border-blue-400 p-1.5 rounded text-xs mb-1">
+                                                                                                        <div className="text-blue-600 font-semibold">@{r.name}</div>
+                                                                                                        <div className="text-gray-700 text-xs mt-0.5">{r.content}</div>
+                                                                                                    </div>
+                                                                                                    <div className="text-gray-800 text-xs mb-1"><span className="font-semibold text-gray-700">{rr.name}:</span> {rr.content}</div>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                    {merged.length > 2 && (
+                                                                        <button
+                                                                            className="text-xs text-blue-600 font-semibold mt-2 ml-2 hover:underline focus:outline-none"
+                                                                            onClick={() => setShowRepliesIdx(showRepliesIdx === idx ? null : idx)}
+                                                                        >
+                                                                            {showRepliesIdx === idx ? 'Thu gọn phản hồi' : `Xem thêm ${merged.length - 2} phản hồi`}
+                                                                        </button>
+                                                                    )}
                                                                 </div>
-                                                            </div>
-                                                        )}
+                                                            );
+                                                        })()}
 
-                                                        {/* NÚT TRẢ LỜI */}
+                                                        {/* NÚT TRẢ LỜI câu hỏi gốc */}
                                                         <div className="mt-2 ml-14 flex items-center gap-4">
                                                             <button
                                                                 className="text-gray-500 text-xs font-bold flex items-center gap-1.5 hover:text-blue-600 transition-colors"
                                                                 onClick={() => {
-                                                                    if (!user) {
-                                                                        setShowLogin(true);
-                                                                    } else {
-                                                                        setReplying({ idx });
-                                                                    }
+                                                                    if (!user) { setShowLogin(true); }
+                                                                    else { setReplying({ idx }); }
                                                                 }}
                                                             >
                                                                 <Send className="w-4 h-4 mr-1" />
                                                                 <span>Trả lời</span>
                                                             </button>
-                                                            {/* Có thể thêm nút Thích ở đây nếu cần */}
                                                         </div>
 
-                                                        {/* FORM TRẢ LỜI NÂNG CẤP */}
+                                                        {/* FORM TRẢ LỜI câu hỏi gốc */}
                                                         {replying && replying.idx === idx && replying.parentIdx === undefined && (
                                                             <form
-                                                                className="mt-3 ml-14 flex gap-2 items-center animate-in fade-in slide-in-from-top-2 duration-200"
+                                                                className="mt-3 ml-14 flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-200"
                                                                 onSubmit={e => handleReplySubmit(e, idx)}
                                                             >
+                                                                <div className="bg-gray-100 border-l-4 border-blue-500 p-2 rounded text-sm">
+                                                                    <div className="text-blue-600 font-semibold">@{q.name}</div>
+                                                                    <div className="text-gray-700 text-xs mt-1">{q.content}</div>
+                                                                </div>
                                                                 <div className="relative flex-1 group">
                                                                     <input
                                                                         type="text"
@@ -369,125 +574,11 @@ function Ask() {
                                                                         placeholder="Viết câu trả lời công khai..."
                                                                     />
                                                                 </div>
-                                                                <button
-                                                                    type="submit"
-                                                                    disabled={!replyContent.trim()}
-                                                                    className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold px-4 py-2 rounded-full text-xs shadow-md shadow-blue-100 transition-all shrink-0"
-                                                                >
-                                                                    Gửi
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setReplying(null)}
-                                                                    className="text-gray-400 hover:text-red-500 text-xs px-1"
-                                                                >
-                                                                    Hủy
-                                                                </button>
+                                                                <div className="flex gap-2">
+                                                                    <button type="submit" disabled={!replyContent.trim()} className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold px-4 py-2 rounded-full text-xs shadow-md shadow-blue-100 transition-all shrink-0">Gửi</button>
+                                                                    <button type="button" onClick={() => setReplying(null)} className="text-gray-400 hover:text-red-500 text-xs px-1 py-2">Hủy</button>
+                                                                </div>
                                                             </form>
-                                                        )}
-                                                        {/* Nested replies */}
-                                                        {q.replies && q.replies.length > 0 && (
-                                                            <div className="ml-8 mt-2 space-y-2">
-                                                                {/* Show only first 2 replies by default, see more/collapse logic */}
-                                                                {(q.replies.length > 2 && showRepliesIdx !== idx
-                                                                    ? q.replies.slice(0, 2)
-                                                                    : q.replies
-                                                                ).map((r: Reply, rIdx: number) => (
-                                                                    <div key={rIdx} className="flex items-start gap-2">
-                                                                        {r.photoURL ? (
-                                                                            <Image src={r.photoURL} alt={r.name} width={32} height={32} className="w-8 h-8 rounded-full object-cover mt-1" />
-                                                                        ) : (
-                                                                            <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-purple-600 mt-1">
-                                                                                {r.name?.charAt(0).toUpperCase()}
-                                                                            </div>
-                                                                        )}
-                                                                        <div className="flex-1">
-                                                                            <div className="flex items-center gap-2 mb-1">
-                                                                                <span className="font-semibold text-gray-900 text-sm">{r.name}</span>
-                                                                                <span className="text-xs text-gray-400">{formatTimeAgo(new Date(r.createdAt))}</span>
-                                                                            </div>
-                                                                            <div className="text-gray-800 text-sm mb-1">{r.content}</div>
-                                                                            <button
-                                                                                className="text-gray-500 text-xs font-bold flex items-center gap-1.5 hover:text-blue-600 transition-colors"
-                                                                                onClick={() => {
-                                                                                    if (!user) {
-                                                                                        setShowLogin(true);
-                                                                                    } else {
-                                                                                        setReplying({ idx, parentIdx: rIdx });
-                                                                                    }
-                                                                                }}
-                                                                            >
-                                                                                <Send className="w-3.5 h-3.5" />
-                                                                                <span>Trả lời</span>
-                                                                            </button>
-                                                                            {replying && replying.idx === idx && replying.parentIdx === rIdx && (
-                                                                                <form
-                                                                                    className="mt-3 flex items-center gap-3 animate-in fade-in slide-in-from-top-1 duration-200"
-                                                                                    onSubmit={e => handleReplySubmit(e, idx, rIdx)}
-                                                                                >
-                                                                                    <div className="relative flex-1">
-                                                                                        <input
-                                                                                            type="text"
-                                                                                            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                                                                                            value={replyContent}
-                                                                                            onChange={e => setReplyContent(e.target.value)}
-                                                                                            placeholder="Viết phản hồi của bạn..."
-                                                                                            autoFocus
-                                                                                        />
-                                                                                    </div>
-
-                                                                                    <button
-                                                                                        type="submit"
-                                                                                        disabled={!replyContent.trim()}
-                                                                                        className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
-                                                                                    >
-                                                                                        Gửi
-                                                                                    </button>
-
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => setReplying(null)} // Giả định bạn có hàm để hủy reply
-                                                                                        className="text-gray-500 hover:text-gray-700 text-sm font-medium"
-                                                                                    >
-                                                                                        Hủy
-                                                                                    </button>
-                                                                                </form>
-                                                                            )}
-                                                                            {/* Nested replies for replies (1 level deep for demo) */}
-                                                                            {r.replies && r.replies.length > 0 && (
-                                                                                <div className="ml-8 mt-2 space-y-2">
-                                                                                    {r.replies.map((rr: Reply, rrIdx: number) => (
-                                                                                        <div key={rrIdx} className="flex items-start gap-2">
-                                                                                            {rr.photoURL ? (
-                                                                                                <Image src={rr.photoURL} alt={rr.name} width={28} height={28} className="w-7 h-7 rounded-full object-cover mt-1" />
-                                                                                            ) : (
-                                                                                                <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-purple-600 mt-1">
-                                                                                                    {rr.name?.charAt(0).toUpperCase()}
-                                                                                                </div>
-                                                                                            )}
-                                                                                            <div className="flex-1">
-                                                                                                <div className="flex items-center gap-2 mb-1">
-                                                                                                    <span className="font-semibold text-gray-900 text-xs">{rr.name}</span>
-                                                                                                    <span className="text-xs text-gray-400">{formatTimeAgo(new Date(rr.createdAt))}</span>
-                                                                                                </div>
-                                                                                                <div className="text-gray-800 text-xs mb-1">{rr.content}</div>
-                                                                                            </div>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                            )}
-                                                                        </div>
-                                                                    </div>
-                                                                ))}
-                                                                {q.replies.length > 2 && (
-                                                                    <button
-                                                                        className="text-xs text-blue-600 font-semibold mt-2 ml-2 hover:underline focus:outline-none"
-                                                                        onClick={() => setShowRepliesIdx(showRepliesIdx === idx ? null : idx)}
-                                                                    >
-                                                                        {showRepliesIdx === idx ? 'Thu gọn phản hồi' : `Xem thêm ${q.replies.length - 2} phản hồi`}
-                                                                    </button>
-                                                                )}
-                                                            </div>
                                                         )}
                                                     </div>
                                                 </div>
