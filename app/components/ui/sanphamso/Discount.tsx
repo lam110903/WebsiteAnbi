@@ -25,6 +25,7 @@ interface Countdown {
 function Discount() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
+    const [expanded, setExpanded] = useState(false);
     const [sectionCountdown, setSectionCountdown] = useState<Countdown>({ hours: 0, minutes: 0, seconds: 0 });
 
     useEffect(() => {
@@ -127,59 +128,60 @@ function Discount() {
                         <p className="text-gray-500">Không có sản phẩm giảm giá</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {products.map((product) => {
-                            const discountPercent = calculateDiscount(product.originalPrice, product.sellingPrice);
-                            const mainImage = product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg';
+                    <>
+                        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {(expanded ? products : products.slice(0, 8)).map((product) => {
+                                const discountPercent = calculateDiscount(product.originalPrice, product.sellingPrice);
+                                const mainImage = product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg';
 
-                            return (
-                                <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
-                                    <div className="bg-white rounded-lg shadow-md overflow-visible relative hover:shadow-lg transition-shadow cursor-pointer">
-                                        {/* Image Container */}
-                                        <div className="relative w-full bg-gray-100">
-                                            <img
-                                                src={mainImage}
-                                                alt={product.name}
-                                                className={`w-full h-auto object-contain transition-all duration-300 py-12 ${product.inventory === 0 ? 'opacity-50' : ''
-                                                    }`}
-                                            />
-                                            {product.inventory === 0 && (
-                                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                                                    <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                return (
+                                    <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
+                                        <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
+                                            {/* Image Container */}
+                                            <div className="relative w-full h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 overflow-hidden group flex items-center justify-center">
+                                                <img
+                                                    src={mainImage}
+                                                    alt={product.name}
+                                                    className={`w-full h-full object-contain transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
+                                                        }`}
+                                                />
+                                                {product.inventory === 0 && (
+                                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                                        <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                                    </div>
+                                                )}
+                                                {discountPercent > 0 && (
+                                                    <div className="absolute top-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
+                                                        -{discountPercent}%
+                                                    </div>
+                                                )}
+                                                <div className="absolute top-2 left-2 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
+                                                    Giảm giá
                                                 </div>
-                                            )}
-                                            {discountPercent > 0 && (
-                                                <div className="absolute top-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
-                                                    -{discountPercent}%
-                                                </div>
-                                            )}
-                                            <div className="absolute top-2 left-2 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
-                                                Giảm giá
                                             </div>
-                                        </div>
 
-                                        {/* Product Info */}
-                                        <div className="p-4">
-                                            <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-[3rem]">
-                                                {product.name}
-                                            </h3>
+                                            {/* Product Info */}
+                                            <div className="p-4">
+                                                <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-[3rem]">
+                                                    {product.name}
+                                                </h3>
 
-                                            {/* Prices */}
-                                            <div className="mb-3">
-                                                <div className="flex items-baseline gap-2 mb-1">
-                                                    <span className="text-lg font-bold text-red-600">
-                                                        {product.sellingPrice.toLocaleString('vi-VN')} đ
-                                                    </span>
-                                                    {product.originalPrice > product.sellingPrice && (
-                                                        <span className="text-sm text-gray-400 line-through">
-                                                            {product.originalPrice.toLocaleString('vi-VN')} đ
+                                                {/* Prices */}
+                                                <div className="mb-3">
+                                                    <div className="flex items-baseline gap-2 mb-1 flex-wrap">
+                                                        <span className="text-base sm:text-lg font-bold text-red-600">
+                                                            {product.sellingPrice.toLocaleString('vi-VN')} đ
                                                         </span>
-                                                    )}
+                                                        {product.originalPrice > product.sellingPrice && (
+                                                            <span className="text-xs sm:text-sm text-gray-400 line-through">
+                                                                {product.originalPrice.toLocaleString('vi-VN')} đ
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            {/* Discount Code and Date */}
-                                            {/* {product.discountCode && (
+                                                {/* Discount Code and Date */}
+                                                {/* {product.discountCode && (
                                             <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded">
                                                 <div className="font-semibold text-purple-700">Mã: {product.discountCode}</div>
                                                 {product.discountStartDate && product.discountEndDate && (
@@ -189,12 +191,24 @@ function Discount() {
                                                 )}
                                             </div>
                                         )} */}
+                                            </div>
                                         </div>
-                                    </div>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+
+                        {products.length > 8 && (
+                            <div className="flex justify-center mt-8">
+                                <button
+                                    onClick={() => setExpanded(!expanded)}
+                                    className="px-6 py-3 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors"
+                                >
+                                    {expanded ? 'Thu gọn' : 'Xem thêm'}
+                                </button>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>

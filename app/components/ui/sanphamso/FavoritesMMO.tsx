@@ -273,7 +273,7 @@ export default function FavoritesMMO() {
                             <p className="text-gray-500">Chưa có sản phẩm MMO nào trong danh sách.</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3 md:gap-5">
                             {favorites.map((p) => {
                                 const fav = p;
                                 const prod = fav.product ?? null;
@@ -338,8 +338,8 @@ export default function FavoritesMMO() {
                                             )}
                                         </Link>
 
-                                        <div className="p-4 flex-1 flex flex-col">
-                                            <h3 className="text-sm font-medium text-gray-800 line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">{name}</h3>
+                                        <div className="p-2 sm:p-3 md:p-4 flex-1 flex flex-col">
+                                            <h3 className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">{name}</h3>
                                             {(fav.selectedVersion || fav.selectedColor) && (
                                                 <div className="flex items-center gap-2 mb-2">
                                                     {fav.selectedVersion && (
@@ -352,8 +352,8 @@ export default function FavoritesMMO() {
                                             )}
                                             <div className="mt-auto">
 
-                                                <div className="flex items-baseline gap-2 mb-4">
-                                                    <span className="text-lg font-bold text-orange-600">{selling.toLocaleString('vi-VN')}₫</span>
+                                                <div className="flex items-baseline gap-2 mb-4 flex-wrap">
+                                                    <span className="text-base sm:text-lg font-bold text-orange-600">{selling.toLocaleString('vi-VN')}₫</span>
                                                     {original > 0 && original > selling && (<span className="text-xs text-gray-400 line-through">{original.toLocaleString('vi-VN')}₫</span>)}
                                                 </div>
                                             </div>

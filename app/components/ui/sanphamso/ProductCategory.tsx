@@ -106,7 +106,7 @@ function ProductCategory() {
                                             return (
                                                 <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
                                                     <div className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col cursor-pointer">
-                                                        <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden flex items-center justify-center">
+                                                        <div className="relative h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 overflow-hidden flex items-center justify-center">
                                                             <img
                                                                 src={mainImage}
                                                                 alt={product.name}
@@ -119,21 +119,21 @@ function ProductCategory() {
                                                             )}
                                                         </div>
 
-                                                        <div className="p-4 flex flex-col flex-grow">
-                                                            <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
+                                                        <div className="p-2 sm:p-3 md:p-4 flex flex-col flex-grow">
+                                                            <h3 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
                                                                 {product.name}
                                                             </h3>
                                                             <div className="mt-auto">
-                                                                <div className="flex items-center gap-2">
-                                                                    <span className="text-black font-bold text-base md:text-lg">
-                                                                        {product.sellingPrice.toLocaleString('vi-VN')}<span className="text-sm align-top font-bold">đ</span>
+                                                                <div className="flex items-baseline gap-1 sm:gap-2 flex-wrap">
+                                                                    <span className="text-sm sm:text-base md:text-lg font-bold text-black">
+                                                                        {product.sellingPrice.toLocaleString('vi-VN')}<span className="text-xs sm:text-sm align-top font-bold">đ</span>
                                                                     </span>
                                                                     {discount > 0 && (
                                                                         <>
-                                                                            <span className="text-gray-400 text-sm md:text-base line-through align-bottom font-semibold">
-                                                                                {product.originalPrice.toLocaleString('vi-VN')}<span className="text-sm align-top">đ</span>
+                                                                            <span className="text-gray-400 text-xs sm:text-sm md:text-base line-through align-bottom font-semibold">
+                                                                                {product.originalPrice.toLocaleString('vi-VN')}<span className="text-xs sm:text-sm align-top">đ</span>
                                                                             </span>
-                                                                            <span className="ml-2 inline-block bg-[#d32f2f] text-white font-bold px-2 py-0.5 rounded-lg text-xs align-middle" style={{ minWidth: '36px', textAlign: 'center' }}>
+                                                                            <span className="inline-block bg-[#d32f2f] text-white font-bold px-1.5 sm:px-2 py-0.5 rounded-lg text-xs align-middle" style={{ minWidth: '32px', textAlign: 'center' }}>
                                                                                 -{discount}%
                                                                             </span>
                                                                         </>

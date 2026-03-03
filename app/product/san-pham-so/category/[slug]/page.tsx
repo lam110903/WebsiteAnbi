@@ -239,12 +239,12 @@ export default function CategoryPage() {
                                 >
                                     <article>
                                         {/* Image Container (shorter, no hover zoom) */}
-                                        <div className="relative h-36 overflow-hidden bg-gray-50">
+                                        <div className="relative h-40 sm:h-48 md:h-56 lg:h-64 overflow-hidden bg-gray-50">
                                             <Image
                                                 src={img}
                                                 alt={p.title || p.name || 'Sản phẩm'}
                                                 fill
-                                                className={`object-cover ${outOfStock ? 'opacity-50' : ''}`}
+                                                className={`object-contain ${outOfStock ? 'opacity-50' : ''}`}
                                                 unoptimized
                                             />
                                             {hasDiscount && (
@@ -271,15 +271,15 @@ export default function CategoryPage() {
                                         </p> */}
 
                                             <div className="flex items-center justify-between mt-auto">
-                                                <div className="flex items-baseline gap-3">
+                                                <div className="flex items-baseline gap-2 flex-wrap">
                                                     {(() => {
                                                         const mainPrice = sale ?? original;
-                                                        if (!mainPrice) return <span className="text-lg font-bold text-gray-900">Liên hệ</span>;
+                                                        if (!mainPrice) return <span className="text-base sm:text-lg font-bold text-gray-900">Liên hệ</span>;
                                                         return (
                                                             <>
-                                                                <span className="text-lg font-bold text-gray-900">{mainPrice.toLocaleString('vi-VN')} đ</span>
+                                                                <span className="text-base sm:text-lg font-bold text-gray-900">{mainPrice.toLocaleString('vi-VN')} đ</span>
                                                                 {typeof original === 'number' && original !== mainPrice && (
-                                                                    <span className={`text-sm ${hasDiscount ? 'text-gray-400 line-through' : 'text-gray-500'}`}>
+                                                                    <span className={`text-xs sm:text-sm ${hasDiscount ? 'text-gray-400 line-through' : 'text-gray-500'}`}>
                                                                         {original.toLocaleString('vi-VN')} đ
                                                                     </span>
                                                                 )}
