@@ -103,6 +103,7 @@ export default function BlogsPage() {
 
     // Loading states
     const [actionLoading, setActionLoading] = useState<string | null>(null);
+    const [thumbnailUploading, setThumbnailUploading] = useState(false);
 
     // Editor ref
     const editorRef = useRef<HTMLDivElement>(null);
@@ -387,14 +388,24 @@ export default function BlogsPage() {
     };
 
     // Handle thumbnail upload
-    const handleThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                setBlogForm({ ...blogForm, thumbnail: event.target?.result as string });
-            };
-            reader.readAsDataURL(file);
+        if (!file) return;
+        try {
+            setThumbnailUploading(true);
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch('/api/cloudinary-upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.url) {
+                setBlogForm((prev) => ({ ...prev, thumbnail: data.url }));
+            } else {
+                alert('Upload ảnh thất bại: ' + (data.error || 'Lỗi không xác định'));
+            }
+        } catch {
+            alert('Lỗi khi upload ảnh đại diện');
+        } finally {
+            setThumbnailUploading(false);
         }
     };
 
@@ -922,7 +933,12 @@ export default function BlogsPage() {
                                             Ảnh đại diện <span className="text-red-500">*</span>
                                         </label>
                                         <div className="border-2 border-dashed rounded-xl p-4 text-center">
-                                            {blogForm.thumbnail ? (
+                                            {thumbnailUploading ? (
+                                                <div className="flex flex-col items-center justify-center h-32 gap-2 text-blue-500">
+                                                    <svg className="animate-spin w-8 h-8" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg>
+                                                    <p className="text-sm">Đang tải ảnh lên...</p>
+                                                </div>
+                                            ) : blogForm.thumbnail ? (
                                                 <div className="relative">
                                                     <img
                                                         src={blogForm.thumbnail}
