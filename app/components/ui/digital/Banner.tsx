@@ -181,11 +181,11 @@ function Banner() {
                     return newIndex;
                 });
             }
-            timeoutRef.current = window.setTimeout(tick, 5000);
+            timeoutRef.current = window.setTimeout(tick, 2000);
         };
 
         if (bannerItems.length > 0) {
-            timeoutRef.current = window.setTimeout(tick, 5000);
+            timeoutRef.current = window.setTimeout(tick, 2000);
         }
         return () => clear();
     }, [bannerItems, preloadNextImage]);
@@ -219,11 +219,11 @@ function Banner() {
     return (
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-4">
             {loading ? (
-                <div className="relative rounded-md overflow-hidden bg-gray-100 h-32 md:h-48 lg:h-56 flex items-center justify-center">
+                <div className="relative rounded-md overflow-hidden bg-gray-100 h-36 md:h-56 lg:h-72 flex items-center justify-center">
                     <p className="text-gray-600">⏳ Đang tải...</p>
                 </div>
             ) : bannerItems.length === 0 ? (
-                <div className="relative rounded-md overflow-hidden bg-gray-100 h-32 md:h-48 lg:h-56 flex items-center justify-center">
+                <div className="relative rounded-md overflow-hidden bg-gray-100 h-36 md:h-56 lg:h-72 flex items-center justify-center">
                     <p className="text-gray-600">❌ Không có ảnh nào</p>
                 </div>
             ) : (
@@ -234,13 +234,13 @@ function Banner() {
                 >
                     {/* Track */}
                     <div
-                        className="flex transition-transform duration-500 ease-in-out"
+                        className="flex transition-transform duration-200 ease-in-out"
                         style={{ width: `${bannerItems.length * 100}%`, transform: `translateX(-${index * (100 / bannerItems.length)}%)` }}
                     >
                         {bannerItems.map((item, i) => (
                             <div
                                 key={i}
-                                className={`flex-shrink-0 relative h-32 md:h-48 lg:h-56 group ${item.link ? 'cursor-pointer' : ''}`}
+                                className={`flex-shrink-0 relative h-36 md:h-56 lg:h-72 group ${item.link ? 'cursor-pointer' : ''}`}
                                 style={{ width: `${100 / bannerItems.length}%` }}
                                 onClick={index === i ? handleImageClick : undefined}
                             >

@@ -81,6 +81,8 @@ function DesignWebPage() {
     const [showBuyForm, setShowBuyForm] = useState(false);
     const [buyProduct, setBuyProduct] = useState<WebProduct | null>(null);
     const [zaloHref, setZaloHref] = useState<string>('https://zalo.me/0123456789');
+    const [showAll, setShowAll] = useState(false);
+    const COLLAPSED_COUNT = 12; // 3 hàng × 4 cột trên desktop xl
 
     // Fetch categories và types từ API
     useEffect(() => {
@@ -737,6 +739,7 @@ function DesignWebPage() {
                                 onClick={() => {
                                     setActiveFilter("all");
                                     setOpenDropdown(null);
+                                    setShowAll(false);
                                 }}
                                 className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "all"
                                     ? "text-orange-600"
@@ -753,6 +756,7 @@ function DesignWebPage() {
                                 onClick={() => {
                                     setActiveFilter("sale");
                                     setOpenDropdown(null);
+                                    setShowAll(false);
                                 }}
                                 className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "sale"
                                     ? "text-orange-600"
@@ -786,6 +790,7 @@ function DesignWebPage() {
                                                 e.stopPropagation();
                                                 setActiveFilter(cat._id);
                                                 setOpenDropdown(isOpen ? null : cat._id);
+                                                setShowAll(false);
                                             }}
                                             className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group ${isActive
                                                 ? "text-orange-600"
@@ -811,6 +816,7 @@ function DesignWebPage() {
                                                                 e.stopPropagation();
                                                                 setActiveFilter(type._id);
                                                                 setOpenDropdown(null);
+                                                                setShowAll(false);
                                                             }}
                                                             className={`w-full text-left px-4 py-2.5 text-xs md:text-sm font-medium transition-all duration-200 ${activeFilter === type._id
                                                                 ? "bg-orange-50 text-orange-600 border-l-2 border-orange-600"
@@ -852,7 +858,7 @@ function DesignWebPage() {
                                 type="text"
                                 placeholder="Tìm giao diện theo từ khóa, ví dụ: bán hàng, spa, nhà hàng..."
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onChange={(e) => { setSearchTerm(e.target.value); setShowAll(false); }}
                                 className="w-full text-sm md:text-base pl-14 pr-28 md:pr-36 py-3 bg-white border border-gray-200 rounded-full shadow-sm focus:ring-2 focus:ring-orange-100 focus:border-orange-400 transition"
                                 aria-label="Tìm giao diện theo từ khóa"
                             />
@@ -870,7 +876,7 @@ function DesignWebPage() {
 
                             <button
                                 type="button"
-                                onClick={() => { setActiveFilter('all'); }}
+                                onClick={() => { setActiveFilter('all'); setShowAll(false); }}
                                 className="absolute right-2 md:right-2 top-1/2 -translate-y-1/2 bg-orange-50 text-orange-600 px-3 py-1.5 rounded-full inline-flex items-center gap-2 border border-orange-100 hover:bg-orange-100"
                                 aria-label="Bộ lọc"
                             >
@@ -910,7 +916,7 @@ function DesignWebPage() {
                     </div>
 
                     {/* Grid hiển thị templates lấy từ API quản trị */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
                         {loadingProducts ? (
                             // Loading placeholders
                             [1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
@@ -956,14 +962,14 @@ function DesignWebPage() {
                                     );
                                 }
 
-                                return filtered.map((prod) => (
+                                const displayedProducts = showAll ? filtered : filtered.slice(0, COLLAPSED_COUNT);
+                                return displayedProducts.map((prod) => (
                                     <div
 
                                         key={prod._id}
-                                        className="group bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 border border-gray-100 flex flex-col h-full mx-auto max-w-xs min-w-[270px]"
-                                        style={{ minHeight: 420 }}
+                                        className="group bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 border border-gray-100 flex flex-col h-full mx-auto w-full"
                                     >
-                                        <div className="relative h-44 bg-gray-50 flex items-center justify-center overflow-hidden">
+                                        <div className="relative h-32 sm:h-44 bg-gray-50 flex items-center justify-center overflow-hidden">
                                             <Image
                                                 src={prod.image || '/placeholder-templates.png'}
                                                 alt={prod.name}
@@ -995,32 +1001,26 @@ function DesignWebPage() {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="p-5 flex flex-col flex-1 gap-2">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="flex-1">
-                                                    <h3 className="text-lg font-bold text-gray-800 leading-tight mb-1">{prod.name}</h3>
-                                                    <p className="text-xs text-gray-500">{typeof prod.category === 'object' ? (prod.category as WebCategory).name : ''}</p>
-                                                </div>
-                                                <div className="text-right min-w-[90px]">
-                                                    <div className="text-xs text-gray-400 line-through">{prod.originalPrice ? prod.originalPrice.toLocaleString() + '₫' : ''}</div>
-                                                    <div className="text-xl font-extrabold text-orange-600">{prod.sellingPrice ? prod.sellingPrice.toLocaleString() + '₫' : 'Liên hệ'}</div>
-                                                </div>
+                                        <div className="p-2.5 sm:p-5 flex flex-col flex-1 gap-1 sm:gap-2">
+                                            <h3 className="text-xs sm:text-base font-bold text-gray-800 leading-tight line-clamp-2">{prod.name}</h3>
+                                            <p className="text-[10px] sm:text-xs text-gray-500">{typeof prod.category === 'object' ? (prod.category as WebCategory).name : ''}</p>
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="text-sm sm:text-xl font-extrabold text-orange-600">{prod.sellingPrice ? prod.sellingPrice.toLocaleString() + '₫' : 'Liên hệ'}</span>
+                                                {prod.originalPrice && <span className="text-[10px] sm:text-xs text-gray-400 line-through">{prod.originalPrice.toLocaleString() + '₫'}</span>}
                                             </div>
-                                            <p className="text-sm text-gray-600 mt-1 line-clamp-3 min-h-[48px]">{stripHtml(prod.description)}</p>
-                                            <div className="mt-auto pt-4 flex gap-2 justify-center">
+                                            <p className="text-[10px] sm:text-sm text-gray-600 line-clamp-2 sm:line-clamp-3 sm:min-h-[48px]">{stripHtml(prod.description)}</p>
+                                            <div className="mt-auto pt-2 sm:pt-4 flex gap-1.5 sm:gap-2 justify-center">
                                                 <a
                                                     href={prod.link || '#'}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="flex-1 px-4 py-2 bg-white border border-orange-600 text-orange-600 rounded-full font-semibold hover:bg-orange-50 text-center transition-all duration-200"
-                                                    style={{ minWidth: 90 }}
+                                                    className="flex-1 px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-sm bg-white border border-orange-600 text-orange-600 rounded-full font-semibold hover:bg-orange-50 text-center transition-all duration-200"
                                                 >
                                                     Xem thử
                                                 </a>
                                                 <a
                                                     href={`/services/design-web/${getProductSlug(prod.name)}`}
-                                                    className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 text-center transition-all duration-200"
-                                                    style={{ minWidth: 90 }}
+                                                    className="flex-1 px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-sm bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 text-center transition-all duration-200"
                                                 >
                                                     Chi tiết
                                                 </a>
@@ -1031,6 +1031,34 @@ function DesignWebPage() {
                             })()
                         )}
                     </div>
+
+                    {/* Nút Xem thêm / Thu gọn */}
+                    {!loadingProducts && (() => {
+                        const term = searchTerm.trim().toLowerCase();
+                        const filteredLen = products.filter((p) => {
+                            if (activeFilter === 'all') return true;
+                            if (activeFilter === 'sale') return !!p.isDiscount;
+                            const catId = typeof p.category === 'object' && p.category ? (p.category as WebCategory)._id : (p.category as string);
+                            const typeId = typeof p.type === 'object' && p.type ? (p.type as WebType)._id : (p.type as string);
+                            return activeFilter === catId || activeFilter === typeId;
+                        }).filter((p) => {
+                            if (!term) return true;
+                            return p.name.toLowerCase().includes(term) || (p.description || '').toLowerCase().includes(term);
+                        }).length;
+                        if (filteredLen <= COLLAPSED_COUNT) return null;
+                        return (
+                            <div className="mt-10 flex justify-center">
+                                <button
+                                    onClick={() => setShowAll(prev => !prev)}
+                                    className="px-8 py-3 bg-white border-2 border-orange-500 text-orange-600 font-semibold rounded-full hover:bg-orange-50 transition-all duration-300 flex items-center gap-2 shadow-md"
+                                >
+                                    {showAll ? 'Thu gọn' : `Xem thêm (${filteredLen - COLLAPSED_COUNT} giao diện nữa)`}
+                                    <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${showAll ? 'rotate-180' : ''}`} />
+                                </button>
+                            </div>
+                        );
+                    })()}
+
                     {/* Product Detail Modal */}
                     {detailOpen && selectedProduct && (
                         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">

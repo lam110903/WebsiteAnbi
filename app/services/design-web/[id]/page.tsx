@@ -33,7 +33,7 @@ interface ProductDTO {
 // Helper: chuyển tên thành slug (hỗ trợ tiếng Việt)
 function slugify(text: string): string {
     let slug = text.toLowerCase().trim();
-    
+
     // Map Vietnamese characters to Latin
     const vietnameseMap: Record<string, string> = {
         // à, á, ả, ã, ạ, ă, ằ, ắ, ẳ, ẵ, ặ, â, ầ, ấ, ẩ, ẫ, ậ
@@ -57,17 +57,17 @@ function slugify(text: string): string {
         // đ
         'đ': 'd'
     };
-    
+
     for (const [vietnamese, latin] of Object.entries(vietnameseMap)) {
         slug = slug.replaceAll(vietnamese, latin);
     }
-    
+
     slug = slug
         .replace(/\s+/g, '-')      // Replace spaces with dash
         .replace(/[^a-z0-9-]/g, '') // Remove special characters
         .replace(/-+/g, '-')        // Remove consecutive dashes
         .replace(/^-+|-+$/g, '');   // Remove leading/trailing dashes
-    
+
     return slug;
 }
 
@@ -236,13 +236,14 @@ export default async function Page({ params }: ProductDetailProps) {
                                     <div className="w-2.5 md:w-3 h-2.5 md:h-3 rounded-full bg-green-400" />
                                 </div>
                             </div>
-                            <div className="relative aspect-video md:aspect-[16/10] w-full overflow-hidden bg-gray-50">
+                            <div className="relative w-full overflow-hidden bg-gray-50">
                                 <Image
                                     src={product.image || '/placeholder-templates.png'}
                                     alt={product.name}
-                                    fill
+                                    width={1200}
+                                    height={900}
                                     priority
-                                    className="object-cover group-hover:scale-105 transition-transform duration-700"
+                                    className="w-full h-auto object-contain"
                                     sizes="(max-width: 768px) 100vw, (max-width: 1024px) 80vw, 60vw"
                                 />
                                 {product.isDiscount && (
@@ -254,15 +255,16 @@ export default async function Page({ params }: ProductDetailProps) {
                         </div>
 
                         {/* Description Card */}
-                        <div className="bg-white rounded-2xl md:rounded-3xl p-5 md:p-8 shadow-sm border border-gray-100">
+                        <div className="bg-white rounded-2xl md:rounded-3xl p-5 md:p-8 shadow-sm border border-gray-100 overflow-hidden">
                             <h2 className="text-lg md:text-xl font-bold text-slate-900 mb-4 md:mb-6 flex items-center gap-1 md:gap-2">
                                 <span className="w-1 h-5 md:h-6 bg-orange-500 rounded-full" />
                                 Chi tiết về giao diện
                             </h2>
-                            <article className="prose prose-sm md:prose prose-slate max-w-none 
+                            <article className="prose prose-sm md:prose prose-slate max-w-none overflow-x-hidden
                                 prose-headings:font-bold prose-p:text-gray-600 prose-p:leading-relaxed prose-p:text-sm md:prose-p:text-base
                                 prose-li:text-gray-600 prose-li:text-sm md:prose-li:text-base prose-img:rounded-xl
-                                prose-img:max-w-full prose-img:h-auto prose-img:object-contain"
+                                prose-img:max-w-full prose-img:h-auto prose-img:object-contain
+                                [&_*]:max-w-full [&_table]:w-full [&_table]:overflow-x-auto [&_table]:block [&_iframe]:w-full"
                                 dangerouslySetInnerHTML={{ __html: product.description || '' }}
                             />
                         </div>
