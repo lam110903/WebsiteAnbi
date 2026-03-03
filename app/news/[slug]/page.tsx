@@ -40,9 +40,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
 
     const pageUrl = `${SITE_URL}/news/${blog.slug}`;
-    const imageUrl = blog.thumbnail?.startsWith('http')
-        ? blog.thumbnail
-        : `${SITE_URL}${blog.thumbnail}`;
+    const rawThumb = blog.thumbnail;
+    const imageUrl = rawThumb
+        ? rawThumb.startsWith('http')
+            ? rawThumb
+            : `${SITE_URL}${rawThumb.startsWith('/') ? '' : '/'}${rawThumb}`
+        : null;
 
     return {
         title: `${blog.title} | Anbi`,
@@ -52,14 +55,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             description: blog.description,
             url: pageUrl,
             siteName: 'Anbi',
-            images: [
-                {
-                    url: imageUrl,
-                    width: 1200,
-                    height: 630,
-                    alt: blog.title,
-                },
-            ],
+            images: imageUrl
+                ? [
+                      {
+                          url: imageUrl,
+                          width: 1200,
+                          height: 630,
+                          alt: blog.title,
+                      },
+                  ]
+                : [],
             type: 'article',
             locale: 'vi_VN',
         },
@@ -67,7 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             card: 'summary_large_image',
             title: blog.title,
             description: blog.description,
-            images: [imageUrl],
+            images: imageUrl ? [imageUrl] : [],
         },
         alternates: {
             canonical: pageUrl,
