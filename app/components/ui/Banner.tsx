@@ -75,7 +75,7 @@ export default function Banner() {
                         src={banner.url}
                         alt={banner.alt || `Banner ${i + 1}`}
                         fill
-                        className="object-cover"
+                        className="object-contain"
                         sizes="100vw"
                         priority={i === index}
                         loading={i === index ? 'eager' : 'lazy'}
