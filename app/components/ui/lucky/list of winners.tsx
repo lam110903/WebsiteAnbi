@@ -338,7 +338,7 @@ function Winner() {
                                                         {/* Thời gian trúng */}
                                                         <div className="text-right">
                                                             <span className="text-white font-semibold text-sm md:text-base">
-                                                                {winner.wonAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} {winner.wonAt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                                                **:**:{winner.wonAt.toLocaleTimeString('vi-VN', { second: '2-digit' })} {winner.wonAt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                                             </span>
                                                         </div>
                                                     </div>
