@@ -64,7 +64,7 @@ export default function Banner() {
     }, [orangeIndex]);
 
     return (
-        <div className="relative w-full h-80 md:h-[530px] overflow-hidden flex items-center justify-center">
+        <div className="relative w-full h-80 md:h-[530px] overflow-hidden flex items-center justify-center -mt-6">
             {banners.map((banner, i) => (
                 <div
                     key={banner.url + i}
