@@ -127,7 +127,16 @@ function SideWebsite() {
     const [loading, setLoading] = useState(false);
 
     function stripHtml(html = "") {
-        return html.replace(/<[^>]+>/g, '');
+        return html
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/\s{2,}/g, ' ')
+            .trim();
     }
 
     // Touch event handlers for horizontal scroll while allowing vertical page scroll
