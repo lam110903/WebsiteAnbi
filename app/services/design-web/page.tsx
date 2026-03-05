@@ -7,7 +7,7 @@ import Image from 'next/image';
 import BuyWebForm from "@/app/components/ui/design-web/BuyWebForm";
 import Footer from "@/app/components/layout/Footer";
 import AboutPageWeb from "@/app/components/ui/design-web/About";
-import PriceQuote from '@/app/components/ui/PriceQuote';
+
 import ZaloWidget from "@/app/components/ui/zalo2/page";
 // Interface cho WebCategory từ API
 interface WebCategory {
@@ -287,7 +287,7 @@ function DesignWebPage() {
             }
             const left = rect.left + window.scrollX;
             setStyle({ left, top, width: Math.max(200, rect.width) });
-        }, [open, anchor, children]);
+        }, [open, anchor, children, anchorBar]);
 
         if (!open || !anchor || !style) return null;
 
@@ -425,17 +425,6 @@ function DesignWebPage() {
         return () => clearInterval(interval);
     }, [sliderImages.length]);
 
-    const scrollToPriceQuote = () => {
-        try {
-            const el = document.getElementById('price-quote');
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        } catch (e) {
-            // fallback: navigate to anchor
-            window.location.hash = '#price-quote';
-        }
-    };
 
     return (
         <>
@@ -458,7 +447,7 @@ function DesignWebPage() {
                         {/* Tiêu đề chính với gradient */}
                         <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-gray-900 mb-5 leading-tight">
                             THIẾT KẾ{' '}
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 animate-gradient-x">
+                            <span className="text-transparent bg-clip-text bg-linear-to-r from-orange-500 via-red-500 to-pink-500 animate-gradient-x">
                                 WEBSITE
                             </span>
                         </h1>
@@ -497,7 +486,7 @@ function DesignWebPage() {
 
                         {/* Nút CTA với hiệu ứng */}
                         <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                            <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="group inline-flex px-8 py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-full shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-105 transition-all duration-300 text-lg items-center justify-center gap-2">
+                            <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="group inline-flex px-8 py-4 bg-linear-to-r from-orange-500 to-red-500 text-white font-bold rounded-full shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-105 transition-all duration-300 text-lg items-center justify-center gap-2">
                                 Nhận tư vấn miễn phí
                                 <span className="group-hover:translate-x-1 transition-transform duration-300">→</span>
                             </a>
@@ -510,7 +499,7 @@ function DesignWebPage() {
                     {/* Phần hình ảnh minh họa với hiệu ứng - Slider */}
                     <div className="flex-1 w-full flex justify-center items-center relative px-4 order-2 lg:order-2 mt-8 lg:mt-0">
                         {/* Nền gradient mờ */}
-                        <div className="absolute w-full h-full bg-gradient-to-br from-green-50 to-emerald-50 rounded-3xl opacity-80"></div>
+                        <div className="absolute w-full h-full bg-linear-to-br from-green-50 to-emerald-50 rounded-3xl opacity-80"></div>
 
                         {/* Hiển thị khi đang loading hoặc chưa có slider */}
                         {loadingSliders ? (
@@ -534,10 +523,10 @@ function DesignWebPage() {
                                     <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
                                 </button>
 
-                                {/* Slider Container với ảnh mờ 2 bên */}
+                                {/* Slider Container */}
                                 <div
                                     ref={sliderRef}
-                                    className={`relative z-10 w-full max-w-2xl flex items-center justify-center py-8 overflow-hidden select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                                    className={`relative z-10 w-full max-w-2xl flex items-center justify-center py-8 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                                     onTouchStart={handleTouchStart}
                                     onTouchMove={handleTouchMove}
                                     onTouchEnd={handleTouchEnd}
@@ -546,25 +535,8 @@ function DesignWebPage() {
                                     onMouseUp={handleMouseUp}
                                     onMouseLeave={handleMouseLeave}
                                 >
-                                    {/* Ảnh mờ bên trái - Ẩn trên mobile */}
-                                    <div className={`hidden lg:block absolute left-0 w-32 lg:w-40 h-[300px] z-0 -translate-x-4 scale-90 transition-all duration-500 ${isAnimating && direction === "left" ? "translate-x-8 opacity-100 scale-95" : isAnimating && direction === "right" ? "-translate-x-12 opacity-0 scale-75" : ""
-                                        }`}>
-                                        <div className="w-full h-full bg-white rounded-xl shadow-lg overflow-hidden opacity-50 blur-[1px]">
-                                            <Image
-                                                src={sliderImages[(currentSlide - 1 + sliderImages.length) % sliderImages.length].url}
-                                                alt={sliderImages[(currentSlide - 1 + sliderImages.length) % sliderImages.length].alt || "Previous"}
-                                                width={320}
-                                                height={300}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Ảnh chính ở giữa - Hiệu ứng trượt ngang */}
-                                    <div
-                                        className="relative z-20 w-full max-w-md mx-4 sm:mx-8 lg:mx-16 overflow-hidden"
-                                        style={{ height: '380px' }}
-                                    >
+                                    {/* Ảnh chính ở giữa */}
+                                    <div className="relative z-20 w-full overflow-hidden rounded-2xl shadow-2xl border border-gray-100 bg-white">
                                         <div
                                             className={isDragging ? "" : "transition-all duration-500 ease-in-out"}
                                             style={{
@@ -578,79 +550,60 @@ function DesignWebPage() {
                                                 opacity: isAnimating ? 0 : 1
                                             }}
                                         >
-                                            <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100">
-                                                {/* Hình ảnh */}
-                                                <div className="relative overflow-hidden">
-                                                    {sliderImages[currentSlide].link ? (
-                                                        <a
-                                                            href={sliderImages[currentSlide].link}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="block cursor-pointer"
-                                                        >
-                                                            <Image
-                                                                src={sliderImages[currentSlide].url}
-                                                                alt={sliderImages[currentSlide].alt || "Giao diện"}
-                                                                width={800}
-                                                                height={320}
-                                                                className="w-full h-64 object-cover transition-transform duration-700 hover:scale-105"
-                                                            />
-                                                        </a>
-                                                    ) : (
-                                                        <Image
-                                                            src={sliderImages[currentSlide].url}
-                                                            alt={sliderImages[currentSlide].alt || "Giao diện"}
-                                                            width={800}
-                                                            height={320}
-                                                            className="w-full h-64 object-cover transition-transform duration-700 hover:scale-105"
-                                                        />
-                                                    )}
-                                                </div>
+                                            {/* Hình ảnh */}
+                                            {sliderImages[currentSlide].link ? (
+                                                <a
+                                                    href={sliderImages[currentSlide].link}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="block"
+                                                >
+                                                    <Image
+                                                        src={sliderImages[currentSlide].url}
+                                                        alt={sliderImages[currentSlide].alt || "Giao diện"}
+                                                        width={800}
+                                                        height={500}
+                                                        className="w-full object-cover transition-transform duration-700 hover:scale-105"
+                                                        style={{ maxHeight: '420px' }}
+                                                    />
+                                                </a>
+                                            ) : (
+                                                <Image
+                                                    src={sliderImages[currentSlide].url}
+                                                    alt={sliderImages[currentSlide].alt || "Giao diện"}
+                                                    width={800}
+                                                    height={500}
+                                                    className="w-full object-cover"
+                                                    style={{ maxHeight: '420px' }}
+                                                />
+                                            )}
 
-                                                {/* Thông tin giao diện */}
-                                                <div className="p-5 text-center bg-white">
-                                                    {sliderImages[currentSlide].link ? (
-                                                        <a
-                                                            href={sliderImages[currentSlide].link}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-xl font-bold text-gray-800 mb-3 hover:text-orange-500 transition-colors cursor-pointer block"
-                                                        >
-                                                            {sliderImages[currentSlide].alt || "Giao diện web"}
-                                                            <span className="text-orange-500 text-sm ml-2">→</span>
-                                                        </a>
-                                                    ) : (
-                                                        <h3 className="text-xl font-bold text-gray-800 mb-3">{sliderImages[currentSlide].alt || "Giao diện web"}</h3>
-                                                    )}
-                                                </div>
+                                            {/* Thông tin giao diện */}
+                                            <div className="p-4 text-center bg-white">
+                                                {sliderImages[currentSlide].link ? (
+                                                    <a
+                                                        href={sliderImages[currentSlide].link}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-lg font-bold text-gray-800 hover:text-orange-500 transition-colors cursor-pointer inline-flex items-center gap-1"
+                                                    >
+                                                        {sliderImages[currentSlide].alt || "Giao diện web"}
+                                                        <span className="text-orange-500 text-sm">→</span>
+                                                    </a>
+                                                ) : (
+                                                    <h3 className="text-lg font-bold text-gray-800">{sliderImages[currentSlide].alt || "Giao diện web"}</h3>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* Ảnh mờ bên phải - Ẩn trên mobile */}
-                                    <div className={`hidden lg:block absolute right-0 w-32 lg:w-40 h-[300px] z-0 translate-x-4 scale-90 transition-all duration-500 ${isAnimating && direction === "right" ? "-translate-x-8 opacity-100 scale-95" : isAnimating && direction === "left" ? "translate-x-12 opacity-0 scale-75" : ""
-                                        }`}>
-                                        <div className="w-full h-full bg-white rounded-xl shadow-lg overflow-hidden opacity-50 blur-[1px]">
-                                            <Image
-                                                src={sliderImages[(currentSlide + 1) % sliderImages.length].url}
-                                                alt={sliderImages[(currentSlide + 1) % sliderImages.length].alt || "Next"}
-                                                width={320}
-                                                height={300}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        </div>
-                                    </div>
-
                                     {/* Dots indicator */}
-                                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex justify-center gap-2">
+                                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex justify-center gap-2 z-30">
                                         {sliderImages.map((_, index) => (
                                             <button
                                                 key={index}
                                                 onClick={() => goToSlide(index)}
-                                            // className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${currentSlide === index
-                                            //     ? 'bg-orange-500 w-6'
-                                            //     : 'bg-gray-300 hover:bg-gray-400'
-                                            //     }`}
+                                                className={`w-2 h-2 rounded-full transition-all duration-300 ${currentSlide === index ? 'bg-orange-500 w-5' : 'bg-gray-300 hover:bg-gray-400'}`}
                                             />
                                         ))}
                                     </div>
@@ -719,7 +672,7 @@ function DesignWebPage() {
 
 
             {/* Filter Section - Thanh lọc giao diện */}
-            <div className="bg-white border-b border-gray-200 py-3 md:py-4 sticky top-0 z-40 backdrop-blur-sm bg-white/95">
+            <div className="border-b border-gray-200 py-3 md:py-4 sticky top-0 z-40 backdrop-blur-sm bg-white/95">
                 <div className="max-w-7xl mx-auto px-3 md:px-8">
                     <div ref={filterBarRef} className="relative">
                         {/* Left Arrow */}
@@ -741,14 +694,14 @@ function DesignWebPage() {
                                     setOpenDropdown(null);
                                     setShowAll(false);
                                 }}
-                                className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "all"
+                                className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group shrink-0 ${activeFilter === "all"
                                     ? "text-orange-600"
                                     : "text-gray-600 hover:text-orange-600"
                                     }`}
                             >
                                 <Grid3X3 className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
                                 <span>Tất cả</span>
-                                {activeFilter === "all" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                                {activeFilter === "all" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-orange-400 to-orange-600 rounded-full"></span>}
                             </button>
 
                             {/* Nút Khuyến mãi */}
@@ -758,14 +711,14 @@ function DesignWebPage() {
                                     setOpenDropdown(null);
                                     setShowAll(false);
                                 }}
-                                className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group flex-shrink-0 ${activeFilter === "sale"
+                                className={`flex items-center gap-2 px-4 md:px-4 py-2 font-semibold text-xs md:text-sm whitespace-nowrap transition-all duration-300 relative group shrink-0 ${activeFilter === "sale"
                                     ? "text-orange-600"
                                     : "text-gray-600 hover:text-orange-600"
                                     }`}
                             >
                                 <Tag className="w-4 md:w-5 h-4 md:h-5 text-orange-500" />
                                 <span>Khuyến mãi</span>
-                                {activeFilter === "sale" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                                {activeFilter === "sale" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-orange-400 to-orange-600 rounded-full"></span>}
                             </button>
 
                             {/* Danh mục từ database với dropdown types */}
@@ -783,10 +736,10 @@ function DesignWebPage() {
                                 const activeTypeForCat = categoryTypes.find(t => t._id === activeFilter) || null;
 
                                 return (
-                                    <div key={cat._id} className="relative category-dropdown flex-shrink-0">
+                                    <div key={cat._id} className="relative category-dropdown shrink-0">
                                         <button
                                             ref={(el) => { categoryButtonRefs.current[cat._id] = el; }}
-                                            onClick={(e) => {
+                                            onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                                 e.stopPropagation();
                                                 setActiveFilter(cat._id);
                                                 setOpenDropdown(isOpen ? null : cat._id);
@@ -802,17 +755,17 @@ function DesignWebPage() {
                                             {categoryTypes.length > 0 && (
                                                 <ChevronDown className={`w-3 md:w-4 h-3 md:h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                                             )}
-                                            {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"></span>}
+                                            {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-orange-400 to-orange-600 rounded-full"></span>}
                                         </button>
 
                                         {/* Dropdown menu cho types */}
                                         {isOpen && categoryTypes.length > 0 && (
                                             <DropdownPortal anchor={categoryButtonRefs.current[cat._id] || null} anchorBar={filterBarRef.current} open={isOpen}>
-                                                <div className="bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[200px] py-2 backdrop-blur-sm">
+                                                <div className="bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-50 py-2 backdrop-blur-sm">
                                                     {categoryTypes.map((type) => (
                                                         <button
                                                             key={type._id}
-                                                            onClick={(e) => {
+                                                            onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                                                 e.stopPropagation();
                                                                 setActiveFilter(type._id);
                                                                 setOpenDropdown(null);
@@ -848,7 +801,7 @@ function DesignWebPage() {
             <div className="bg-white">
                 <div className="max-w-7xl mx-auto px-4 md:px-8 py-4">
                     <form
-                        onSubmit={(e) => { e.preventDefault(); /* keep filtering via searchTerm state */ }}
+                        onSubmit={(e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); /* keep filtering via searchTerm state */ }}
                         className="flex flex-col md:flex-row items-center gap-3"
                         aria-label="Tìm giao diện"
                     >
@@ -858,7 +811,7 @@ function DesignWebPage() {
                                 type="text"
                                 placeholder="Tìm giao diện theo từ khóa, ví dụ: bán hàng, spa, nhà hàng..."
                                 value={searchTerm}
-                                onChange={(e) => { setSearchTerm(e.target.value); setShowAll(false); }}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setSearchTerm(e.target.value); setShowAll(false); }}
                                 className="w-full text-sm md:text-base pl-14 pr-28 md:pr-36 py-3 bg-white border border-gray-200 rounded-full shadow-sm focus:ring-2 focus:ring-orange-100 focus:border-orange-400 transition"
                                 aria-label="Tìm giao diện theo từ khóa"
                             />
@@ -1008,7 +961,7 @@ function DesignWebPage() {
                                                 <span className="text-sm sm:text-xl font-extrabold text-orange-600">{prod.sellingPrice ? prod.sellingPrice.toLocaleString() + '₫' : 'Liên hệ'}</span>
                                                 {prod.originalPrice && <span className="text-[10px] sm:text-xs text-gray-400 line-through">{prod.originalPrice.toLocaleString() + '₫'}</span>}
                                             </div>
-                                            <p className="text-[10px] sm:text-sm text-gray-600 line-clamp-2 sm:line-clamp-3 sm:min-h-[48px]">{stripHtml(prod.description)}</p>
+                                            <p className="text-[10px] sm:text-sm text-gray-600 line-clamp-2 sm:line-clamp-3 sm:min-h-12">{stripHtml(prod.description)}</p>
                                             <div className="mt-auto pt-2 sm:pt-4 flex gap-1.5 sm:gap-2 justify-center">
                                                 <a
                                                     href={prod.link || '#'}
