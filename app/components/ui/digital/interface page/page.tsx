@@ -287,14 +287,14 @@ function InterfacePage() {
                                         </div>
 
                                         {/* Mobile Image */}
-                                        <div className="md:hidden px-4 sm:px-6 pb-4">
-                                            <div className="relative w-full aspect-video md:aspect-[3/4] bg-gray-100 overflow-hidden rounded-lg">
+                                        <div className="md:hidden px-1 sm:px-2 pt-4 pb-4">
+                                            <div className="relative w-full aspect-[16/6] bg-gray-50 overflow-hidden rounded-lg border border-gray-100">
                                                 {interfaceItem.imageHorizontal || interfaceItem.image ? (
                                                     <Image
                                                         src={interfaceItem.imageHorizontal || interfaceItem.image || ''}
                                                         alt={interfaceItem.title}
                                                         fill
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-contain"
                                                     />
                                                 ) : (
                                                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-200 to-gray-300">
