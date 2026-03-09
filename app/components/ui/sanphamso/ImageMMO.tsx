@@ -45,27 +45,27 @@ function ImageMMO() {
                 {images.map((image, index) => (
                     <div
                         key={image._id ?? index}
-                        className="relative rounded-lg overflow-hidden bg-gray-200 shadow-md hover:shadow-lg transition-shadow duration-300 group"
+                        className="rounded-lg overflow-hidden bg-white shadow-md hover:shadow-lg transition-shadow duration-300 flex flex-col"
                     >
                         {image.link ? (
                             <a href={image.link} target="_blank" rel="noreferrer">
                                 <img
                                     src={image.imageUrl ?? '/images/placeholder.png'}
                                     alt={image.title ?? image.alt ?? 'Image'}
-                                    className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                                    className="w-full object-contain"
                                 />
                             </a>
                         ) : (
                             <img
                                 src={image.imageUrl ?? '/images/placeholder.png'}
                                 alt={image.title ?? image.alt ?? 'Image'}
-                                className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                                className="w-full object-contain"
                             />
                         )}
 
                         {image.title && (
-                            <div className="absolute left-0 right-0 bottom-0 bg-white/90 py-2 px-3 transition-all duration-300 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 pointer-events-none group-hover:pointer-events-auto">
-                                <span className="text-gray-900 font-semibold text-lg text-center block truncate">
+                            <div className="py-2 px-3 bg-white">
+                                <span className="text-gray-900 font-semibold text-sm text-center block truncate">
                                     {image.title}
                                 </span>
                             </div>
