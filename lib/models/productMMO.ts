@@ -10,6 +10,7 @@ export interface IProductMMO extends Document {
   tags: string[];
   variants?: Array<{
     _id?: string;
+    title?: string;
     name: string;
     sellingPrice: number;
     originalPrice: number;
@@ -39,6 +40,7 @@ const ProductMMOSchema: Schema = new Schema({
   images: { type: [String], default: [] },
   tags: { type: [String], default: [] },
   variants: [{
+    title: { type: String, default: '' },
     name: { type: String, required: true },
     sellingPrice: { type: Number, required: true },
     originalPrice: { type: Number, required: true },

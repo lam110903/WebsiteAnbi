@@ -31,6 +31,7 @@ interface Category {
 
 interface Variant {
     _id?: string;
+    title?: string;
     name: string;
     sellingPrice: number;
     originalPrice: number;
@@ -44,8 +45,10 @@ function ProductMMOPage() {
     const [isOpen, setIsOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [variantTitle, setVariantTitle] = useState('');
     const [variantName, setVariantName] = useState('');
     const [variantSellingPrice, setVariantSellingPrice] = useState(0);
+    const [variantOriginalPrice, setVariantOriginalPrice] = useState(0);
     const [variantImage, setVariantImage] = useState<string>('');
     const [editingVariantIndex, setEditingVariantIndex] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
@@ -257,9 +260,10 @@ function ProductMMOPage() {
                         const updatedVariants = [...(prev.variants || [])];
                         updatedVariants[editingVariantIndex] = {
                             ...updatedVariants[editingVariantIndex],
+                            title: variantTitle,
                             name: variantName,
                             sellingPrice: variantSellingPrice,
-                            originalPrice: 0,
+                            originalPrice: variantOriginalPrice,
                             images: [variantImage],
                             inventory: 0
                         };
@@ -270,8 +274,9 @@ function ProductMMOPage() {
                     try {
                         const variantData = {
                             name: variantName,
+                            title: variantTitle,
                             sellingPrice: variantSellingPrice,
-                            originalPrice: 0,
+                            originalPrice: variantOriginalPrice,
                             images: [variantImage],
                             inventory: 0
                         };
@@ -298,17 +303,20 @@ function ProductMMOPage() {
                     variants: [
                         ...(prev.variants || []),
                         {
+                            title: variantTitle,
                             name: variantName,
                             sellingPrice: variantSellingPrice,
-                            originalPrice: 0, // default value
+                            originalPrice: variantOriginalPrice,
                             images: [variantImage],
-                            inventory: 0 // default value
+                            inventory: 0
                         }
                     ]
                 }));
             }
+            setVariantTitle('');
             setVariantName('');
             setVariantSellingPrice(0);
+            setVariantOriginalPrice(0);
             setVariantImage('');
         }
     };
@@ -360,8 +368,10 @@ function ProductMMOPage() {
         }
         if (editingVariantIndex === index) {
             setEditingVariantIndex(null);
+            setVariantTitle('');
             setVariantName('');
             setVariantSellingPrice(0);
+            setVariantOriginalPrice(0);
             setVariantImage('');
         }
         setConfirmDeleteVariantIndex(null);
@@ -374,8 +384,10 @@ function ProductMMOPage() {
     const handleEditVariant = (index: number) => {
         const variant = formData.variants?.[index];
         if (variant) {
+            setVariantTitle(variant.title || '');
             setVariantName(variant.name);
             setVariantSellingPrice(variant.sellingPrice);
+            setVariantOriginalPrice(variant.originalPrice);
             setVariantImage(variant.images[0] || '');
             setEditingVariantIndex(index);
         }
@@ -430,8 +442,10 @@ function ProductMMOPage() {
                     isBestSelling: false,
                 });
                 setInitialDiscountCode('');
+                setVariantTitle('');
                 setVariantName('');
                 setVariantSellingPrice(0);
+                setVariantOriginalPrice(0);
                 // Removed unused resets for originalPrice, inventory, and images
                 alert(editingId ? 'Cập nhật sản phẩm thành công' : 'Thêm sản phẩm thành công');
             } else {
@@ -516,8 +530,10 @@ function ProductMMOPage() {
                                 isBestSelling: false,
                             });
                             setInitialDiscountCode('');
+                            setVariantTitle('');
                             setVariantName('');
                             setVariantSellingPrice(0);
+                            setVariantOriginalPrice(0);
                             // Removed unused resets for originalPrice, inventory, and images
                         }}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2"
@@ -729,7 +745,17 @@ function ProductMMOPage() {
                                             {/* Add New Variant Form */}
                                             <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                                                 <h4 className="font-medium text-gray-900 mb-3">Thêm loại sản phẩm mới</h4>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                                <div className="mb-4">
+                                                    <label className="block text-sm font-medium text-gray-700 mb-1">Tiêu đề loại</label>
+                                                    <input
+                                                        type="text"
+                                                        value={variantTitle}
+                                                        onChange={(e) => setVariantTitle(e.target.value)}
+                                                        placeholder="VD: Chọn gói, Chọn loại tài khoản..."
+                                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                    />
+                                                </div>
+                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                                                     <div>
                                                         <label className="block text-sm font-medium text-gray-700 mb-1">Tên loại *</label>
                                                         <input
@@ -741,12 +767,22 @@ function ProductMMOPage() {
                                                         />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-sm font-medium text-gray-700 mb-1">Giá loại *</label>
+                                                        <label className="block text-sm font-medium text-gray-700 mb-1">Giá gốc *</label>
+                                                        <input
+                                                            type="number"
+                                                            value={variantOriginalPrice}
+                                                            onChange={(e) => setVariantOriginalPrice(parseFloat(e.target.value))}
+                                                            placeholder="Nhập giá gốc"
+                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 mb-1">Giá bán *</label>
                                                         <input
                                                             type="number"
                                                             value={variantSellingPrice}
                                                             onChange={(e) => setVariantSellingPrice(parseFloat(e.target.value))}
-                                                            placeholder="Nhập giá loại"
+                                                            placeholder="Nhập giá bán"
                                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                         />
                                                     </div>
@@ -798,23 +834,45 @@ function ProductMMOPage() {
                                                                 <div className="flex-1">
                                                                     {editingVariantIndex === idx ? (
                                                                         <>
+                                                                            <label className="block text-xs text-gray-500 mb-1">Tiêu đề loại</label>
+                                                                            <input
+                                                                                type="text"
+                                                                                value={variantTitle}
+                                                                                onChange={e => setVariantTitle(e.target.value)}
+                                                                                placeholder="Tiêu đề loại"
+                                                                                className="w-full px-2 py-1 border border-gray-300 rounded mb-2"
+                                                                            />
+                                                                            <label className="block text-xs text-gray-500 mb-1">Tên loại</label>
                                                                             <input
                                                                                 type="text"
                                                                                 value={variantName}
                                                                                 onChange={e => setVariantName(e.target.value)}
+                                                                                placeholder="Tên loại"
                                                                                 className="w-full px-2 py-1 border border-gray-300 rounded mb-2"
                                                                             />
+                                                                            <label className="block text-xs text-gray-500 mb-1">Giá gốc</label>
+                                                                            <input
+                                                                                type="number"
+                                                                                value={variantOriginalPrice}
+                                                                                onChange={e => setVariantOriginalPrice(parseFloat(e.target.value))}
+                                                                                placeholder="Giá gốc"
+                                                                                className="w-full px-2 py-1 border border-gray-300 rounded mb-2"
+                                                                            />
+                                                                            <label className="block text-xs text-gray-500 mb-1">Giá bán</label>
                                                                             <input
                                                                                 type="number"
                                                                                 value={variantSellingPrice}
                                                                                 onChange={e => setVariantSellingPrice(parseFloat(e.target.value))}
+                                                                                placeholder="Giá bán"
                                                                                 className="w-full px-2 py-1 border border-gray-300 rounded"
                                                                             />
                                                                         </>
                                                                     ) : (
                                                                         <>
+                                                                            <div className="text-xs text-blue-600 font-medium mb-1">{variant.title}</div>
                                                                             <div className="font-semibold text-gray-900">{variant.name}</div>
-                                                                            <div className="text-sm text-gray-700">Giá loại: {variant.sellingPrice.toLocaleString()} đ</div>
+                                                                            <div className="text-sm text-gray-500 line-through">Giá gốc: {variant.originalPrice.toLocaleString()} đ</div>
+                                                                            <div className="text-sm text-gray-700">Giá bán: {variant.sellingPrice.toLocaleString()} đ</div>
                                                                         </>
                                                                     )}
                                                                 </div>
@@ -830,22 +888,27 @@ function ProductMMOPage() {
                                                                                             const updatedVariants = [...(prev.variants || [])];
                                                                                             updatedVariants[idx] = {
                                                                                                 ...updatedVariants[idx],
+                                                                                                title: variantTitle,
                                                                                                 name: variantName,
-                                                                                                sellingPrice: variantSellingPrice
+                                                                                                sellingPrice: variantSellingPrice,
+                                                                                                originalPrice: variantOriginalPrice
                                                                                             };
                                                                                             return { ...prev, variants: updatedVariants };
                                                                                         });
                                                                                         setEditingVariantIndex(null);
+                                                                                        setVariantTitle('');
                                                                                         setVariantName('');
                                                                                         setVariantSellingPrice(0);
+                                                                                        setVariantOriginalPrice(0);
                                                                                         setVariantImage('');
                                                                                     } else {
                                                                                         // Gọi API PATCH để update variant
                                                                                         try {
                                                                                             const variantData = {
+                                                                                                title: variantTitle,
                                                                                                 name: variantName,
                                                                                                 sellingPrice: variantSellingPrice,
-                                                                                                originalPrice: 0,
+                                                                                                originalPrice: variantOriginalPrice,
                                                                                                 images: [variant.images[0]],
                                                                                                 inventory: 0
                                                                                             };
@@ -873,8 +936,10 @@ function ProductMMOPage() {
                                                                                                     } catch { }
                                                                                                 }
                                                                                                 setEditingVariantIndex(null);
+                                                                                                setVariantTitle('');
                                                                                                 setVariantName('');
                                                                                                 setVariantSellingPrice(0);
+                                                                                                setVariantOriginalPrice(0);
                                                                                                 setVariantImage('');
                                                                                             } else {
                                                                                                 const errorData = await response.json();
@@ -894,8 +959,10 @@ function ProductMMOPage() {
                                                                             type="button"
                                                                             onClick={() => {
                                                                                 setEditingVariantIndex(null);
+                                                                                setVariantTitle('');
                                                                                 setVariantName('');
                                                                                 setVariantSellingPrice(0);
+                                                                                setVariantOriginalPrice(0);
                                                                                 setVariantImage('');
                                                                             }}
                                                                             className="bg-gray-300 text-gray-800 px-3 py-1 rounded-lg hover:bg-gray-400"
@@ -908,8 +975,10 @@ function ProductMMOPage() {
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => {
+                                                                                setVariantTitle(variant.title || '');
                                                                                 setVariantName(variant.name);
                                                                                 setVariantSellingPrice(variant.sellingPrice);
+                                                                                setVariantOriginalPrice(variant.originalPrice);
                                                                                 setVariantImage(variant.images[0] || '');
                                                                                 setEditingVariantIndex(idx);
                                                                             }}

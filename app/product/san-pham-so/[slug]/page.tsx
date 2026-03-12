@@ -32,6 +32,7 @@ interface Product {
 
 interface Variant {
     _id?: string;
+    title?: string;
     name: string;
     images: string[];
     sellingPrice: number;
@@ -569,7 +570,7 @@ function ProductDetail() {
             const finalTotal = discountedTotal != null ? discountedTotal : totalPrice;
             const orderData = {
                 productId: product._id,
-                productName: product.name,
+                productName: selectedVariant?.title || product.name,
                 productImage: (selectedVariant && selectedVariant.images && selectedVariant.images[0]) || (product.images && product.images[0]) || '',
                 variantName: selectedVariant?.name || '',
                 variantId: selectedVariant?._id || undefined,
@@ -894,7 +895,7 @@ function ProductDetail() {
                             {/* Product Name */}
                             <div>
                                 <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1">
-                                    {product.name}
+                                    {selectedVariant?.title || product.name}
                                 </h1>
                                 {/* Price Section - now directly under name */}
                                 <div className="bg-gray-50 p-3 rounded-lg mb-1">
@@ -1043,7 +1044,7 @@ function ProductDetail() {
                                                         className="w-32 h-32 sm:w-24 sm:h-24 object-cover rounded mb-4 border max-w-full"
                                                         style={{ maxWidth: '100%', height: 'auto' }}
                                                     />
-                                                    <div className="font-bold text-lg text-gray-900 text-center mb-1 break-words">{product.name}{selectedVariant ? ` - ${selectedVariant.name}` : ''}</div>
+                                                    <div className="font-bold text-lg text-gray-900 text-center mb-1 break-words">{selectedVariant?.title || product.name}{selectedVariant && !selectedVariant.title ? ` - ${selectedVariant.name}` : ''}</div>
                                                     <div className="text-red-600 font-black text-2xl mb-3">{variantSellingPrice.toLocaleString('vi-VN')}đ</div>
                                                     <div className="text-left w-full">
                                                         <div className="font-semibold text-base text-gray-700 mb-1">Lưu ý:</div>
