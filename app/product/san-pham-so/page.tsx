@@ -19,6 +19,9 @@ function SanPhamSo() {
     const [searchValue, setSearchValue] = useState('');
     const [showCategories, setShowCategories] = useState(false);
     const [productCategories, setProductCategories] = useState<string[]>([]);
+    const [allProducts, setAllProducts] = useState<{ _id?: string; name: string; images?: string[]; category?: string }[]>([]);
+    const [searchResults, setSearchResults] = useState<{ _id?: string; name: string; images?: string[] }[]>([]);
+    const [showResults, setShowResults] = useState(false);
     const desktopCategoriesRef = React.useRef<HTMLDivElement>(null);
     const mobileCategoriesRef = React.useRef<HTMLDivElement>(null);
     const router = useRouter();
@@ -32,8 +35,9 @@ function SanPhamSo() {
                 const res = await fetch('/api/admin/products-mmo');
                 if (!res.ok) throw new Error('Lỗi khi lấy sản phẩm');
                 const data = await res.json();
-                type Product = { category?: string };
+                type Product = { _id?: string; name: string; images?: string[]; category?: string };
                 const products: Product[] = Array.isArray(data.data) ? data.data : [];
+                setAllProducts(products);
                 // Lấy unique category, loại bỏ undefined/null/empty
                 const categories = Array.from(new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c && c.trim() !== ''))));
                 setProductCategories(categories);
@@ -103,10 +107,26 @@ function SanPhamSo() {
         };
     }, [showCategories]);
 
+    const slugify = (s?: string) => {
+        if (!s) return '';
+        return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+    };
+
+    const filterProducts = (value: string) => {
+        if (!value.trim()) {
+            setSearchResults([]);
+            setShowResults(false);
+            return;
+        }
+        const lower = value.toLowerCase();
+        const results = allProducts.filter(p => p.name.toLowerCase().includes(lower)).slice(0, 8);
+        setSearchResults(results);
+        setShowResults(results.length > 0);
+    };
+
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        // Xử lý logic tìm kiếm tại đây
-        console.log('Đang tìm kiếm:', searchValue);
+        filterProducts(searchValue);
     };
 
     return (
@@ -198,23 +218,48 @@ function SanPhamSo() {
                         </div>
                         {/* Thanh tìm kiếm và số dư tài khoản */}
                         <div className="flex-1 flex flex-row md:flex-row md:items-center md:justify-center w-full gap-2 md:gap-4">
-                            <form onSubmit={handleSearch} className="w-full max-w-md mx-auto md:mx-0">
-                                <div className="group flex items-center bg-gray-50 rounded-full border border-gray-200 hover:border-blue-400 hover:bg-white transition-all duration-300 overflow-hidden shadow-inner w-full">
-                                    <input
-                                        type="text"
-                                        placeholder="Tìm sản phẩm số..."
-                                        value={searchValue}
-                                        onChange={(e) => setSearchValue(e.target.value)}
-                                        className="flex-1 px-4 py-2 bg-transparent outline-none text-sm text-gray-700 placeholder-gray-400"
-                                    />
-                                    <button
-                                        type="submit"
-                                        className="pr-3 pl-2 text-gray-400 group-hover:text-blue-500 transition-colors"
-                                    >
-                                        <FiSearch size={20} />
-                                    </button>
-                                </div>
-                            </form>
+                            <div className="relative w-full max-w-md mx-auto md:mx-0">
+                                <form onSubmit={handleSearch} className="w-full">
+                                    <div className="group flex items-center bg-gray-50 rounded-full border border-gray-200 hover:border-blue-400 hover:bg-white transition-all duration-300 overflow-hidden shadow-inner w-full">
+                                        <input
+                                            type="text"
+                                            placeholder="Tìm sản phẩm số..."
+                                            value={searchValue}
+                                            onChange={(e) => { setSearchValue(e.target.value); filterProducts(e.target.value); }}
+                                            onFocus={() => { if (searchResults.length > 0) setShowResults(true); }}
+                                            onBlur={() => setTimeout(() => setShowResults(false), 150)}
+                                            className="flex-1 px-4 py-2 bg-transparent outline-none text-sm text-gray-700 placeholder-gray-400"
+                                        />
+                                        <button
+                                            type="submit"
+                                            className="pr-3 pl-2 text-gray-400 group-hover:text-blue-500 transition-colors"
+                                        >
+                                            <FiSearch size={20} />
+                                        </button>
+                                    </div>
+                                </form>
+                                {showResults && (
+                                    <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-72 overflow-auto">
+                                        <ul>
+                                            {searchResults.map((p, idx) => (
+                                                <li key={p._id || idx}>
+                                                    <Link
+                                                        href={`/product/san-pham-so/${slugify(p.name)}`}
+                                                        onClick={() => { setShowResults(false); setSearchValue(''); }}
+                                                        className="flex items-center gap-3 px-4 py-2 hover:bg-blue-50 text-sm text-gray-700"
+                                                    >
+                                                        {p.images?.[0] && (
+                                                            // eslint-disable-next-line @next/next/no-img-element
+                                                            <img src={p.images[0]} alt={p.name} className="w-8 h-8 object-cover rounded flex-shrink-0" />
+                                                        )}
+                                                        <span className="line-clamp-1">{p.name}</span>
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
                             {/* Số dư tài khoản - responsive */}
                             <div className="flex items-center gap-1 px-2 py-1 bg-white border border-blue-100 rounded-full shadow-sm w-auto min-w-[80px] max-w-[120px] md:min-w-[110px] md:max-w-xs mr-0 md:mr-4 mt-0 md:mt-0">
                                 <Wallet size={16} className="text-blue-500" />
