@@ -59,7 +59,7 @@ export default function Home() {
                 </SectionWrapper> */}
 
                 {/* Slidebarhandle should mount immediately (not wait for in-view) */}
-                <Slidebarhandle />
+                {/* <Slidebarhandle /> */}
 
                 <SectionWrapper>
                     <PriceQuote />
