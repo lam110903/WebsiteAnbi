@@ -8,6 +8,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   await connectDB();
   const mongoose = (await import('mongoose')).default;
   const db = mongoose.connection;
+  const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parseMoney = (v: unknown): number => {
+    if (v === undefined || v === null) return 0;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    try {
+      const s = String(v);
+      const digits = s.replace(/[^0-9-]/g, '');
+      return digits ? Number(digits) : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const normalizeVndBalance = (balance: number, payableTotal = 0): number => {
+    if (balance > 0 && balance < 10000 && !Number.isInteger(balance)) {
+      const scaled = Math.round(balance * 1000);
+      if (payableTotal <= 0 || scaled >= payableTotal) return scaled;
+    }
+    return Math.round(balance);
+  };
   // Helper: produce a normalized list of purchased products for an order
   const getPurchasedProducts = (order: Record<string, unknown> | null): Array<Record<string, unknown>> => {
     if (!order) return [];
@@ -31,23 +50,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === 'POST') {
     try {
       const { order, userEmail, userUid, voucher, discountAmount } = req.body;
-      if (!order || !userEmail) {
+      const normalizedUserEmail = String(userEmail ?? '').trim().toLowerCase();
+      if (!order || !normalizedUserEmail) {
         return res.status(400).json({ message: 'Thiếu thông tin đơn hàng hoặc email.' });
       }
+      const subtotal = parseMoney(order.originalTotalPrice ?? order.totalPrice);
+      const explicitFinal = parseMoney(order.finalTotal ?? order.totalPrice);
+      const discount = parseMoney(discountAmount ?? order.discountAmount);
+      const payableTotal = explicitFinal > 0 ? explicitFinal : Math.max(0, subtotal - discount);
+
       // Kiểm tra tài khoản trong collection `webusers` (model WebUser)
-      let user = await WebUser.findOne({ email: userEmail }).lean();
+      let user = await WebUser.findOne({ email: normalizedUserEmail }).lean();
+      if (!user) {
+        user = await WebUser.findOne({ email: { $regex: new RegExp(`^${escapeRegExp(normalizedUserEmail)}$`, 'i') } }).lean();
+      }
       // Fallback: nếu không tìm theo email thì tìm theo uid
       if (!user && userUid) {
         user = await WebUser.findOne({ uid: userUid }).lean();
       }
       if (user) {
-        const userBalanceNum = user.balance !== undefined && user.balance !== null ? Number(user.balance) : 0;
-        if (userBalanceNum < (order.totalPrice || 0)) {
-          return res.status(400).json({ message: 'Không đủ số dư.' });
+        const rawUserBalance = parseMoney(user.balance);
+        const userBalanceNum = normalizeVndBalance(rawUserBalance, payableTotal);
+        if (userBalanceNum < payableTotal) {
+          return res.status(400).json({
+            message: 'Không đủ số dư.',
+            debug: {
+              rawUserBalance,
+              userBalanceNum,
+              payableTotal,
+              subtotal,
+              explicitFinal,
+              discount,
+            },
+          });
         }
       }
       // Xử lý orderCode nếu có, tránh null gây lỗi duplicate key
       const orderToInsert = { ...order };
+      orderToInsert.originalTotalPrice = subtotal;
+      orderToInsert.totalPrice = payableTotal;
+      orderToInsert.finalTotal = payableTotal;
       // attach voucher info if provided
       if (voucher) {
         orderToInsert.voucher = voucher;
@@ -73,8 +115,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             return 0;
           }
         };
-        const current = parseBalance(user.balance);
-        const deduct = Number(order.totalPrice || 0);
+        const current = normalizeVndBalance(parseBalance(user.balance), payableTotal);
+        const deduct = payableTotal;
         const newBalanceNum = current - deduct;
         const finalBalance = newBalanceNum < 0 ? 0 : newBalanceNum;
         orderToInsert.previousBalance = current;
@@ -98,8 +140,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }).join('\n');
           const total = Number(orderToInsert.finalTotal ?? orderToInsert.totalPrice ?? 0);
           const info = (orderToInsert.info || {}) as Record<string, unknown>;
-          const buyerName = String(orderToInsert.buyerName ?? info.name ?? orderToInsert.buyerEmail ?? userEmail ?? 'Guest');
-          const buyerEmail = String(orderToInsert.buyerEmail ?? info.email ?? userEmail ?? '');
+          const buyerName = String(orderToInsert.buyerName ?? info.name ?? orderToInsert.buyerEmail ?? normalizedUserEmail ?? 'Guest');
+          const buyerEmail = String(orderToInsert.buyerEmail ?? info.email ?? normalizedUserEmail ?? '');
           const buyerPhone = String(orderToInsert.buyerPhone ?? info.phone ?? info?.phone ?? '');
           const buyerLines = [`Người mua: ${buyerName}`, buyerEmail ? `Email: ${buyerEmail}` : '', buyerPhone ? `SĐT: ${buyerPhone}` : ''].filter(Boolean).join(' | ');
           const messageText = [`<b>Đơn hàng MMO mới</b>`, `Mã: ${orderToInsert.orderCode}`, buyerLines, `Tổng: ${total.toLocaleString('vi-VN')}đ`, items ? `Sản phẩm:\n${items}` : ''].filter(Boolean).join('\n');
@@ -116,11 +158,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // Nếu là user thật thì trừ số dư
       if (user) {
-        const finalBalance = orderToInsert.balanceAfter ?? (Number(user.balance || 0) - Number(order.totalPrice || 0));
+        const finalBalance = orderToInsert.balanceAfter ?? (normalizeVndBalance(parseMoney(user.balance), payableTotal) - payableTotal);
         if (user && user._id) {
           await WebUser.updateOne({ _id: user._id }, { $set: { balance: finalBalance } });
         } else {
-          await WebUser.updateOne({ email: userEmail }, { $set: { balance: finalBalance } });
+          await WebUser.updateOne({ email: normalizedUserEmail }, { $set: { balance: finalBalance } });
         }
         return res.status(200).json({ success: true, newBalance: finalBalance, _id: insertResult.insertedId, purchasedProducts: getPurchasedProducts(orderToInsert) });
       } else {
@@ -150,7 +192,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // If caller supplies uid, return balance by uid (useful when email not present)
       if (uid && typeof uid === 'string') {
         const userByUid = await WebUser.findOne({ uid }).lean();
-        const balanceNum = userByUid ? parseBalance(userByUid.balance) : 0;
+        const balanceNum = userByUid ? normalizeVndBalance(parseBalance(userByUid.balance)) : 0;
         const userExists = !!userByUid;
         return res.status(200).json({ order: null, balance: balanceNum, userExists });
       }
@@ -174,14 +216,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             // use byCode as order
             const buyerEmail = byCode.buyerEmail as string | undefined;
             const user = buyerEmail ? await WebUser.findOne({ email: buyerEmail }).lean() : null;
-            const balanceNum = user ? parseBalance(user.balance) : 0;
+            const balanceNum = user ? normalizeVndBalance(parseBalance(user.balance)) : 0;
             const userExists = !!user;
             const enrichedByCode = { ...(byCode as Record<string, unknown>), purchasedProducts: getPurchasedProducts(byCode as Record<string, unknown>) };
             return res.status(200).json({ order: enrichedByCode, balance: balanceNum, userExists });
           }
           const buyerEmail = order.buyerEmail as string | undefined;
           const user = buyerEmail ? await WebUser.findOne({ email: buyerEmail }).lean() : null;
-          const balanceNum = user ? parseBalance(user.balance) : 0;
+          const balanceNum = user ? normalizeVndBalance(parseBalance(user.balance)) : 0;
           const userExists = !!user;
           const enriched = { ...(order as Record<string, unknown>), purchasedProducts: getPurchasedProducts(order as Record<string, unknown>) };
           return res.status(200).json({ order: enriched, balance: balanceNum, userExists });
@@ -193,9 +235,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // Nếu có email, lấy đơn hàng mới nhất theo email
       if (email && typeof email === 'string') {
-        const order = await db.collection('orders').find({ buyerEmail: email }).sort({ _id: -1 }).limit(1).toArray();
-        const user = await WebUser.findOne({ email }).lean();
-        const balanceNum = user ? parseBalance(user.balance) : 0;
+        const normalizedEmail = email.trim().toLowerCase();
+        const order = await db.collection('orders').find({ buyerEmail: normalizedEmail }).sort({ _id: -1 }).limit(1).toArray();
+        let user = await WebUser.findOne({ email: normalizedEmail }).lean();
+        if (!user) {
+          user = await WebUser.findOne({ email: { $regex: new RegExp(`^${escapeRegExp(normalizedEmail)}$`, 'i') } }).lean();
+        }
+        const balanceNum = user ? normalizeVndBalance(parseBalance(user.balance)) : 0;
         const userExists = !!user;
         const ord = order[0] || null;
         const enriched = ord ? { ...(ord as Record<string, unknown>), purchasedProducts: getPurchasedProducts(ord as Record<string, unknown>) } : null;

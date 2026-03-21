@@ -349,7 +349,7 @@ function ProductDetail() {
                     return;
                 }
             }
-        } catch (e) {
+        } catch {
             // ignore
         }
     }, [product, searchParams]);
@@ -502,6 +502,7 @@ function ProductDetail() {
                 setFormError('Không tìm thấy thông tin sản phẩm.');
                 return;
             }
+            const normalizedBuyerEmail = buyerEmail.trim().toLowerCase();
             // Lấy số dư thực tế từ API nếu có email
             let currentBalance: number | null = null;
             let userExists = false;
@@ -516,11 +517,18 @@ function ProductDetail() {
                     return 0;
                 }
             };
-            if (buyerEmail) {
-                const balanceRes = await fetch(`/api/sanphamso/order?email=${encodeURIComponent(buyerEmail)}`);
+            const normalizeDisplayedBalance = (balance: number, expectedTotal = 0): number => {
+                if (balance > 0 && balance < 10000 && !Number.isInteger(balance)) {
+                    const scaled = Math.round(balance * 1000);
+                    if (expectedTotal <= 0 || scaled >= expectedTotal) return scaled;
+                }
+                return Math.round(balance);
+            };
+            if (normalizedBuyerEmail) {
+                const balanceRes = await fetch(`/api/sanphamso/order?email=${encodeURIComponent(normalizedBuyerEmail)}`);
                 if (balanceRes.ok) {
                     const balanceData = await balanceRes.json();
-                    console.log('Balance API response:', balanceData, 'buyerEmail:', buyerEmail);
+                    console.log('Balance API response:', balanceData, 'buyerEmail:', normalizedBuyerEmail);
                     if (balanceData) {
                         if (balanceData.balance != null) currentBalance = parseBalanceClient(balanceData.balance);
                         userExists = !!balanceData.userExists;
@@ -529,45 +537,47 @@ function ProductDetail() {
                     console.log('Balance API fetch failed:', balanceRes.status, await balanceRes.text());
                 }
             }
-            // Fallback: if API says user doesn't exist but we have Firebase uid, try users/list by uid
+            // Fallback: if API says user doesn't exist but we have Firebase uid, query by uid directly
             const firebaseUid = user && (user as { uid?: string }).uid ? (user as { uid?: string }).uid : undefined;
             if (!userExists && firebaseUid) {
                 try {
-                    const resList = await fetch('/api/admin/users/list');
-                    if (resList.ok) {
-                        const dataList = await resList.json();
-                        type AdminUser = { id: string; balance?: number | string; totalRecharged?: number; group?: string; points?: number };
-                        const match = (dataList.users || [] as AdminUser[]).find((u: AdminUser) => u.id === firebaseUid);
-                        console.log('Fallback users/list lookup result for uid', firebaseUid, match);
-                        if (match) {
-                            currentBalance = typeof match.balance === 'number' ? match.balance : parseBalanceClient(match.balance);
+                    const uidRes = await fetch(`/api/sanphamso/order?uid=${encodeURIComponent(firebaseUid)}`);
+                    if (uidRes.ok) {
+                        const uidData = await uidRes.json();
+                        console.log('Fallback uid lookup result:', uidData);
+                        if (uidData && uidData.userExists) {
+                            currentBalance = parseBalanceClient(uidData.balance);
                             userExists = true;
                         }
                     }
                 } catch (err) {
-                    console.error('Fallback users/list fetch failed', err);
+                    console.error('Fallback uid balance fetch failed', err);
                 }
             }
-            console.log('Balance check:', { currentBalance, userExists, typeofCurrentBalance: typeof currentBalance, totalPrice, typeofTotalPrice: typeof totalPrice, variantSellingPrice, typeofVariant: typeof variantSellingPrice });
-            console.log('Compare numbers:', { currentBalanceNum: Number(currentBalance ?? 0), totalPrice: Number(totalPrice) });
+            const finalTotal = discountedTotal != null ? discountedTotal : totalPrice;
+            const normalizedBalance = normalizeDisplayedBalance(Number(currentBalance ?? 0), Number(finalTotal));
+            console.log('Balance check:', {
+                currentBalance,
+                normalizedBalance,
+                userExists,
+                totalPrice,
+                discountedTotal,
+                finalTotal,
+                variantSellingPrice
+            });
+            console.log('Compare numbers:', { currentBalanceNum: Number(normalizedBalance), finalTotal: Number(finalTotal) });
             // Nếu user không tồn tại trong DB
             if (!userExists) {
-                if (user && user.email && user.email === buyerEmail) {
-                    // user authenticated but no DB record -> treat as zero balance
-                    currentBalance = 0;
-                } else {
-                    setFormError('Vui lòng đăng nhập để tiếp tục.');
-                    setErrorType('auth');
-                    return;
-                }
+                setFormError('Không tìm thấy ví số dư của tài khoản. Vui lòng đăng nhập lại hoặc liên hệ hỗ trợ.');
+                setErrorType('auth');
+                return;
             }
-            const currentBalanceNum = Number(currentBalance ?? 0);
-            if (currentBalanceNum < totalPrice) {
+            if (Number(normalizedBalance) < Number(finalTotal)) {
                 setFormError('Số dư tài khoản không đủ để mua sản phẩm này.');
                 setErrorType('balance');
                 return;
             }
-            const finalTotal = discountedTotal != null ? discountedTotal : totalPrice;
+            setErrorType('');
             const orderData = {
                 productId: product._id,
                 productName: selectedVariant?.title || product.name,
@@ -580,16 +590,18 @@ function ProductDetail() {
                 productVersion: selectedVariant?.name || '',
                 quantity,
                 price: variantSellingPrice,
+                originalTotalPrice: totalPrice,
                 totalPrice: finalTotal,
+                finalTotal,
                 buyerName,
                 buyerPhone,
-                buyerEmail,
+                buyerEmail: normalizedBuyerEmail,
                 buyerNote,
             };
             const res = await fetch('/api/sanphamso/order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order: orderData, userEmail: buyerEmail, userUid: (user as { uid?: string })?.uid || null, voucher: appliedVoucher, discountAmount })
+                body: JSON.stringify({ order: orderData, userEmail: normalizedBuyerEmail, userUid: (user as { uid?: string })?.uid || null, voucher: appliedVoucher, discountAmount })
             });
             const result = await res.json();
             console.log('Order API response:', result);
