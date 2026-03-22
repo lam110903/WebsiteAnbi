@@ -89,7 +89,9 @@ function ChatBot() {
                             </div>
                         </div>
                         <button
+                            type="button"
                             onClick={toggleChat}
+                            aria-label="Đóng hộp chat"
                             className="hover:bg-blue-500 p-1 rounded-full transition-colors"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m18 6-12 12" /><path d="m6 6 12 12" /></svg>
@@ -129,6 +131,8 @@ function ChatBot() {
                                 disabled={loading}
                             />
                             <button
+                                type="button"
+                                aria-label="Gửi tin nhắn"
                                 className="text-blue-600 hover:text-blue-700 p-1 disabled:opacity-50"
                                 onClick={handleSend}
                                 disabled={loading || !input.trim()}
@@ -141,7 +145,9 @@ function ChatBot() {
             )}
             {/* Nút Icon Chat */}
             <button
+                type="button"
                 onClick={toggleChat}
+                aria-label={isOpen ? 'Đóng chat bot' : 'Mở chat bot'}
                 className={`${isOpen
                     ? 'bg-white shadow-lg'
                     : 'bg-transparent'

@@ -141,6 +141,7 @@ export default function CategoryPage() {
                             <div className="flex items-center gap-2">
                                 <label className="sr-only">Sắp xếp</label>
                                 <select
+                                    aria-label="Sắp xếp sản phẩm"
                                     value={sortOrder}
                                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortOrder(e.target.value as 'default' | 'price-asc' | 'price-desc')}
                                     className="px-3 py-2 border border-gray-200 rounded-md text-sm bg-white shadow-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
@@ -191,6 +192,7 @@ export default function CategoryPage() {
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-3">
                         <select
+                            aria-label="Sắp xếp sản phẩm trên di động"
                             value={sortOrder}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortOrder(e.target.value as 'default' | 'price-asc' | 'price-desc')}
                             className="flex-1 px-3 py-2 border border-gray-200 rounded-md text-sm bg-white focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"

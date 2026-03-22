@@ -35,6 +35,7 @@ export default function ZaloWidget() {
                 href={zaloHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="Mở chat Zalo"
                 className="group relative flex items-center justify-center w-14 h-14 md:w-16 md:h-16 bg-[#0068ff] rounded-full shadow-[0_8px_30px_rgb(0,104,255,0.4)] transition-all duration-300 hover:scale-110 active:scale-95"
             >
                 {/* Hiệu ứng vòng tròn lan tỏa (Ping Animation) */}

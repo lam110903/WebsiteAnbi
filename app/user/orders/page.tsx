@@ -337,6 +337,7 @@ function OrdersPage() {
                                 </div>
                                 <select
                                     name="status"
+                                    aria-label="Lọc trạng thái đơn hàng"
                                     value={filters.status}
                                     onChange={handleFilterChange}
                                     className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"

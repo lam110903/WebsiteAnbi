@@ -240,6 +240,7 @@ function TopUpPage() {
                                         <div className="mt-3 rounded-2xl border-2 border-blue-400 p-6 bg-white animate-slideDown">
                                             <div className="flex flex-wrap gap-3 items-center">
                                                 <select
+                                                    aria-label="Chọn mệnh giá thẻ"
                                                     className="border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-4 py-2 flex-shrink-0 w-full sm:w-auto min-w-[160px] max-w-full transition-all"
                                                     value={viettelValue}
                                                     onChange={e => setViettelValue(e.target.value)}

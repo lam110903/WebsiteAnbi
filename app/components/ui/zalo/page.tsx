@@ -31,6 +31,7 @@ export default function ZaloPage() {
                     href={zaloHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="Liên hệ Zalo"
                     className="relative flex items-center justify-center w-14 h-14 bg-[#0068ff] rounded-full shadow-lg transition-transform duration-300"
                 >
                     <img

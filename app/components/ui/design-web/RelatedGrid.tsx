@@ -102,6 +102,7 @@ export default function RelatedGrid({ initialProducts, categories }: Props) {
                     <div className="relative flex items-center px-3 md:px-4 w-full md:w-auto min-w-[180px] bg-white border border-gray-200 rounded-full shadow-sm hover:shadow-md transition-all">
                         <label className="sr-only">Ngành</label>
                         <select
+                            aria-label="Lọc theo ngành"
                             value={cat}
                             onChange={(e) => setCat(e.target.value)}
                             className="w-full py-3 pr-10 bg-transparent text-sm font-semibold text-gray-700 outline-none cursor-pointer appearance-none rounded-full"

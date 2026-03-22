@@ -41,6 +41,7 @@ function Search({ fields, onFieldChange, onSearch }: { fields?: Field[]; onField
                         <Monitor size={18} />
                     </div>
                     <select
+                        aria-label="Chọn lĩnh vực phần mềm"
                         onChange={e => onFieldChange ? onFieldChange(e.target.value || 'all') : undefined}
                         className="w-full md:w-[160px] py-3 pl-3 pr-8 bg-transparent text-sm font-bold text-gray-700 outline-none cursor-pointer appearance-none"
                     >

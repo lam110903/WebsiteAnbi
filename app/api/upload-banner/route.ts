@@ -23,7 +23,19 @@ export async function POST(req: Request) {
     // Upload to Cloudinary
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {
       cloudinary.v2.uploader.upload_stream(
-        { resource_type: 'image', folder: 'banners' },
+        {
+          resource_type: 'image',
+          folder: 'banners',
+          transformation: [
+            {
+              width: 1600,
+              height: 900,
+              crop: 'limit',
+              quality: 'auto:good',
+              fetch_format: 'auto',
+            },
+          ],
+        },
         (error: unknown, result?: UploadApiResponse) => {
           if (error || !result) reject(error ?? 'Unknown error');
           else resolve(result);

@@ -11,6 +11,11 @@ cloudinary.config({
 
 export const runtime = 'nodejs';
 
+function normalizeBannerUrl(url: string, width: number) {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
+  return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width},dpr_auto/`);
+}
+
 type CloudinaryResult = {
   secure_url: string;
   public_id: string;
@@ -29,9 +34,22 @@ export async function GET(req: NextRequest) {
     const query: QueryType = {};
     if (isActive !== null) query.isActive = isActive === 'true';
 
-    const banners = await BannerMMO.find(query).sort({ displayOrder: 1, createdAt: -1 }).exec();
+    const banners = await BannerMMO.find(query).sort({ displayOrder: 1, createdAt: -1 }).lean().exec();
+    const data = banners.map((item) => ({
+      ...item,
+      imageUrl: normalizeBannerUrl(String(item.imageUrl || ''), 1600),
+      imageUrlMobile: normalizeBannerUrl(String(item.imageUrl || ''), 768),
+      imageUrlTablet: normalizeBannerUrl(String(item.imageUrl || ''), 1200),
+    }));
 
-    return NextResponse.json({ success: true, data: banners, count: banners.length });
+    return NextResponse.json(
+      { success: true, data, count: data.length },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=86400',
+        },
+      }
+    );
   } catch (error) {
     console.error('Lỗi GET BannerMMO:', error);
     return NextResponse.json({ error: 'Lỗi khi lấy banner', details: String(error) }, { status: 500 });

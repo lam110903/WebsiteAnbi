@@ -396,6 +396,7 @@ function Webcontact() {
                                         <FaCommentAlt className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors pointer-events-none ${errors.subject ? 'text-red-400' : focusedField === 'subject' ? 'text-blue-500' : 'text-gray-400'}`} />
                                         <select
                                             name="subject"
+                                            aria-label="Chủ đề tư vấn"
                                             value={formData.subject}
                                             onChange={handleChange}
                                             onFocus={() => setFocusedField('subject')}
@@ -423,6 +424,7 @@ function Webcontact() {
                                         <FaBox className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors pointer-events-none ${errors.servicePackage ? 'text-red-400' : focusedField === 'servicePackage' ? 'text-blue-500' : 'text-gray-400'}`} />
                                         <select
                                             name="servicePackage"
+                                            aria-label="Gói dịch vụ"
                                             value={formData.servicePackage}
                                             onChange={handleChange}
                                             onFocus={() => setFocusedField('servicePackage')}
@@ -446,6 +448,7 @@ function Webcontact() {
                                         <FaIndustry className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors pointer-events-none ${errors.industry ? 'text-red-400' : focusedField === 'industry' ? 'text-blue-500' : 'text-gray-400'}`} />
                                         <select
                                             name="industry"
+                                            aria-label="Ngành nghề"
                                             value={formData.industry}
                                             onChange={handleChange}
                                             onFocus={() => setFocusedField('industry')}

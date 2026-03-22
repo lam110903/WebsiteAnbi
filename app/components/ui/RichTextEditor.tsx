@@ -91,13 +91,13 @@ export default function RichTextEditor({ value = '', onChange }: Props) {
                 <button type="button" onClick={() => exec('bold')} className="px-2 py-1 rounded border">B</button>
                 <button type="button" onClick={() => exec('italic')} className="px-2 py-1 rounded border">I</button>
                 <button type="button" onClick={() => exec('underline')} className="px-2 py-1 rounded border">U</button>
-                <select onChange={e => exec('fontName', e.target.value)} defaultValue="Arial" className="border rounded px-2 py-1">
+                <select aria-label="Chọn font chữ" onChange={e => exec('fontName', e.target.value)} defaultValue="Arial" className="border rounded px-2 py-1">
                     <option>Inter</option>
                     <option>Arial</option>
                     <option>Times New Roman</option>
                     <option>Georgia</option>
                 </select>
-                <select onChange={e => {
+                <select aria-label="Chọn cỡ chữ" onChange={e => {
                     const sz = e.target.value;
                     // insert span with style for selected text
                     const sel = window.getSelection();

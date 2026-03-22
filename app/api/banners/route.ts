@@ -4,6 +4,11 @@ import { deleteFromCloudinary } from '@/lib/cloudinaryDelete';
 
 export const runtime = 'nodejs';
 
+function normalizeBannerUrl(url: string, width: number) {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
+  return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width},dpr_auto/`);
+}
+
 export async function DELETE(req: Request) {
   try {
     await connectDB();
@@ -56,7 +61,24 @@ export async function GET() {
     if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
     const banners = mongoose.connection.db.collection('banners');
     const list = await banners.find({}).toArray();
-    return NextResponse.json({ banners: list });
+    const normalized = list.map((item) => {
+      const url = typeof item.url === 'string' ? item.url : '';
+      return {
+        ...item,
+        url: normalizeBannerUrl(url, 1600),
+        urlMobile: normalizeBannerUrl(url, 768),
+        urlTablet: normalizeBannerUrl(url, 1200),
+      };
+    });
+
+    return NextResponse.json(
+      { banners: normalized },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=86400',
+        },
+      }
+    );
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }

@@ -34,6 +34,7 @@ const LuckyWheelButton = () => {
             {/* 1. Vòng quay: Bỏ shadow-2xl để tránh quầng trắng, dùng filter drop-shadow thay thế */}
             <a
                 href="/lucky"
+                aria-label="Mở vòng quay may mắn"
                 className="relative w-24 h-24 md:w-20 md:h-20 rounded-full transition-all duration-500 flex items-center justify-center animate-spin-slow group-hover:animate-none z-10 overflow-hidden bg-transparent"
                 style={{ filter: 'drop-shadow(0 10px 15px rgba(0, 0, 0, 0.2))' }}
             >

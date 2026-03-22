@@ -44,7 +44,7 @@ function Header() {
         };
     }, [user]);
     type LangKey = "vi" | "en";
-    const [lang, setLang] = useState<LangKey>(() => {
+    const [lang] = useState<LangKey>(() => {
         if (typeof window !== "undefined") {
             return (localStorage.getItem("lang") as LangKey) || "vi";
         }
@@ -67,12 +67,6 @@ function Header() {
     useEffect(() => {
         localStorage.setItem("lang", lang);
     }, [lang]);
-
-    const handleLangToggle = (newLang: LangKey) => {
-        setLang(newLang);
-        setIsLangOpen(false);
-        setOpen(false);
-    };
 
     const texts: Record<LangKey, {
         home: string;
@@ -206,10 +200,7 @@ function Header() {
         `;
     };
 
-    // Ngôn ngữ thay thế (langAlt)
-    const langAlt = lang === "vi" ? "en" : "vi";
     const currentLangText = texts[lang];
-    const alternateLangText = texts[langAlt as LangKey];
 
     const pathname = usePathname();
 
@@ -300,10 +291,12 @@ function Header() {
                                 {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
                                 <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/services'))} !py-3`}>
                                     <button
+                                        type="button"
                                         ref={servicesButtonRef}
                                         onClick={() => setIsServicesOpen(s => !s)}
                                         aria-expanded={isServicesOpen}
                                         aria-haspopup="menu"
+                                        aria-label={currentLangText.service}
                                         className="flex items-center gap-1" // Loại bỏ text-blue-600/hover:text-blue-600 khỏi button, để div xử lý
                                     >
                                         {currentLangText.service}
@@ -371,10 +364,12 @@ function Header() {
                                 {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
                                 <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/product'))} !py-3`}>
                                     <button
+                                        type="button"
                                         ref={productsButtonRef}
                                         onClick={() => setIsProductOpen(s => !s)}
                                         aria-expanded={isProductOpen}
                                         aria-haspopup="menu"
+                                        aria-label={currentLangText.product}
                                         className="flex items-center gap-1" // Loại bỏ các class active không cần thiết trên button
                                     >
                                         {currentLangText.product}
@@ -448,7 +443,9 @@ function Header() {
                             )}
                         </Link>
                         <button
+                            type="button"
                             onClick={() => setOpen(!open)}
+                            aria-label={open ? "Đóng menu" : "Mở menu"}
                             className="text-gray-800 p-2 rounded-lg hover:bg-gray-100 active:scale-95 transition"
                         >
                             {open ? <X size={30} /> : <Menu size={30} />}
@@ -471,12 +468,12 @@ function Header() {
                         {/* MOBILE LOGO + CLOSE BUTTON */}
                         <div className="flex justify-between items-center pb-6 border-b border-gray-100">
                             <span className="text-xl font-extrabold text-gray-900">{currentLangText.logo}</span>
-                            <button onClick={() => setOpen(false)} className="text-gray-600 hover:text-red-500">
+                            <button type="button" onClick={() => setOpen(false)} aria-label="Đóng menu" className="text-gray-600 hover:text-red-500">
                                 <X size={24} />
                             </button>
                         </div>
 
-                        <ul className="flex flex-col gap-1 mt-4 text-gray-800 text-base font-medium">
+                        <nav className="flex flex-col gap-1 mt-4 text-gray-800 text-base font-medium" aria-label="Điều hướng di động">
                             {/* 💡 CẬP NHẬT: THÊM ACTIVE STATE CHO MOBILE */}
                             <Link href="/"
                                 className={`block py-3 transition ${isActivePath('/') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}
@@ -552,7 +549,7 @@ function Header() {
                                 <Profile texts={profileTexts} variant="mobile" onMenuClose={() => setOpen(false)} />
                             </div>
 
-                        </ul>
+                        </nav>
                     </div>
                 </div>
             </header>

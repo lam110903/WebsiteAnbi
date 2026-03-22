@@ -1,40 +1,22 @@
-"use client";
-
-import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import Header from "../components/layout/Header";
 import Banner from "../components/ui/Banner";
 import Footer from "../components/layout/Footer";
-import Slidebarhandle from "../components/ui/Slidebarhandle";
 import FeatureSection from "../components/ui/FeatureSection";
-import LogoTicker from "../components/ui/LogoTicker";
-import StatsCounter from "../components/ui/StatsCounter";
-import TestimonialCarousel from "../components/ui/Testimonials";
-import SideWebsite from "../components/ui/SideWebsite";
-import PriceQuote from "../components/ui/PriceQuote";
-import Webcontact from "../components/ui/Webcontact";
-import Blogs from "../components/ui/Blogs";
-import ChatBot from "../components/ui/chatbot/ChatBot";
 import CategorySection from "../components/ui/CategorySection";
-import LuckyWheelButton from "../components/layout/Lucky";
-import Outstanding from "../components/ui/digital/outstanding";
-import { useEffect } from "react"; // Thêm dòng này
-import ZaloPage from "../components/ui/zalo/page";
+import ViewTracker from "@/app/components/ui/ViewTracker";
 
-// Cấu hình hiệu ứng mặc định cho các section
-const revealVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.6 }
-    },
-};
+const PriceQuote = dynamic(() => import("../components/ui/PriceQuote"));
+const LogoTicker = dynamic(() => import("../components/ui/LogoTicker"));
+const SideWebsite = dynamic(() => import("../components/ui/SideWebsite"));
+const StatsCounter = dynamic(() => import("../components/ui/StatsCounter"));
+const TestimonialCarousel = dynamic(() => import("../components/ui/Testimonials"));
+const Webcontact = dynamic(() => import("../components/ui/Webcontact"));
+const Blogs = dynamic(() => import("../components/ui/Blogs"));
+const LuckyWheelButton = dynamic(() => import("../components/layout/Lucky"));
+const ZaloPage = dynamic(() => import("../components/ui/zalo/page"));
 
 export default function Home() {
-    // Gọi API tăng lượt truy cập
-    useEffect(() => {
-        fetch('/api/view', { method: 'POST' });
-    }, []);
     return (
         <>
             <Header />
@@ -44,73 +26,32 @@ export default function Home() {
 
             <main className="overflow-hidden"> {/* Tránh bị scroll ngang do animation */}
 
-                <SectionWrapper>
-                    <div className="mt-4">
-                        <FeatureSection />
-                    </div>
-                </SectionWrapper>
+                <div className="mt-4">
+                    <FeatureSection />
+                </div>
 
-                <SectionWrapper>
-                    <CategorySection />
-                </SectionWrapper>
+                <CategorySection />
 
-                {/* <SectionWrapper>
-                    <Outstanding />
-                </SectionWrapper> */}
+                <PriceQuote />
 
-                {/* Slidebarhandle should mount immediately (not wait for in-view) */}
-                {/* <Slidebarhandle /> */}
+                <LogoTicker />
 
-                <SectionWrapper>
-                    <PriceQuote />
-                </SectionWrapper>
+                <SideWebsite />
 
-                <SectionWrapper>
-                    <LogoTicker />
-                </SectionWrapper>
+                <StatsCounter />
 
-                <SectionWrapper>
-                    <SideWebsite />
-                </SectionWrapper>
+                <TestimonialCarousel />
 
-                <SectionWrapper>
-                    <StatsCounter />
-                </SectionWrapper>
+                <Webcontact />
 
-                <SectionWrapper>
-                    <TestimonialCarousel />
-                </SectionWrapper>
-
-                <SectionWrapper>
-                    <Webcontact />
-                </SectionWrapper>
-
-                <SectionWrapper>
-                    <Blogs />
-                </SectionWrapper>
+                <Blogs />
                 <LuckyWheelButton />
                 <ZaloPage />
-                {/* <ChatBot /> */}
 
             </main>
 
             <Footer />
+            <ViewTracker />
         </>
-    );
-}
-
-/**
- * Component hỗ trợ việc bao bọc các section với hiệu ứng cuộn
- */
-function SectionWrapper({ children }: { children: React.ReactNode }) {
-    return (
-        <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }} // Hiện khi cách mép màn hình 100px
-            variants={revealVariants}
-        >
-            {children}
-        </motion.div>
     );
 }

@@ -237,24 +237,31 @@ function BlogDetailClient() {
                         </span>
                         <div className="flex items-center gap-3">
                             <button
+                                type="button"
                                 onClick={shareOnFacebook}
+                                aria-label="Chia sẻ lên Facebook"
                                 className="w-10 h-10 flex items-center justify-center bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
                             >
                                 <Facebook className="w-5 h-5" />
                             </button>
                             <button
+                                type="button"
                                 onClick={shareOnTwitter}
+                                aria-label="Chia sẻ lên Twitter"
                                 className="w-10 h-10 flex items-center justify-center bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors"
                             >
                                 <Twitter className="w-5 h-5" />
                             </button>
                             <button
+                                type="button"
                                 onClick={shareOnLinkedin}
+                                aria-label="Chia sẻ lên LinkedIn"
                                 className="w-10 h-10 flex items-center justify-center bg-blue-700 text-white rounded-full hover:bg-blue-800 transition-colors"
                             >
                                 <Linkedin className="w-5 h-5" />
                             </button>
                             <button
+                                type="button"
                                 onClick={handleCopyLink}
                                 className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${copied ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                     }`}

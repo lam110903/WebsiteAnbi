@@ -329,6 +329,7 @@ export default function CategoriesPage() {
                                     <div className="relative w-full sm:w-48">
                                         <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                                         <select
+                                            aria-label="Lọc theo thương hiệu"
                                             className="w-full pl-10 pr-8 py-2 bg-gray-50 border border-transparent rounded-xl focus:bg-white focus:border-orange-500 text-sm cursor-pointer appearance-none outline-none transition-all"
                                             value={selectedManufacturer}
                                             onChange={(e) => setSelectedManufacturer(e.target.value)}
