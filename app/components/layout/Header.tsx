@@ -122,11 +122,11 @@ function Header() {
                 // { href: "/services/mang-xa-hoi", icon: "", vi: "Mạng Xã Hội", en: "Social Media & SEO" },
             ],
             products: [
-                { href: "/product/linh-kien", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
-                { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
+                { href: "/product/linh-kien", icon: "", vi: "Phụ kiện & Linh kiện", en: "Hardware & Devices" },
+                { href: "/product/san-pham-so", icon: "", vi: "Tài khoản số", en: "Digital Products" },
             ]
         },
-            en: {
+        en: {
             home: "Home",
             about: "About Anbi",
             contact: "Contact",
@@ -151,8 +151,8 @@ function Header() {
                 { href: "/services/mang-xa-hoi-seo", icon: "", vi: "Mạng xã hội", en: "Social Media & SEO" },
             ],
             products: [
-                { href: "/product/phan-cung", icon: "", vi: "Phần cứng & Thiết bị", en: "Hardware & Devices" },
-                { href: "/product/san-pham-so", icon: "", vi: "Sản phẩm số", en: "Digital Products" },
+                { href: "/product/phan-cung", icon: "", vi: "Phụ kiện & Linh kiện", en: "Hardware & Devices" },
+                { href: "/product/san-pham-so", icon: "", vi: "Tài khoản số", en: "Digital Products" },
             ]
         }
     }
