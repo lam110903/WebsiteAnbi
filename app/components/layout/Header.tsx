@@ -43,14 +43,6 @@ function Header() {
             window.removeEventListener('cart-updated', handleCartUpdate);
         };
     }, [user]);
-    type LangKey = "vi" | "en";
-    const [lang] = useState<LangKey>(() => {
-        if (typeof window !== "undefined") {
-            return (localStorage.getItem("lang") as LangKey) || "vi";
-        }
-        return "vi";
-    });
-    const [isLangOpen, setIsLangOpen] = useState(false);
     const [open, setOpen] = useState(false);
     const [isServicesOpen, setIsServicesOpen] = useState(false);
     const [isProductOpen, setIsProductOpen] = useState(false);
@@ -59,16 +51,10 @@ function Header() {
     const servicesButtonRef = useRef<HTMLButtonElement | null>(null);
     const productsRef = useRef<HTMLDivElement | null>(null);
     const productsButtonRef = useRef<HTMLButtonElement | null>(null);
-    const langMenuRef = useRef<HTMLDivElement | null>(null);
-    const langToggleRef = useRef<HTMLButtonElement | null>(null);
     const closeTimeoutRef = useRef<number | null>(null);
     const [hoveredService, setHoveredService] = useState<string | null>(null);
 
-    useEffect(() => {
-        localStorage.setItem("lang", lang);
-    }, [lang]);
-
-    const texts: Record<LangKey, {
+    const currentLangText: {
         home: string;
         about: string;
         product: string;
@@ -76,80 +62,38 @@ function Header() {
         news: string;
         logo: string;
         service: string;
-        services: Array<{ href: string; icon: string; vi: string; en: string }>;
-        products: Array<{ href: string; icon: string; vi: string; en: string }>;
+        services: Array<{ href: string; label: string }>;
+        products: Array<{ href: string; label: string }>;
         login: string;
         logout: string;
-        callUs: string;
-        emailUs: string;
         confirmLogoutTitle: string;
         confirmLogoutMessage: string;
         confirmLogoutCancel: string;
         confirmLogoutConfirm: string;
-        langCode: string;
-        langFull: string;
-        flag: string;
-    }> = {
-        vi: {
-            home: "Trang chủ",
-            about: "Về AnBi",
-            contact: "Liên hệ",
-            product: "Sản phẩm",
-            news: "Tin tức",
-            logo: "AnBi ",
-            service: "Dịch vụ",
-            login: "Đăng nhập",
-            logout: "Đăng xuất",
-            callUs: "Gọi ngay",
-            emailUs: "Gửi mail",
-            confirmLogoutTitle: 'Xác nhận đăng xuất',
-            confirmLogoutMessage: 'Bạn có chắc muốn đăng xuất khỏi tài khoản không?',
-            confirmLogoutCancel: 'Hủy',
-            confirmLogoutConfirm: 'Đăng xuất',
-            langCode: "VI",
-            langFull: "Tiếng Việt",
-            flag: "🇻🇳",
-            services: [
-                { href: "/services/design-web", icon: "", vi: "Thiết Kế Website", en: "Web design" },
-                { href: "/services/design-software", icon: "", vi: "Lập Trình Phần Mềm", en: "Software development" },
-                { href: "/services/dich-vu-seo", icon: "", vi: "Dịch Vụ SEO", en: "SEO Service" },
-                // { href: "/services/mang-xa-hoi", icon: "", vi: "Mạng Xã Hội", en: "Social Media & SEO" },
-            ],
-            products: [
-                { href: "/product/linh-kien", icon: "", vi: "Phụ kiện & Linh kiện", en: "Hardware & Devices" },
-                { href: "/product/san-pham-so", icon: "", vi: "Tài khoản số", en: "Digital Products" },
-            ]
-        },
-        en: {
-            home: "Home",
-            about: "About Anbi",
-            contact: "Contact",
-            product: "Product",
-            logout: "Logout",
-            news: "News",
-            logo: "Anbi ",
-            service: "Services",
-            login: "Login",
-            callUs: "Call Us",
-            emailUs: "Email Us",
-            confirmLogoutTitle: 'Confirm sign out',
-            confirmLogoutMessage: 'Are you sure you want to sign out?',
-            confirmLogoutCancel: 'Cancel',
-            confirmLogoutConfirm: 'Sign out',
-            langCode: "EN",
-            langFull: "English",
-            flag: "🇺🇸",
-            services: [
-                { href: "/services/design-web", icon: "", vi: "Thiết kế web", en: "Web design" },
-                { href: "/services/dich-vu-seo", icon: "", vi: "Dịch vụ SEO", en: "SEO Service" },
-                { href: "/services/mang-xa-hoi-seo", icon: "", vi: "Mạng xã hội", en: "Social Media & SEO" },
-            ],
-            products: [
-                { href: "/product/phan-cung", icon: "", vi: "Phụ kiện & Linh kiện", en: "Hardware & Devices" },
-                { href: "/product/san-pham-so", icon: "", vi: "Tài khoản số", en: "Digital Products" },
-            ]
-        }
-    }
+    } = {
+        home: "Trang chủ",
+        about: "Về AnBi",
+        contact: "Liên hệ",
+        product: "Sản phẩm",
+        news: "Tin tức",
+        logo: "AnBi ",
+        service: "Dịch vụ",
+        login: "Đăng nhập",
+        logout: "Đăng xuất",
+        confirmLogoutTitle: 'Xác nhận đăng xuất',
+        confirmLogoutMessage: 'Bạn có chắc muốn đăng xuất khỏi tài khoản không?',
+        confirmLogoutCancel: 'Hủy',
+        confirmLogoutConfirm: 'Đăng xuất',
+        services: [
+            { href: "/services/design-web", label: "Thiết Kế Website" },
+            { href: "/services/design-software", label: "Lập Trình Phần Mềm" },
+            { href: "/services/dich-vu-seo", label: "Dịch Vụ SEO" },
+        ],
+        products: [
+            { href: "/product/linh-kien", label: "Phụ kiện & Linh kiện" },
+            { href: "/product/san-pham-so", label: "Tài khoản số" },
+        ]
+    };
     // 💡 Xóa interface HeaderProps không cần thiết vì không dùng props currentPage
 
     // Giữ nguyên useEffect khóa cuộn trang
@@ -168,11 +112,6 @@ function Header() {
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             const target = event.target as Node | null;
-            if (isLangOpen) {
-                if (langMenuRef.current && !langMenuRef.current.contains(target) && langToggleRef.current && !langToggleRef.current.contains(target)) {
-                    setIsLangOpen(false);
-                }
-            }
             if (isServicesOpen) {
                 if (servicesRef.current && !servicesRef.current.contains(target) && servicesButtonRef.current && !servicesButtonRef.current.contains(target)) {
                     setIsServicesOpen(false);
@@ -186,7 +125,7 @@ function Header() {
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [isLangOpen, isServicesOpen, isProductOpen]);
+    }, [isServicesOpen, isProductOpen]);
 
     // 💡 CẬP NHẬT: commonLinkClass để áp dụng màu và gạch dưới cho active state
     const commonLinkClass = (isActive: boolean) => {
@@ -200,7 +139,19 @@ function Header() {
         `;
     };
 
-    const currentLangText = texts[lang];
+    const mobilePrimaryLinkClass = (isActive: boolean) => {
+        return `block rounded-xl border px-3 py-3 text-[15px] transition ${isActive
+            ? 'border-orange-200 bg-orange-50 text-orange-700 font-semibold'
+            : 'border-transparent text-gray-700 hover:border-orange-100 hover:bg-orange-50/50 hover:text-orange-600'
+            }`;
+    };
+
+    const mobileSubLinkClass = (isActive: boolean) => {
+        return `flex items-center gap-2 rounded-lg border px-2.5 py-2.5 transition ${isActive
+            ? 'border-orange-200 bg-orange-50 text-orange-700 font-medium'
+            : 'border-transparent text-gray-700 hover:border-gray-200 hover:bg-gray-50 hover:text-orange-600'
+            }`;
+    };
 
     const pathname = usePathname();
 
@@ -289,7 +240,7 @@ function Header() {
                                 }}
                             >
                                 {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
-                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/services'))} !py-3`}>
+                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/services'))} py-3!`}>
                                     <button
                                         type="button"
                                         ref={servicesButtonRef}
@@ -310,7 +261,7 @@ function Header() {
                                     className={`${isServicesOpen ? 'block' : 'hidden'} absolute left-1/2 -translate-x-1/2 top-full pt-2 z-20`}
                                     role="menu"
                                 >
-                                    <div className="bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden min-w-[200px]">
+                                    <div className="bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden min-w-50">
                                         <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-l border-t border-gray-100 rotate-45"></div>
 
                                         <div className="py-2">
@@ -324,7 +275,7 @@ function Header() {
                                                             flex items-center gap-3 px-5 py-3 text-sm font-medium
                                                             transition-all duration-200
                                                             ${active
-                                                                ? 'bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 border-l-[3px] border-blue-500'
+                                                                ? 'bg-linear-to-r from-blue-50 to-blue-100 text-blue-700 border-l-[3px] border-blue-500'
                                                                 : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:pl-6'
                                                             }
                                                             ${index !== currentLangText.services.length - 1 ? 'border-b border-gray-50' : ''}
@@ -334,7 +285,7 @@ function Header() {
                                                         onMouseLeave={() => setHoveredService(null)}
                                                     >
                                                         <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                                                        {lang === "vi" ? item.vi : item.en}
+                                                        {item.label}
                                                     </Link>
                                                 );
                                             })}
@@ -362,7 +313,7 @@ function Header() {
                                 }}
                             >
                                 {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
-                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/product'))} !py-3`}>
+                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/product'))} py-3!`}>
                                     <button
                                         type="button"
                                         ref={productsButtonRef}
@@ -383,7 +334,7 @@ function Header() {
                                     className={`${isProductOpen ? 'block' : 'hidden'} absolute left-1/2 -translate-x-1/2 top-full pt-2 z-20`}
                                     role="menu"
                                 >
-                                    <div className="bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden min-w-[220px]">
+                                    <div className="bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden min-w-55">
                                         <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-l border-t border-gray-100 rotate-45"></div>
 
                                         <div className="py-2">
@@ -397,7 +348,7 @@ function Header() {
                                                             flex items-center gap-3 px-5 py-3 text-sm font-medium
                                                             transition-all duration-200
                                                             ${active
-                                                                ? 'bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 border-l-[3px] border-blue-500'
+                                                                ? 'bg-linear-to-r from-blue-50 to-blue-100 text-blue-700 border-l-[3px] border-blue-500'
                                                                 : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:pl-6'
                                                             }
                                                             ${index !== currentLangText.products.length - 1 ? 'border-b border-gray-50' : ''}
@@ -407,7 +358,7 @@ function Header() {
                                                         onMouseLeave={() => setHoveredService(null)}
                                                     >
                                                         <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                                                        {lang === "vi" ? item.vi : item.en}
+                                                        {item.label}
                                                     </Link>
                                                 );
                                             })}
@@ -456,13 +407,10 @@ function Header() {
 
                 {/* MOBILE MENU OVERLAY */}
                 <div
-                    className={`
-                        fixed inset-0 lg:hidden transform transition-all duration-300 z-40
-                        ${open ? "translate-x-0 bg-black/50" : "translate-x-full bg-transparent"}
-                    `}
+                    className={`fixed inset-0 z-40 transition-opacity duration-300 lg:hidden ${open ? "pointer-events-auto bg-black/45 opacity-100" : "pointer-events-none bg-black/0 opacity-0"}`}
                     onClick={() => setOpen(false)}
                 >
-                    <div className="absolute right-0 top-0 h-full w-full max-w-sm bg-white shadow-2xl p-6 overflow-y-auto"
+                    <div className={`absolute right-0 top-0 h-full w-[88%] max-w-90 overflow-y-auto rounded-l-3xl border-l border-orange-100 bg-white p-5 shadow-2xl transition-transform duration-300 sm:p-6 ${open ? "translate-x-0" : "translate-x-full"}`}
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* MOBILE LOGO + CLOSE BUTTON */}
@@ -473,49 +421,49 @@ function Header() {
                             </button>
                         </div>
 
-                        <nav className="flex flex-col gap-1 mt-4 text-gray-800 text-base font-medium" aria-label="Điều hướng di động">
+                        <nav className="mt-4 flex flex-col gap-2 pb-6 text-base font-medium text-gray-800" aria-label="Điều hướng di động">
+
                             {/* 💡 CẬP NHẬT: THÊM ACTIVE STATE CHO MOBILE */}
                             <Link href="/"
-                                className={`block py-3 transition ${isActivePath('/') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}
+                                className={mobilePrimaryLinkClass(isActivePath('/'))}
                                 onClick={() => setOpen(false)}
                             >
                                 {currentLangText.home}
                             </Link>
                             <Link href="/news"
-                                className={`block py-3 transition ${isActivePath('/news') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}
+                                className={mobilePrimaryLinkClass(isActivePath('/news'))}
                                 onClick={() => setOpen(false)}
                             >
                                 {currentLangText.news}
                             </Link>
                             <Link href="/about"
-                                className={`block py-3 transition ${isActivePath('/about') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}
+                                className={mobilePrimaryLinkClass(isActivePath('/about'))}
                                 onClick={() => setOpen(false)}
                             >
                                 {currentLangText.about}
                             </Link>
                             <Link href="/contact"
-                                className={`block py-3 transition ${isActivePath('/contact') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}
+                                className={mobilePrimaryLinkClass(isActivePath('/contact'))}
                                 onClick={() => setOpen(false)}
                             >
                                 {currentLangText.contact}
                             </Link>
-
                             {/* SERVICES MOBILE - Giữ nguyên logic active bên trong map */}
-                            <details className="group border-t border-gray-100 mt-2 pt-2" open={isActivePath('/services')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
-                                <summary className={`flex items-center justify-between py-3 cursor-pointer list-none transition ${isActivePath('/services') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}>
+                            <details className="group rounded-xl border border-gray-100 bg-gray-50/60 px-3" open={isActivePath('/services')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
+                                <summary className={`flex list-none cursor-pointer items-center justify-between py-3 transition ${isActivePath('/services') ? 'text-orange-700 font-semibold' : 'text-gray-700 hover:text-orange-600'}`}>
                                     {currentLangText.service}
                                     <ChevronDown size={18} className="transition-transform duration-300 group-open:rotate-180" />
                                 </summary>
-                                <div className="flex flex-col gap-2 ml-4 mt-2 pb-2 text-sm">
+                                <div className="mt-1 flex flex-col gap-2 pb-3 text-sm">
                                     {currentLangText.services.map((item) => {
                                         const active = isActivePath(item.href);
                                         return (
                                             <Link key={item.href} href={item.href}
-                                                className={`flex items-center gap-3 py-2 px-2 rounded-lg ${active ? 'bg-orange-50 text-orange-700' : 'hover:bg-gray-100 hover:text-orange-600'}`}
+                                                className={mobileSubLinkClass(active)}
                                                 onClick={() => setOpen(false)}
                                             >
-                                                <span className="text-lg">{item.icon}</span>
-                                                {lang === "vi" ? item.vi : item.en}
+                                                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-orange-500' : 'bg-gray-300'}`}></span>
+                                                {item.label}
                                             </Link>
                                         );
                                     })}
@@ -523,21 +471,21 @@ function Header() {
                             </details>
 
                             {/* PRODUCT MOBILE (MỚI) - Giữ nguyên logic active bên trong map */}
-                            <details className="group border-t border-gray-100 mt-2 pt-2" open={isActivePath('/product')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
-                                <summary className={`flex items-center justify-between py-3 cursor-pointer list-none transition ${isActivePath('/product') ? 'text-orange-600 font-bold' : 'hover:text-orange-600'}`}>
+                            <details className="group rounded-xl border border-gray-100 bg-gray-50/60 px-3" open={isActivePath('/product')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
+                                <summary className={`flex list-none cursor-pointer items-center justify-between py-3 transition ${isActivePath('/product') ? 'text-orange-700 font-semibold' : 'text-gray-700 hover:text-orange-600'}`}>
                                     {currentLangText.product}
                                     <ChevronDown size={18} className="transition-transform duration-300 group-open:rotate-180" />
                                 </summary>
-                                <div className="flex flex-col gap-2 ml-4 mt-2 pb-2 text-sm">
+                                <div className="mt-1 flex flex-col gap-2 pb-3 text-sm">
                                     {currentLangText.products.map((item) => {
                                         const active = isActivePath(item.href);
                                         return (
                                             <Link key={item.href} href={item.href}
-                                                className={`flex items-center gap-3 py-2 px-2 rounded-lg ${active ? 'bg-orange-50 text-orange-700' : 'hover:bg-gray-100 hover:text-orange-600'}`}
+                                                className={mobileSubLinkClass(active)}
                                                 onClick={() => setOpen(false)}
                                             >
-                                                <span className="text-lg">{item.icon}</span>
-                                                {lang === "vi" ? item.vi : item.en}
+                                                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-orange-500' : 'bg-gray-300'}`}></span>
+                                                {item.label}
                                             </Link>
                                         );
                                     })}
