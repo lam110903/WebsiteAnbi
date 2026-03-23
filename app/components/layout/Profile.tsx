@@ -18,7 +18,7 @@ interface ProfileTexts {
 
 interface ProfileProps {
     texts: ProfileTexts;
-    variant?: 'desktop' | 'mobile';
+    variant?: 'desktop' | 'mobile' | 'compact';
     onMenuClose?: () => void; // Callback để đóng mobile menu sau khi click
 }
 
@@ -101,14 +101,15 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
         return (parts[0].slice(0, 1) + parts[parts.length - 1].slice(0, 1)).toUpperCase();
     }
 
-    // ==================== DESKTOP VERSION ====================
-    if (variant === 'desktop') {
+    // ==================== DESKTOP / COMPACT VERSION ====================
+    if (variant === 'desktop' || variant === 'compact') {
+        const isCompact = variant === 'compact';
         return (
             <>
                 {loading ? (
                     <div className="flex items-center gap-3">
                         <div className="h-9 w-9 rounded-full bg-gray-100 animate-pulse" />
-                        <div className="h-4 w-20 bg-gray-100 rounded animate-pulse" />
+                        {!isCompact && <div className="h-4 w-20 bg-gray-100 rounded animate-pulse" />}
                     </div>
                 ) : user ? (
                     <div className="relative">
@@ -117,26 +118,31 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                 e.stopPropagation();
                                 setShowDropdown(!showDropdown);
                             }}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-gray-100 transition"
+                            className={isCompact
+                                ? 'flex items-center gap-1 rounded-full border border-gray-200 bg-white px-1.5 py-1 shadow-sm transition hover:bg-gray-50'
+                                : 'flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-gray-100 transition'
+                            }
                         >
                             {user.photoURL ? (
                                 <Image
                                     src={user.photoURL}
                                     alt={user.displayName || 'User'}
-                                    width={36}
-                                    height={36}
+                                    width={isCompact ? 32 : 36}
+                                    height={isCompact ? 32 : 36}
                                     className="rounded-full object-cover ring-2 ring-blue-100"
                                 />
                             ) : (
-                                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-white flex items-center justify-center font-semibold text-sm">
+                                <div className={`${isCompact ? 'h-8 w-8 text-xs' : 'h-9 w-9 text-sm'} rounded-full bg-linear-to-br from-blue-500 to-purple-600 text-white flex items-center justify-center font-semibold`}>
                                     {getInitials(user.displayName, user.email)}
                                 </div>
                             )}
-                            <span className="text-sm font-medium text-gray-700 max-w-[120px] truncate hidden xl:block">
-                                {user.displayName || user.email?.split('@')[0]}
-                            </span>
+                            {!isCompact && (
+                                <span className="text-sm font-medium text-gray-700 max-w-30 truncate hidden xl:block">
+                                    {user.displayName || user.email?.split('@')[0]}
+                                </span>
+                            )}
                             <ChevronDown
-                                size={16}
+                                size={isCompact ? 14 : 16}
                                 className={`text-gray-500 transition-transform duration-200 ${showDropdown ? 'rotate-180' : ''}`}
                             />
                         </button>
@@ -148,7 +154,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 {/* User Info */}
-                                <div className="px-4 py-3 bg-gradient-to-r from-blue-50 to-purple-50 border-b border-gray-100">
+                                <div className="px-4 py-3 bg-linear-to-r from-blue-50 to-purple-50 border-b border-gray-100">
                                     <p className="text-sm font-semibold text-gray-800 truncate">
                                         {user.displayName || 'Người dùng'}
                                     </p>
@@ -254,10 +260,13 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                 ) : (
                     <button
                         onClick={openLoginModal}
-                        className="flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-orange-400 to-pink-500 rounded-full hover:opacity-90 transition shadow-lg shadow-orange-500/30 active:scale-95"
+                        className={isCompact
+                            ? 'flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95'
+                            : 'flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-linear-to-r from-orange-400 to-pink-500 rounded-full hover:opacity-90 transition shadow-lg shadow-orange-500/30 active:scale-95'
+                        }
                     >
-                        <User2 size={18} />
-                        <span>{texts.login}</span>
+                        <User2 size={isCompact ? 16 : 18} />
+                        <span className={isCompact ? 'hidden min-[390px]:inline' : ''}>{texts.login}</span>
                     </button>
                 )}
 
@@ -294,7 +303,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
             ) : user ? (
                 <div className="flex flex-col gap-3">
                     {/* User Card */}
-                    <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl">
+                    <div className="flex items-center gap-3 p-3 bg-linear-to-r from-blue-50 to-purple-50 rounded-xl">
                         {user.photoURL ? (
                             <Image
                                 src={user.photoURL}
@@ -304,7 +313,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                 className="rounded-full object-cover ring-2 ring-white shadow"
                             />
                         ) : (
-                            <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow">
+                            <div className="h-12 w-12 rounded-full bg-linear-to-br from-blue-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow">
                                 {getInitials(user.displayName, user.email)}
                             </div>
                         )}
@@ -409,7 +418,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
             ) : (
                 <button
                     onClick={openLoginModal}
-                    className="flex items-center justify-center gap-2 w-full px-5 py-3.5 text-sm font-bold text-white bg-gradient-to-r from-orange-400 to-pink-500 rounded-xl hover:opacity-90 transition shadow-lg shadow-orange-500/30 active:scale-[0.98]"
+                    className="flex items-center justify-center gap-2 w-full px-5 py-3.5 text-sm font-bold text-white bg-linear-to-r from-orange-400 to-pink-500 rounded-xl hover:opacity-90 transition shadow-lg shadow-orange-500/30 active:scale-[0.98]"
                 >
                     <User2 size={18} />
                     <span>{texts.login}</span>

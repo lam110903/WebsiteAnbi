@@ -393,6 +393,7 @@ function Header() {
                                 <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">{cartCount}</span>
                             )}
                         </Link>
+                        <Profile texts={profileTexts} variant="compact" />
                         <button
                             type="button"
                             onClick={() => setOpen(!open)}
@@ -491,11 +492,6 @@ function Header() {
                                     })}
                                 </div>
                             </details>
-
-                            {/* ACTIONS MOBILE - Profile Component */}
-                            <div className="flex flex-col gap-3 mt-6 border-t pt-4">
-                                <Profile texts={profileTexts} variant="mobile" onMenuClose={() => setOpen(false)} />
-                            </div>
 
                         </nav>
                     </div>
