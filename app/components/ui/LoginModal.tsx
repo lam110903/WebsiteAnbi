@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import EmailOtpModal from './EmailOtpModal';
 // Import icons nếu bạn sử dụng thư viện như react-icons
@@ -18,6 +19,12 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [otpOpen, setOtpOpen] = useState(false);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, []);
 
     // Xử lý Focus và phím Escape
     useEffect(() => {
@@ -36,7 +43,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
         };
     }, [open, onClose]);
 
-    if (!open) return null;
+    if (!open || !mounted) return null;
 
     // Hàm xử lý đăng nhập Google
     const handleGoogleSignIn = async () => {
@@ -72,9 +79,9 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
         }
     };
 
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 transition-opacity duration-300 backdrop-blur-sm"
+            className="fixed inset-0 z-100 flex items-center justify-center p-4 transition-opacity duration-300 backdrop-blur-sm"
             style={{ backgroundColor: 'rgba(0, 0, 0, 0.7)' }} // Thay thế bg-black/50 bằng màu đen đậm hơn cho chế độ tối
         >
             {/* Vùng nền */}
@@ -130,9 +137,9 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
 
                         {/* Tùy chọn: Gửi OTP đến Gmail */}
                         <div className="relative flex items-center py-4">
-                            <div className="flex-grow border-t border-gray-200 dark:border-gray-700" />
-                            <span className="flex-shrink mx-4 text-sm text-gray-400 dark:text-gray-500">HOẶC</span>
-                            <div className="flex-grow border-t border-gray-200 dark:border-gray-700" />
+                            <div className="grow border-t border-gray-200 dark:border-gray-700" />
+                            <span className="mx-4 shrink text-sm text-gray-400 dark:text-gray-500">HOẶC</span>
+                            <div className="grow border-t border-gray-200 dark:border-gray-700" />
                         </div>
 
                         <button
@@ -166,6 +173,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
 
             {/* Email OTP Modal: Hiển thị đè lên modal đăng nhập */}
             <EmailOtpModal open={otpOpen} onClose={() => setOtpOpen(false)} />
-        </div>
+        </div>,
+        document.body
     );
 }

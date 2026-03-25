@@ -1,0 +1,192 @@
+'use client';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useState, type FormEvent } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Menu, X, Search, Bell, MessageCircle, PencilLine } from 'lucide-react';
+import Profile from '../../layout/Profile';
+
+export default function HeaderMMO() {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const [openMobile, setOpenMobile] = useState(false);
+    const [searchKeyword, setSearchKeyword] = useState('');
+
+    const profileTexts = {
+        login: 'Đăng nhập',
+        logout: 'Đăng xuất',
+        confirmLogoutTitle: 'Xác nhận đăng xuất',
+        confirmLogoutMessage: 'Bạn có chắc muốn đăng xuất khỏi tài khoản không?',
+        confirmLogoutCancel: 'Hủy',
+        confirmLogoutConfirm: 'Đăng xuất',
+    };
+
+    const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const keyword = searchKeyword.trim();
+        if (!keyword) {
+            router.push('/forum?tab=search');
+            return;
+        }
+        router.push(`/forum?tab=search&q=${encodeURIComponent(keyword)}`);
+    };
+
+    const links = [
+        { href: '/forum', label: 'Trang chủ' },
+        { href: '/forum?tab=topics', label: 'Thành viên' },
+        { href: '/forum?tab=newaa', label: 'Việc làm' },
+        { href: '/forum?tab=new', label: 'Cửa hàng' },
+    ];
+
+    const isActiveLink = (href: string) => {
+        const [targetPath, targetQueryString = ''] = href.split('?');
+        if (pathname !== targetPath) return false;
+
+        if (!targetQueryString) {
+            return !searchParams?.get('tab');
+        }
+
+        const targetQuery = new URLSearchParams(targetQueryString);
+        for (const [key, value] of targetQuery.entries()) {
+            if (searchParams?.get(key) !== value) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    return (
+        <header className="sticky top-0 z-40 border-b border-orange-200 bg-white/90 backdrop-blur-md">
+            <div className="mx-auto flex h-16 w-full max-w-7xl items-center px-4 sm:px-6">
+                <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        className="inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-orange-600 transition hover:bg-orange-50 lg:hidden"
+                        onClick={() => setOpenMobile((prev) => !prev)}
+                        aria-label={openMobile ? 'Đóng menu diễn đàn' : 'Mở menu diễn đàn'}
+                    >
+                        {openMobile ? <X size={18} /> : <Menu size={18} />}
+                    </button>
+
+                    <Link href="/" className="flex items-center gap-3">
+                        <div className="
+                            w-11 h-11 md:w-14 md:h-14 
+                            flex items-center justify-center 
+                            rounded-full 
+                            bg-white 
+                            shadow-xl 
+                            ring-white transition duration-300 hover:scale-105
+                        ">
+                            <Image
+                                src="/logo2.png"
+                                alt="AnBi"
+                                width={60}
+                                height={60}
+                                className="rounded-full object-cover"
+                            />
+                        </div>
+                        <div className="hidden md:flex flex-col leading-tight">
+                            <span className="text-xl font-extrabold text-red-400">Anbi</span>
+                        </div>
+                    </Link>
+                </div>
+
+                <nav className="hidden items-center gap-1 lg:ml-8 lg:flex">
+                    {links.map((item) => (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActiveLink(item.href)
+                                ? 'bg-orange-100 text-orange-700'
+                                : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
+                                }`}
+                        >
+                            {item.label}
+                        </Link>
+                    ))}
+                </nav>
+
+                <div className="ml-auto mr-2 flex items-center gap-2 lg:mr-4">
+                    <form
+                        onSubmit={handleSearchSubmit}
+                        className="relative hidden w-56 items-center md:flex lg:w-72"
+                        role="search"
+                        aria-label="Tìm kiếm trong diễn đàn"
+                    >
+                        <Search size={16} className="pointer-events-none absolute left-3 text-orange-500" />
+                        <input
+                            type="search"
+                            value={searchKeyword}
+                            onChange={(event) => setSearchKeyword(event.target.value)}
+                            placeholder="Tìm chủ đề, thành viên..."
+                            className="h-10 w-full rounded-xl border border-orange-200 bg-white pl-9 pr-16 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
+                        />
+                        <button
+                            type="submit"
+                            className="absolute right-1.5 inline-flex h-7 items-center rounded-lg bg-orange-500 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-600"
+                        >
+                            Tìm
+                        </button>
+                    </form>
+                    <button
+                        type="button"
+                        onClick={() => router.push('/forum?tab=notifications')}
+                        className="inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
+                        aria-label="Thông báo diễn đàn"
+                    >
+                        <Bell size={18} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => router.push('/forum?tab=messages')}
+                        className="inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
+                        aria-label="Tin nhắn diễn đàn"
+                    >
+                        <MessageCircle size={18} />
+                    </button>
+                    <Profile texts={profileTexts} variant="compact" />
+                    <button
+                        type="button"
+                        onClick={() => router.push('/forum/new-post')}
+                        className="hidden items-center gap-1 rounded-lg bg-linear-to-r from-orange-500 to-amber-500 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105 sm:inline-flex"
+                    >
+                        <PencilLine size={16} />
+                        Viết bài
+                    </button>
+                </div>
+            </div>
+
+            {openMobile && (
+                <div className="border-t border-orange-100 bg-white px-4 py-3 lg:hidden">
+                    <nav className="flex flex-col gap-1">
+                        {links.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setOpenMobile(false)}
+                                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActiveLink(item.href)
+                                    ? 'bg-orange-100 text-orange-700'
+                                    : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
+                                    }`}
+                            >
+                                {item.label}
+                            </Link>
+                        ))}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpenMobile(false);
+                                router.push('/forum/new-post');
+                            }}
+                            className="mt-2 inline-flex items-center justify-center gap-1 rounded-lg bg-linear-to-r from-orange-500 to-amber-500 px-3 py-2 text-sm font-semibold text-white"
+                        >
+                            <PencilLine size={16} />
+                            Viết bài mới
+                        </button>
+                    </nav>
+                </div>
+            )}
+        </header>
+    );
+}

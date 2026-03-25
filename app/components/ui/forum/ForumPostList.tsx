@@ -1,0 +1,381 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { Heart, MessageCircle, MoreHorizontal, Share2, X } from 'lucide-react';
+import { sanitizeDescriptionHTML } from '../../../../lib/htmlSanitizer';
+
+interface Post {
+    id: string;
+    title: string;
+    content: string;
+    category?: string;
+    prefix?: string;
+    imageUrls?: string[];
+    author: {
+        uid?: string;
+        name: string;
+        avatar?: string;
+    };
+    createdAt: Date;
+    likes: number;
+    comments: number;
+    liked?: boolean;
+}
+
+interface ForumPostListProps {
+    posts: Post[];
+    currentUserUid?: string;
+    onLike?: (postId: string) => void;
+    onComment?: (postId: string) => void;
+    onShare?: (postId: string) => void;
+    onEdit?: (postId: string, title: string, content: string) => Promise<void> | void;
+    onDelete?: (postId: string) => void;
+}
+
+const categoryLabelMap: Record<string, string> = {
+    general: 'MangXaHoi',
+    marketing: 'DigitalMarketing',
+    adsense: 'GoogleAdSense',
+    software: 'SoftwareTool',
+    database: 'Database',
+    game: 'Game',
+    webdev: 'Website',
+    mobile: 'AppMobile',
+    ai: 'AIChatbot',
+    ecommerce: 'ThuongMaiDienTu',
+    content: 'TaiKhoanSo',
+    seo: 'SEO',
+    design: 'UIUX',
+    hosting: 'HostingServer',
+    security: 'BaoMat',
+    MMO: 'MMO',
+    other: 'Khac',
+};
+
+const prefixLabelMap: Record<string, string> = {
+    share: 'ChiaSe',
+    news: 'TinTuc',
+    knowledge: 'KienThuc',
+    trade: 'MuaBan',
+    warning: 'CanhBao',
+    question: 'HoiDap',
+};
+
+export default function ForumPostList({ posts, currentUserUid, onLike, onComment, onShare, onEdit, onDelete }: ForumPostListProps) {
+    const [openMenuPostId, setOpenMenuPostId] = useState<string | null>(null);
+    const [editingPostId, setEditingPostId] = useState<string | null>(null);
+    const [editTitle, setEditTitle] = useState('');
+    const [editContent, setEditContent] = useState('');
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const [nowMs, setNowMs] = useState(Date.now());
+    const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setNowMs(Date.now());
+        }, 30_000);
+
+        return () => clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setPreviewImageUrl(null);
+            }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
+
+    const formatPostTime = (createdAt: Date) => {
+        const createdMs = createdAt instanceof Date ? createdAt.getTime() : new Date(createdAt).getTime();
+        if (Number.isNaN(createdMs)) return '';
+
+        const diffMs = Math.max(0, nowMs - createdMs);
+        const diffMinutes = Math.floor(diffMs / 60_000);
+        const diffHours = diffMs / 3_600_000;
+        const diffHoursFloor = Math.floor(diffHours);
+
+        const hourText = new Date(createdMs).toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+
+        if (diffMinutes < 1) {
+            return 'Vừa xong';
+        }
+
+        if (diffMinutes < 60) {
+            return `${diffMinutes} phút trước • ${hourText}`;
+        }
+
+        if (diffHours < 12) {
+            return `${diffHoursFloor} giờ trước • ${hourText}`;
+        }
+
+        const dateText = new Date(createdMs).toLocaleDateString('vi-VN', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+        });
+
+        return `${hourText} • ${dateText} • Ngày đăng`;
+    };
+
+    const toPlainText = (html: string) => {
+        if (typeof window === 'undefined') return html;
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+        return (temp.textContent || temp.innerText || '').trim();
+    };
+
+    const toHtmlFromPlainText = (text: string) => {
+        return text
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0)
+            .map((line) => `<p>${line}</p>`)
+            .join('');
+    };
+
+    const startEditing = (post: Post) => {
+        setEditingPostId(post.id);
+        setEditTitle(post.title);
+        setEditContent(toPlainText(post.content));
+    };
+
+    const cancelEditing = () => {
+        setEditingPostId(null);
+        setEditTitle('');
+        setEditContent('');
+    };
+
+    const saveEditing = async (postId: string) => {
+        if (!onEdit) return;
+        if (!editTitle.trim() || !editContent.trim()) return;
+
+        try {
+            setIsSavingEdit(true);
+            await onEdit(postId, editTitle.trim(), toHtmlFromPlainText(editContent));
+            cancelEditing();
+        } finally {
+            setIsSavingEdit(false);
+        }
+    };
+
+    if (posts.length === 0) {
+        return (
+            <div className="mx-auto w-full max-w-3xl px-4 py-10">
+                <div className="rounded-2xl border border-dashed border-orange-200 bg-orange-50/40 p-8 text-center text-sm font-medium text-slate-600">
+                    Chưa có bài viết nào. Hãy là người đầu tiên chia sẻ.
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-2">
+            {posts.map((post) => {
+                const isOwner = Boolean(currentUserUid && post.author.uid && currentUserUid === post.author.uid);
+
+                return (
+                    <article key={post.id} className="rounded-2xl border border-orange-200 bg-white p-4 shadow-sm sm:p-5">
+                        <div className="mb-2 flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                {post.author.avatar ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={post.author.avatar}
+                                        alt={post.author.name}
+                                        className="h-8 w-8 rounded-full object-cover"
+                                        loading="lazy"
+                                    />
+                                ) : (
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-xs font-semibold text-orange-700">
+                                        {post.author.name.charAt(0).toUpperCase()}
+                                    </div>
+                                )}
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <div className="text-xs font-semibold text-slate-700">{post.author.name}</div>
+                                        {post.category && (
+                                            <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700">
+                                                #{categoryLabelMap[post.category] || post.category}
+                                            </span>
+                                        )}
+                                        {post.prefix && (
+                                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                                #{prefixLabelMap[post.prefix] || post.prefix}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="text-[11px] text-gray-500">{formatPostTime(post.createdAt)}</div>
+                                </div>
+                            </div>
+
+                            {isOwner && (
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpenMenuPostId((prev) => (prev === post.id ? null : post.id))}
+                                        className="rounded-md border border-gray-200 p-1.5 text-slate-600 transition hover:bg-gray-50"
+                                        aria-label="Tùy chọn bài viết"
+                                    >
+                                        <MoreHorizontal size={16} />
+                                    </button>
+
+                                    {openMenuPostId === post.id && (
+                                        <div className="absolute right-0 top-9 z-10 w-28 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setOpenMenuPostId(null);
+                                                    startEditing(post);
+                                                }}
+                                                className="w-full px-3 py-2 text-left text-xs font-semibold text-orange-700 transition hover:bg-orange-50"
+                                            >
+                                                Sửa
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setOpenMenuPostId(null);
+                                                    onDelete?.(post.id);
+                                                }}
+                                                className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                                            >
+                                                Xóa
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        {editingPostId === post.id ? (
+                            <div className="space-y-2">
+                                <input
+                                    type="text"
+                                    value={editTitle}
+                                    onChange={(event) => setEditTitle(event.target.value)}
+                                    className="w-full rounded-lg border border-orange-200 px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-orange-400"
+                                    placeholder="Tiêu đề"
+                                />
+                                <textarea
+                                    value={editContent}
+                                    onChange={(event) => setEditContent(event.target.value)}
+                                    className="min-h-28 w-full rounded-lg border border-orange-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-orange-400"
+                                    placeholder="Nội dung"
+                                />
+                            </div>
+                        ) : (
+                            <h3 className="text-base font-bold text-slate-800">{post.title}</h3>
+                        )}
+
+                        {editingPostId === post.id ? (
+                            <div className="mt-2 flex items-center justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={cancelEditing}
+                                    disabled={isSavingEdit}
+                                    className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    Hủy
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => saveEditing(post.id)}
+                                    disabled={isSavingEdit || !editTitle.trim() || !editContent.trim()}
+                                    className="rounded-md bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {isSavingEdit ? 'Đang lưu...' : 'Lưu'}
+                                </button>
+                            </div>
+                        ) : (
+                            <div
+                                className="prose prose-sm mt-2 max-w-none text-slate-700 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-blockquote:my-2 prose-pre:my-2"
+                                dangerouslySetInnerHTML={{ __html: sanitizeDescriptionHTML(post.content) }}
+                            />
+                        )}
+
+                        {post.imageUrls && post.imageUrls.length > 0 && (
+                            <div className={`mt-3 grid gap-2 ${post.imageUrls.length === 1 ? 'grid-cols-1 justify-items-center' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                                {post.imageUrls.map((url, index) => (
+                                    <div
+                                        key={`${post.id}-image-${index}`}
+                                        className={`overflow-hidden rounded-xl border border-orange-100 bg-gray-50 ${post.imageUrls?.length === 1 ? 'w-full max-w-md' : 'w-full'}`}
+                                    >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={url}
+                                            alt={`Post image ${index + 1}`}
+                                            className="h-48 w-full cursor-zoom-in object-cover"
+                                            onClick={() => setPreviewImageUrl(url)}
+                                            loading="lazy"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
+                            <span>{post.likes} lượt thích</span>
+                            <span>{post.comments} bình luận</span>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-3 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => onLike?.(post.id)}
+                                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${post.liked ? 'bg-orange-100 text-orange-700' : 'bg-gray-50 text-slate-600 hover:bg-gray-100'}`}
+                            >
+                                <Heart size={14} className={post.liked ? 'fill-current' : ''} />
+                                Thích
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onComment?.(post.id)}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-gray-100"
+                            >
+                                <MessageCircle size={14} />
+                                Bình luận
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onShare?.(post.id)}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-gray-100"
+                            >
+                                <Share2 size={14} />
+                                Chia sẻ
+                            </button>
+                        </div>
+                    </article>
+                );
+            })}
+
+            {previewImageUrl && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+                    onClick={() => setPreviewImageUrl(null)}
+                >
+                    <button
+                        type="button"
+                        onClick={() => setPreviewImageUrl(null)}
+                        className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
+                        aria-label="Đóng xem ảnh"
+                    >
+                        <X size={20} />
+                    </button>
+
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src={previewImageUrl}
+                        alt="Preview"
+                        className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain"
+                        onClick={(event) => event.stopPropagation()}
+                    />
+                </div>
+            )}
+        </div>
+    );
+}
