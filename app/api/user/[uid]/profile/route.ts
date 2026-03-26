@@ -29,10 +29,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
       success: true,
       profile: {
         displayName: user.displayName || '',
+        nickname: user.nickname || '',
+        introduction: user.introduction || '',
+        skills: Array.isArray(user.skills) ? user.skills : [],
         phoneNumber: user.phoneNumber || '',
         dateOfBirth: user.dateOfBirth || '',
         gender: user.gender || '',
         address: user.address || '',
+        group: user.group || 'Member',
+        trustLevel: typeof user.trustLevel === 'number' ? user.trustLevel : 100,
+        photoURL: user.photoURL || '',
       },
     })
   } catch (error) {
@@ -69,9 +75,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ uid:
       return NextResponse.json({ success: false, error: 'Invalid request body' }, { status: 400 })
     }
     
-    const { displayName, phoneNumber, dateOfBirth, gender, address } = body
+    const { displayName, nickname, introduction, skills, phoneNumber, dateOfBirth, gender, address } = body
     
-    console.log('4. Parsed fields:', { displayName, phoneNumber, dateOfBirth, gender, address })
+    console.log('4. Parsed fields:', { displayName, nickname, introduction, skills, phoneNumber, dateOfBirth, gender, address })
+
+    const normalizedSkills = Array.isArray(skills)
+      ? skills
+          .map((skill) => String(skill || '').trim())
+          .filter((skill) => skill.length > 0)
+      : []
     
     // Validate required field
     if (!displayName || displayName.trim() === '') {
@@ -88,6 +100,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ uid:
       {
         uid,
         displayName: displayName?.trim() || '',
+        nickname: nickname?.trim() || '',
+        introduction: introduction?.trim() || '',
+        skills: normalizedSkills,
         phoneNumber: phoneNumber?.trim() || '',
         dateOfBirth: dateOfBirth?.trim() || '',
         gender: gender?.trim() || '',
@@ -103,10 +118,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ uid:
       message: 'Profile updated successfully',
       profile: {
         displayName: user.displayName || '',
+        nickname: user.nickname || '',
+        introduction: user.introduction || '',
+        skills: Array.isArray(user.skills) ? user.skills : [],
         phoneNumber: user.phoneNumber || '',
         dateOfBirth: user.dateOfBirth || '',
         gender: user.gender || '',
         address: user.address || '',
+        group: user.group || 'Member',
+        trustLevel: typeof user.trustLevel === 'number' ? user.trustLevel : 100,
+        photoURL: user.photoURL || '',
       },
     })
   } catch (error) {

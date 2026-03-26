@@ -1,5 +1,6 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import useFirebaseAuth from '../hooks/useFirebaseAuth';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
@@ -30,10 +31,33 @@ interface Post {
 }
 
 function ForumPage() {
+    const searchParams = useSearchParams();
     const { user } = useFirebaseAuth();
     const [posts, setPosts] = useState<Post[]>([]);
-    const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
     const [isLoading, setIsLoading] = useState(true);
+    const [searchKeyword, setSearchKeyword] = useState('');
+    const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+
+    const targetPostId = searchParams?.get('postId');
+
+    // Listen for avatar updates and reload user data with fresh ID token
+    useEffect(() => {
+        const handleAvatarUpdated = async () => {
+            if (user) {
+                try {
+                    // Force reload user from Firebase
+                    await user.reload();
+                    // Force refresh ID token to pick up updated avatar/profile
+                    await user.getIdToken(true);
+                } catch (err) {
+                    console.error('Error reloading user after avatar update:', err);
+                }
+            }
+        };
+
+        window.addEventListener('avatarUpdated', handleAvatarUpdated);
+        return () => window.removeEventListener('avatarUpdated', handleAvatarUpdated);
+    }, [user]);
 
     // Fetch posts from API on component mount
     useEffect(() => {
@@ -63,7 +87,7 @@ function ForumPage() {
                     likes: post.likes || 0,
                     likedBy: post.likedBy || [],
                     comments: post.commentCount || 0,
-                    liked: false,
+                    liked: user ? ((post.likedBy as string[] | undefined)?.includes(user.uid) ?? false) : false,
                     status: post.status,
                     views: post.views,
                 }));
@@ -77,7 +101,7 @@ function ForumPage() {
         };
 
         fetchPosts();
-    }, []);
+    }, [user]);
 
     const handlePostSubmit = (content: string, title: string) => {
         if (!user) return;
@@ -130,28 +154,79 @@ function ForumPage() {
         setPosts([post, ...posts]);
     };
 
-    const handleLike = (postId: string) => {
-        setLikedPosts((prev) => {
-            const newSet = new Set(prev);
-            if (newSet.has(postId)) {
-                newSet.delete(postId);
-            } else {
-                newSet.add(postId);
-            }
-            return newSet;
-        });
+    const handleLike = async (postId: string) => {
+        if (!user) {
+            window.alert('Vui lòng đăng nhập để thích bài viết');
+            return;
+        }
+
+        const targetPost = posts.find((post) => post.id === postId);
+        if (!targetPost) return;
+
+        const prevLiked = !!targetPost.liked;
+        const prevLikes = targetPost.likes;
+        const optimisticLiked = !prevLiked;
+        const optimisticLikes = prevLiked ? Math.max(0, prevLikes - 1) : prevLikes + 1;
 
         setPosts((prevPosts) =>
             prevPosts.map((post) =>
                 post.id === postId
                     ? {
                         ...post,
-                        liked: !post.liked,
-                        likes: post.liked ? post.likes - 1 : post.likes + 1,
+                        liked: optimisticLiked,
+                        likes: optimisticLikes,
                     }
                     : post
             )
         );
+
+        try {
+            const idToken = await user.getIdToken();
+            const response = await fetch('/api/forum/posts', {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({
+                    id: postId,
+                    action: 'toggle',
+                }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Không thể cập nhật lượt thích');
+            }
+
+            const result = await response.json();
+            setPosts((prevPosts) =>
+                prevPosts.map((post) =>
+                    post.id === postId
+                        ? {
+                            ...post,
+                            liked: Boolean(result.data?.liked),
+                            likes: Number(result.data?.likes ?? post.likes),
+                        }
+                        : post
+                )
+            );
+        } catch (error) {
+            setPosts((prevPosts) =>
+                prevPosts.map((post) =>
+                    post.id === postId
+                        ? {
+                            ...post,
+                            liked: prevLiked,
+                            likes: prevLikes,
+                        }
+                        : post
+                )
+            );
+
+            console.error('[ForumPage] Error liking post:', error);
+            window.alert(error instanceof Error ? error.message : 'Có lỗi khi thích bài viết');
+        }
     };
 
     const handleComment = (postId: string) => {
@@ -237,15 +312,50 @@ function ForumPage() {
         }
     };
 
-    const postsWithLikedState = posts.map((post) => ({
-        ...post,
-        liked: likedPosts.has(post.id),
-    }));
+    const filteredPosts = useMemo(() => {
+        const keyword = searchKeyword.trim().toLowerCase();
+        if (!keyword) return posts;
+
+        return posts.filter((post) => {
+            const plainContent = post.content.replace(/<[^>]*>/g, ' ');
+            const searchableText = [
+                post.title,
+                plainContent,
+                post.author.name,
+                post.category || '',
+                post.prefix || '',
+            ]
+                .join(' ')
+                .toLowerCase();
+
+            return searchableText.includes(keyword);
+        });
+    }, [posts, searchKeyword]);
+
+    useEffect(() => {
+        if (!targetPostId || isLoading) return;
+
+        const postElement = document.getElementById(`post-${targetPostId}`);
+        if (!postElement) return;
+
+        setHighlightedPostId(targetPostId);
+        postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const timer = window.setTimeout(() => {
+            setHighlightedPostId((prev) => (prev === targetPostId ? null : prev));
+        }, 2500);
+
+        return () => window.clearTimeout(timer);
+    }, [targetPostId, isLoading, filteredPosts]);
 
     return (
         <div className="min-h-screen bg-linear-to-b from-white to-orange-50/30">
             <NotifiMMO />
-            <HeaderMMO />
+            <HeaderMMO
+                searchKeyword={searchKeyword}
+                onSearchChange={setSearchKeyword}
+                disableSearchNavigation
+            />
 
             <main className="py-6">
                 <ForumPostForm
@@ -263,8 +373,9 @@ function ForumPage() {
                 ) : (
                     <div className="mt-6">
                         <ForumPostList
-                            posts={postsWithLikedState}
+                            posts={filteredPosts}
                             currentUserUid={user?.uid}
+                            highlightedPostId={highlightedPostId}
                             onLike={handleLike}
                             onComment={handleComment}
                             onShare={handleShare}

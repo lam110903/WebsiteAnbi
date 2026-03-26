@@ -1,5 +1,5 @@
 import { initializeApp, getApps, type FirebaseOptions } from 'firebase/app';
-import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, type User } from 'firebase/auth';
+import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, updateProfile, type User } from 'firebase/auth';
 import { getFirestore, type Firestore, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 const firebaseConfig: FirebaseOptions = {
@@ -32,7 +32,7 @@ try {
     projectId: firebaseConfig.projectId || '<missing>',
     authDomain: firebaseConfig.authDomain || '<missing>'
   });
-} catch (e) {
+} catch {
   // swallow any logging errors
 }
 
@@ -79,7 +79,7 @@ export async function signInWithGoogleAndSave(): Promise<User | null> {
   try {
     const safeUid = user.uid ? `${String(user.uid).slice(0, 6)}...` : '<no-uid>';
     console.debug('Firebase sign-in success:', { uid: safeUid, displayName: user.displayName || null, email: user.email || null });
-  } catch (e) {
+  } catch {
     // ignore logging errors
   }
 
@@ -110,8 +110,8 @@ export async function processRedirectResult(): Promise<User | null> {
           providerId: user.providerId || 'google',
           lastSeen: serverTimestamp(),
         }, { merge: true });
-      } catch (err) {
-        console.error('Error saving redirected user to Firestore:', err);
+      } catch {
+        // Error saving to Firestore, continue anyway
       }
     }
     return user;
@@ -125,4 +125,8 @@ export async function processRedirectResult(): Promise<User | null> {
 export async function signOutUser() {
   if (!auth) ensureConfigured();
   await signOut(auth as Auth);
+}
+
+export async function updateUserProfile(user: User, updates: { displayName?: string | null; photoURL?: string | null }): Promise<void> {
+  await updateProfile(user, updates);
 }

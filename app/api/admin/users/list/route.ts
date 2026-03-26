@@ -11,6 +11,7 @@ export async function GET() {
       id: u.uid,
       name: u.displayName || '(Chưa đặt tên)',
       email: u.email || '',
+      avatar: u.photoURL || '',
       lastLogin: u.metadata.lastSignInTime || '',
     }));
 
@@ -22,12 +23,18 @@ export async function GET() {
 
     const merged = users.map(u => {
       const w = mapWeb.get(u.id);
+      const avatar = (typeof w?.photoURL === 'string' && w.photoURL.trim())
+        ? w.photoURL.trim()
+        : u.avatar;
       return {
         ...u,
+        avatar,
+        photoURL: avatar,
         balance: w ? w.balance : 0,
         totalRecharged: w ? w.totalRecharged : 0,
         group: w ? w.group : 'Member',
         points: w ? w.points : 0,
+        trustLevel: typeof w?.trustLevel === 'number' ? w.trustLevel : 100,
       };
     });
 

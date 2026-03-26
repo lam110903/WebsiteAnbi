@@ -64,6 +64,28 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
         return () => document.removeEventListener('click', handleClickOutside);
     }, [showDropdown]);
 
+    // Listen for avatar updates and refresh auth state
+    useEffect(() => {
+        const handleAvatarUpdated = async () => {
+            if (user) {
+                try {
+                    // Reload user from Firebase to get updated photoURL
+                    await user.reload();
+                    // Force a small delay to ensure Firebase updates the reference
+                    setTimeout(() => {
+                        // Update user state by re-calling getIdTokenResult which triggers a refresh
+                        user.getIdTokenResult(true);
+                    }, 100);
+                } catch (err) {
+                    console.error('Error refreshing user after avatar update:', err);
+                }
+            }
+        };
+
+        window.addEventListener('avatarUpdated', handleAvatarUpdated);
+        return () => window.removeEventListener('avatarUpdated', handleAvatarUpdated);
+    }, [user]);
+
     const handleGoogleSignIn = async () => {
         if (!signInWithGoogle) return;
         try {
@@ -129,7 +151,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                     alt={user.displayName || 'User'}
                                     width={isCompact ? 32 : 36}
                                     height={isCompact ? 32 : 36}
-                                    className="rounded-full object-cover ring-2 ring-blue-100"
+                                    className="rounded-full object-cover ring-2 ring-blue-100 shrink-0"
                                 />
                             ) : (
                                 <div className={`${isCompact ? 'h-8 w-8 text-xs' : 'h-9 w-9 text-sm'} rounded-full bg-linear-to-br from-blue-500 to-purple-600 text-white flex items-center justify-center font-semibold`}>
@@ -310,7 +332,7 @@ function Profile({ texts, variant = 'desktop', onMenuClose }: ProfileProps) {
                                 alt={user.displayName || 'User'}
                                 width={48}
                                 height={48}
-                                className="rounded-full object-cover ring-2 ring-white shadow"
+                                className="rounded-full object-cover ring-2 ring-white shadow shrink-0"
                             />
                         ) : (
                             <div className="h-12 w-12 rounded-full bg-linear-to-br from-blue-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow">

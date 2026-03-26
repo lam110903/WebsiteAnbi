@@ -1,0 +1,257 @@
+﻿'use client';
+
+import { useEffect, useState, useMemo } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { Search, Users } from 'lucide-react';
+import NotifiMMO from '../../components/ui/forum/NotifiMMO';
+import HeaderMMO from '../../components/ui/forum/HeaderMMO';
+
+interface Member {
+    id: string;
+    name: string;
+    email?: string;
+    avatar?: string;
+    photoURL?: string;
+    group?: string;
+    trustLevel?: number;
+    createdAt?: string;
+    postCount?: number;
+}
+
+interface ForumPost {
+    id: string;
+    author?: {
+        uid?: string;
+    };
+}
+
+export default function MembersPage() {
+    const [members, setMembers] = useState<Member[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [memberSearch, setMemberSearch] = useState('');
+    const [groupFilter, setGroupFilter] = useState('all');
+    const [trustFilter, setTrustFilter] = useState('all');
+
+    useEffect(() => {
+        const loadMembers = async () => {
+            setLoading(true);
+            setError(null);
+
+            try {
+                const response = await fetch('/api/admin/users/list', { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error('Không thể tải danh sách thành viên');
+                }
+
+                const data = await response.json();
+                const userList: Member[] = Array.isArray(data.users) ? data.users : [];
+
+                // Fetch all forum posts (paginated) and count by author uid for accurate totals.
+                const postCountByUid = new Map<string, number>();
+                const pageSize = 100;
+                let offset = 0;
+                let hasMore = true;
+
+                while (hasMore) {
+                    const postResponse = await fetch(
+                        `/api/forum/posts?limit=${pageSize}&offset=${offset}`,
+                        { cache: 'no-store' }
+                    );
+
+                    if (!postResponse.ok) {
+                        break;
+                    }
+
+                    const postJson = await postResponse.json();
+                    const posts: ForumPost[] = Array.isArray(postJson?.data) ? postJson.data : [];
+
+                    posts.forEach((post) => {
+                        const uid = post.author?.uid;
+                        if (!uid) return;
+                        postCountByUid.set(uid, (postCountByUid.get(uid) ?? 0) + 1);
+                    });
+
+                    hasMore = Boolean(postJson?.hasMore);
+                    offset += pageSize;
+                }
+
+                const normalizedMembers = userList.map((user) => {
+                    const avatar = user.avatar || user.photoURL || '';
+                    return {
+                        ...user,
+                        avatar,
+                        postCount: postCountByUid.get(user.id) ?? 0,
+                    };
+                });
+
+                setMembers(normalizedMembers);
+            } catch (fetchError) {
+                setError(fetchError instanceof Error ? fetchError.message : 'Có lỗi xảy ra');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadMembers();
+    }, []);
+
+    const groupOptions = useMemo(() => {
+        const unique = new Set(
+            members.map((m) => (m.group || 'Thành viên').trim()).filter(Boolean)
+        );
+        return Array.from(unique).sort((a, b) => a.localeCompare(b, 'vi'));
+    }, [members]);
+
+    const filteredMembers = useMemo(() => {
+        const keyword = memberSearch.trim().toLowerCase();
+
+        return members.filter((m) => {
+            const trust = Math.max(0, Math.min(100, m.trustLevel ?? 0));
+            const group = (m.group || 'Thành viên').trim();
+
+            const matchesKeyword =
+                !keyword ||
+                m.name?.toLowerCase().includes(keyword) ||
+                m.email?.toLowerCase().includes(keyword);
+
+            const matchesGroup = groupFilter === 'all' || group === groupFilter;
+
+            const matchesTrust =
+                trustFilter === 'all' ||
+                (trustFilter === 'green' && trust === 100) ||
+                (trustFilter === 'yellow' && trust >= 60 && trust < 100) ||
+                (trustFilter === 'red' && trust < 50);
+
+            return matchesKeyword && matchesGroup && matchesTrust;
+        });
+    }, [members, memberSearch, groupFilter, trustFilter]);
+
+    const getTrustBarClass = (trust: number) => {
+        if (trust >= 100) return 'bg-emerald-500';
+        if (trust < 50) return 'bg-red-500';
+        return 'bg-amber-400';
+    };
+
+    return (
+        <>
+            <NotifiMMO />
+            <HeaderMMO />
+            <div className="mx-auto max-w-5xl px-3 sm:px-4 py-6">
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">Thành viên</h1>
+                        <p className="mt-2 text-slate-600">Tổng cộng: <strong>{members.length}</strong> thành viên</p>
+                    </div>
+                </div>
+
+                {/* Search input */}
+                <div className="mb-6 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm sm:px-4">
+                    <Search className="h-5 w-5 text-slate-400" />
+                    <input
+                        type="text"
+                        placeholder="Tìm kiếm thành viên..."
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                        className="w-full bg-transparent outline-none text-sm sm:text-base"
+                    />
+                </div>
+
+                <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm sm:px-4">
+                        <label className="mb-1 block text-xs font-medium text-slate-500">Lọc theo hạng</label>
+                        <select
+                            value={groupFilter}
+                            onChange={(e) => setGroupFilter(e.target.value)}
+                            className="w-full bg-transparent text-sm outline-none sm:text-base"
+                        >
+                            <option value="all">Tất cả hạng</option>
+                            {groupOptions.map((group) => (
+                                <option key={group} value={group}>
+                                    {group}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm sm:px-4">
+                        <label className="mb-1 block text-xs font-medium text-slate-500">Lọc theo uy tín</label>
+                        <select
+                            value={trustFilter}
+                            onChange={(e) => setTrustFilter(e.target.value)}
+                            className="w-full bg-transparent text-sm outline-none sm:text-base"
+                        >
+                            <option value="all">Tất cả mức uy tín</option>
+                            <option value="green">Uy tín (100%)</option>
+                            <option value="yellow">Cảnh báo (60% - 99%)</option>
+                            <option value="red">Nguy cơ (dưới 50%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                {loading ? (
+                    <div className="flex justify-center py-12">
+                        <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-300 border-t-orange-500"></div>
+                    </div>
+                ) : error ? (
+                    <div className="rounded-lg bg-red-50 p-4 text-red-700">{error}</div>
+                ) : filteredMembers.length === 0 ? (
+                    <div className="rounded-lg bg-slate-50 p-8 text-center text-slate-600">
+                        <Users className="mx-auto h-12 w-12 text-slate-400 mb-2" />
+                        <p>Không có thành viên nào được tìm thấy</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {filteredMembers.map((member) => (
+                            <Link
+                                key={member.id}
+                                href={`/forum/profile/${member.id}`}
+                                className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4 transition hover:border-orange-300 hover:shadow-md"
+                            >
+                                <div className="flex items-start gap-3">
+                                    <div className="shrink-0">
+                                        {member.avatar ? (
+                                            <Image
+                                                src={member.avatar}
+                                                alt={member.name}
+                                                width={48}
+                                                height={48}
+                                                className="h-12 w-12 rounded-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="h-12 w-12 rounded-full bg-linear-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">
+                                                {member.name?.charAt(0)?.toUpperCase()}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="font-medium text-slate-900 truncate">{member.name}</h3>
+                                        <div className="mt-2 flex flex-col gap-1.5">
+                                            <span className="inline-block rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 w-fit">
+                                                {member.group || 'Thành viên'}
+                                            </span>
+                                            <span className="text-sm text-slate-600">📝 {member.postCount || 0} bài viết</span>
+                                        </div>
+                                        <div className="mt-2">
+                                            <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
+                                                <span>Mức độ uy tín</span>
+                                                <span>{Math.max(0, Math.min(100, member.trustLevel ?? 0))}%</span>
+                                            </div>
+                                            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                                <div
+                                                    className={`h-full rounded-full transition-all ${getTrustBarClass(Math.max(0, Math.min(100, member.trustLevel ?? 0)))}`}
+                                                    style={{ width: `${Math.max(0, Math.min(100, member.trustLevel ?? 0))}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </>
+    );
+}

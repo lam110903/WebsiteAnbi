@@ -1,17 +1,28 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Menu, X, Search, Bell, MessageCircle, PencilLine } from 'lucide-react';
 import Profile from '../../layout/Profile';
+import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
 
-export default function HeaderMMO() {
+interface HeaderMMOProps {
+    searchKeyword?: string;
+    onSearchChange?: (keyword: string) => void;
+    disableSearchNavigation?: boolean;
+}
+
+export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchChange, disableSearchNavigation = false }: HeaderMMOProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const { user } = useFirebaseAuth();
     const [openMobile, setOpenMobile] = useState(false);
     const [searchKeyword, setSearchKeyword] = useState('');
+    const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+    const isBellActive = pathname === '/BellMMO';
+    const currentSearchKeyword = searchKeywordProp ?? searchKeyword;
 
     const profileTexts = {
         login: 'Đăng nhập',
@@ -24,7 +35,12 @@ export default function HeaderMMO() {
 
     const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const keyword = searchKeyword.trim();
+        const keyword = currentSearchKeyword.trim();
+
+        if (disableSearchNavigation) {
+            return;
+        }
+
         if (!keyword) {
             router.push('/forum?tab=search');
             return;
@@ -34,10 +50,54 @@ export default function HeaderMMO() {
 
     const links = [
         { href: '/forum', label: 'Trang chủ' },
-        { href: '/forum?tab=topics', label: 'Thành viên' },
+        { href: '/forum/members', label: 'Thành viên' },
         { href: '/forum?tab=newaa', label: 'Việc làm' },
         { href: '/forum?tab=new', label: 'Cửa hàng' },
     ];
+    useEffect(() => {
+        let cancelled = false;
+
+        const fetchUnreadCount = async () => {
+            if (!user) {
+                if (!cancelled) setUnreadNotificationCount(0);
+                return;
+            }
+
+            try {
+                const idToken = await user.getIdToken();
+                const response = await fetch('/api/forum/notifications?limit=50', {
+                    headers: {
+                        Authorization: `Bearer ${idToken}`,
+                    },
+                });
+
+                if (!response.ok) return;
+
+                const result = await response.json();
+                const unreadCount = Array.isArray(result.data)
+                    ? result.data.filter((item: Record<string, unknown>) => !Boolean(item.isRead)).length
+                    : 0;
+
+                if (!cancelled) {
+                    setUnreadNotificationCount(unreadCount);
+                }
+            } catch {
+                if (!cancelled) setUnreadNotificationCount(0);
+            }
+        };
+
+        fetchUnreadCount();
+
+        const interval = window.setInterval(fetchUnreadCount, 30_000);
+        const handleFocus = () => fetchUnreadCount();
+        window.addEventListener('focus', handleFocus);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+            window.removeEventListener('focus', handleFocus);
+        };
+    }, [user, pathname]);
 
     const isActiveLink = (href: string) => {
         const [targetPath, targetQueryString = ''] = href.split('?');
@@ -117,8 +177,14 @@ export default function HeaderMMO() {
                         <Search size={16} className="pointer-events-none absolute left-3 text-orange-500" />
                         <input
                             type="search"
-                            value={searchKeyword}
-                            onChange={(event) => setSearchKeyword(event.target.value)}
+                            value={currentSearchKeyword}
+                            onChange={(event) => {
+                                const nextKeyword = event.target.value;
+                                if (searchKeywordProp === undefined) {
+                                    setSearchKeyword(nextKeyword);
+                                }
+                                onSearchChange?.(nextKeyword);
+                            }}
                             placeholder="Tìm chủ đề, thành viên..."
                             className="h-10 w-full rounded-xl border border-orange-200 bg-white pl-9 pr-16 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
                         />
@@ -131,11 +197,19 @@ export default function HeaderMMO() {
                     </form>
                     <button
                         type="button"
-                        onClick={() => router.push('/forum?tab=notifications')}
-                        className="inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
+                        onClick={() => router.push('/BellMMO')}
+                        className={`relative inline-flex items-center justify-center rounded-lg border p-2 transition ${isBellActive
+                            ? 'border-orange-300 bg-orange-100 text-orange-700'
+                            : 'border-orange-200 text-slate-600 hover:bg-orange-50 hover:text-orange-600'
+                            }`}
                         aria-label="Thông báo diễn đàn"
                     >
                         <Bell size={18} />
+                        {unreadNotificationCount > 0 && (
+                            <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                                {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                            </span>
+                        )}
                     </button>
                     <button
                         type="button"

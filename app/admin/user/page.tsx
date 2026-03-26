@@ -13,6 +13,7 @@ type User = {
     totalRecharged?: number; // Tổng đã nạp
     group?: string; // Nhóm khách hàng
     points?: number; // Điểm tích lũy
+    trustLevel?: number; // Mức độ uy tín (0-100)
 };
 
 // Kiểu dữ liệu cho chi tiết cá nhân
@@ -220,6 +221,7 @@ export default function UserPage() {
 
     // Thay đổi nhóm khách hàng
     const [changingGroupId, setChangingGroupId] = useState<string | null>(null);
+    const [changingTrustId, setChangingTrustId] = useState<string | null>(null);
     const handleChangeGroup = async (userId: string, group: string) => {
         setChangingGroupId(userId);
         try {
@@ -236,6 +238,37 @@ export default function UserPage() {
             alert('Cập nhật nhóm thất bại');
         } finally {
             setChangingGroupId(null);
+        }
+    };
+
+    const handleChangeTrustLevel = async (userId: string, delta: number) => {
+        if (delta === 0) return;
+
+        setChangingTrustId(userId);
+        try {
+            const res = await fetch('/api/admin/users/trust', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, delta }),
+            });
+
+            if (!res.ok) throw new Error('Failed to update trust level');
+            const data = await res.json();
+            const updatedTrustLevel = typeof data?.trustLevel === 'number' ? data.trustLevel : null;
+
+            setAllUsers(prev =>
+                prev.map(u => {
+                    if (u.id !== userId) return u;
+                    const current = typeof u.trustLevel === 'number' ? u.trustLevel : 100;
+                    const next = updatedTrustLevel ?? Math.max(0, Math.min(100, current + delta));
+                    return { ...u, trustLevel: next };
+                })
+            );
+        } catch (err) {
+            console.error('Change trust level error', err);
+            alert('Cập nhật mức độ uy tín thất bại');
+        } finally {
+            setChangingTrustId(null);
         }
     };
 
@@ -312,6 +345,9 @@ export default function UserPage() {
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
                                         Điểm
                                     </th>
+                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                        Mức độ uy tín
+                                    </th>
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tr-2xl">
                                         Thao tác
                                     </th>
@@ -366,6 +402,49 @@ export default function UserPage() {
                                                     className="ml-1 px-2 py-0.5 bg-red-500 text-white rounded hover:bg-red-600 text-xs"
                                                     title="Trừ điểm"
                                                 >- Điểm</button>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            <div className="min-w-45">
+                                                {(() => {
+                                                    const trustLevel = typeof user.trustLevel === 'number' ? user.trustLevel : 100;
+                                                    const textColor = trustLevel < 50 ? 'text-red-700' : trustLevel <= 60 ? 'text-amber-700' : 'text-emerald-700';
+                                                    const progressBg = trustLevel < 50 ? 'bg-red-100' : trustLevel <= 60 ? 'bg-amber-100' : 'bg-emerald-100';
+                                                    const progressColor = trustLevel < 50 ? 'bg-red-500' : trustLevel <= 60 ? 'bg-amber-500' : 'bg-emerald-500';
+
+                                                    return (
+                                                        <>
+                                                            <div className="mb-2 flex items-center justify-between text-xs">
+                                                                <span className={`font-semibold ${textColor}`}>{trustLevel}%</span>
+                                                                {changingTrustId === user.id && <span className="text-gray-500">Đang cập nhật...</span>}
+                                                            </div>
+                                                            <div className={`mb-2 h-2.5 w-full overflow-hidden rounded-full ${progressBg}`}>
+                                                                <div
+                                                                    className={`h-full rounded-full transition-all ${progressColor}`}
+                                                                    style={{ width: `${trustLevel}%` }}
+                                                                />
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <button
+                                                                    onClick={() => handleChangeTrustLevel(user.id, -10)}
+                                                                    disabled={changingTrustId === user.id || trustLevel <= 0}
+                                                                    className="rounded bg-red-500 px-2 py-0.5 text-xs text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                    title="Giảm 10% uy tín"
+                                                                >
+                                                                    -10
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => handleChangeTrustLevel(user.id, 10)}
+                                                                    disabled={changingTrustId === user.id || trustLevel >= 100}
+                                                                    className="rounded bg-green-500 px-2 py-0.5 text-xs text-white transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                    title="Tăng 10% uy tín"
+                                                                >
+                                                                    +10
+                                                                </button>
+                                                            </div>
+                                                        </>
+                                                    );
+                                                })()}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">

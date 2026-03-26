@@ -382,7 +382,7 @@ export default function ForumPostForm({
                                             onChange={(event) => setPrefix(event.target.value)}
                                             className="w-full rounded-xl border border-orange-200 px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
                                         >
-                                            <option value="share">[Hướng dẫn]</option>
+                                            <option value="guide">[Hướng dẫn]</option>
                                             <option value="news">[Tin tức]</option>
                                             <option value="knowledge">[Kiến thức]</option>
                                             <option value="trade">[Mua bán]</option>

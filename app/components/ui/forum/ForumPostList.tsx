@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Heart, MessageCircle, MoreHorizontal, Share2, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { sanitizeDescriptionHTML } from '../../../../lib/htmlSanitizer';
+import CommentModal from './CommentModal';
 
 interface Post {
     id: string;
@@ -21,9 +23,26 @@ interface Post {
     liked?: boolean;
 }
 
+interface CommentPostPreview {
+    id: string;
+    title: string;
+    content: string;
+    category?: string;
+    prefix?: string;
+    imageUrls?: string[];
+    authorName: string;
+    authorAvatar?: string;
+}
+
+interface AuthorPreview {
+    uid?: string;
+    name: string;
+}
+
 interface ForumPostListProps {
     posts: Post[];
     currentUserUid?: string;
+    highlightedPostId?: string | null;
     onLike?: (postId: string) => void;
     onComment?: (postId: string) => void;
     onShare?: (postId: string) => void;
@@ -32,35 +51,37 @@ interface ForumPostListProps {
 }
 
 const categoryLabelMap: Record<string, string> = {
-    general: 'MangXaHoi',
-    marketing: 'DigitalMarketing',
-    adsense: 'GoogleAdSense',
-    software: 'SoftwareTool',
+    general: 'Mạng Xã hội',
+    marketing: 'Digital Marketing',
+    adsense: 'Google AdSense',
+    software: 'Software & Tool',
     database: 'Database',
     game: 'Game',
     webdev: 'Website',
-    mobile: 'AppMobile',
-    ai: 'AIChatbot',
-    ecommerce: 'ThuongMaiDienTu',
-    content: 'TaiKhoanSo',
+    mobile: 'App Mobile',
+    ai: 'AI & Chatbot',
+    ecommerce: 'Thương mại điện tử',
+    content: 'Tài khoản số',
     seo: 'SEO',
-    design: 'UIUX',
-    hosting: 'HostingServer',
-    security: 'BaoMat',
+    design: 'UI/UX',
+    hosting: 'Hosting & Server',
+    security: 'Bảo mật',
     MMO: 'MMO',
-    other: 'Khac',
+    other: 'Khác',
 };
 
 const prefixLabelMap: Record<string, string> = {
-    share: 'ChiaSe',
-    news: 'TinTuc',
-    knowledge: 'KienThuc',
-    trade: 'MuaBan',
-    warning: 'CanhBao',
-    question: 'HoiDap',
+    guide: 'Hướng dẫn',
+    news: 'Tin tức',
+    knowledge: 'Kiến thức',
+    trade: 'Mua bán',
+    share: 'Chia sẻ',
+    warning: 'Cảnh báo',
+    question: 'Hỏi đáp',
 };
 
-export default function ForumPostList({ posts, currentUserUid, onLike, onComment, onShare, onEdit, onDelete }: ForumPostListProps) {
+export default function ForumPostList({ posts, currentUserUid, highlightedPostId, onLike, onComment, onShare, onEdit, onDelete }: ForumPostListProps) {
+    const router = useRouter();
     const [openMenuPostId, setOpenMenuPostId] = useState<string | null>(null);
     const [editingPostId, setEditingPostId] = useState<string | null>(null);
     const [editTitle, setEditTitle] = useState('');
@@ -68,6 +89,12 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [nowMs, setNowMs] = useState(Date.now());
     const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+    const [commentingPost, setCommentingPost] = useState<CommentPostPreview | null>(null);
+    const [displayPosts, setDisplayPosts] = useState<Post[]>(posts);
+
+    useEffect(() => {
+        setDisplayPosts(posts);
+    }, [posts]);
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -88,12 +115,48 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);
 
+    // Listen for avatar updates and refresh posts with new avatar
+    useEffect(() => {
+        const handleAvatarUpdated = (event: Event) => {
+            if (!currentUserUid) return;
+
+            const customEvent = event as CustomEvent;
+            const newPhotoURL = customEvent.detail?.photoURL;
+            if (!newPhotoURL) return;
+
+            // Update all posts by current user with new avatar
+            setDisplayPosts((prevPosts) =>
+                prevPosts.map((post) =>
+                    post.author.uid === currentUserUid
+                        ? { ...post, author: { ...post.author, avatar: newPhotoURL } }
+                        : post
+                )
+            );
+
+            // Also update commenting post preview if it's from current user
+            setCommentingPost((prev) => {
+                if (prev && prev.authorName && currentUserUid) {
+                    // Check if this is the same user by comparing with display posts
+                    const authorPost = displayPosts.find(
+                        (p) => p.author.uid === currentUserUid && p.author.name === prev.authorName
+                    );
+                    if (authorPost) {
+                        return { ...prev, authorAvatar: newPhotoURL };
+                    }
+                }
+                return prev;
+            });
+        };
+
+        window.addEventListener('avatarUpdated', handleAvatarUpdated);
+        return () => window.removeEventListener('avatarUpdated', handleAvatarUpdated);
+    }, [currentUserUid, displayPosts]);
+
     const formatPostTime = (createdAt: Date) => {
         const createdMs = createdAt instanceof Date ? createdAt.getTime() : new Date(createdAt).getTime();
         if (Number.isNaN(createdMs)) return '';
 
         const diffMs = Math.max(0, nowMs - createdMs);
-        const diffMinutes = Math.floor(diffMs / 60_000);
         const diffHours = diffMs / 3_600_000;
         const diffHoursFloor = Math.floor(diffHours);
 
@@ -102,16 +165,12 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
             minute: '2-digit',
         });
 
-        if (diffMinutes < 1) {
+        if (diffMs < 60_000) {
             return 'Vừa xong';
         }
 
-        if (diffMinutes < 60) {
-            return `${diffMinutes} phút trước • ${hourText}`;
-        }
-
-        if (diffHours < 12) {
-            return `${diffHoursFloor} giờ trước • ${hourText}`;
+        if (diffHours < 24) {
+            return `${Math.max(1, diffHoursFloor)} giờ trước`;
         }
 
         const dateText = new Date(createdMs).toLocaleDateString('vi-VN', {
@@ -120,7 +179,7 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
             year: 'numeric',
         });
 
-        return `${hourText} • ${dateText} • Ngày đăng`;
+        return `${hourText} • ${dateText}`;
     };
 
     const toPlainText = (html: string) => {
@@ -164,6 +223,33 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
         }
     };
 
+    const openCommentSection = (post: Post) => {
+        setCommentingPost({
+            id: post.id,
+            title: post.title,
+            content: post.content,
+            category: post.category,
+            prefix: post.prefix,
+            imageUrls: post.imageUrls || [],
+            authorName: post.author.name,
+            authorAvatar: post.author.avatar,
+        });
+        onComment?.(post.id);
+    };
+
+    const handleShareClick = (postId: string) => {
+        window.alert('Tính năng đang phát triển');
+        onShare?.(postId);
+    };
+
+    const openProfileDetail = (author: AuthorPreview) => {
+        if (!author.name?.trim()) {
+            window.alert('Không tìm thấy thông tin tài khoản.');
+            return;
+        }
+        router.push(`/forum/profile/${encodeURIComponent(author.name.trim())}`);
+    };
+
     if (posts.length === 0) {
         return (
             <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -176,29 +262,47 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
 
     return (
         <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-2">
-            {posts.map((post) => {
+            {displayPosts.map((post) => {
                 const isOwner = Boolean(currentUserUid && post.author.uid && currentUserUid === post.author.uid);
+                const isHighlighted = highlightedPostId === post.id;
 
                 return (
-                    <article key={post.id} className="rounded-2xl border border-orange-200 bg-white p-4 shadow-sm sm:p-5">
+                    <article
+                        id={`post-${post.id}`}
+                        key={post.id}
+                        className={`rounded-2xl border bg-white p-4 shadow-sm transition ${isHighlighted ? 'border-orange-400 ring-2 ring-orange-200' : 'border-orange-200'} sm:p-5`}
+                    >
                         <div className="mb-2 flex items-start justify-between gap-3">
                             <div className="flex items-center gap-2">
-                                {post.author.avatar ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                        src={post.author.avatar}
-                                        alt={post.author.name}
-                                        className="h-8 w-8 rounded-full object-cover"
-                                        loading="lazy"
-                                    />
-                                ) : (
-                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-xs font-semibold text-orange-700">
-                                        {post.author.name.charAt(0).toUpperCase()}
-                                    </div>
-                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => openProfileDetail(post.author)}
+                                    className="rounded-full"
+                                    aria-label={`Xem hồ sơ ${post.author.name}`}
+                                >
+                                    {post.author.avatar ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={post.author.avatar}
+                                            alt={post.author.name}
+                                            className="h-8 w-8 rounded-full object-cover"
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-xs font-semibold text-orange-700">
+                                            {post.author.name.charAt(0).toUpperCase()}
+                                        </div>
+                                    )}
+                                </button>
                                 <div>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <div className="text-xs font-semibold text-slate-700">{post.author.name}</div>
+                                        <button
+                                            type="button"
+                                            onClick={() => openProfileDetail(post.author)}
+                                            className="text-xs font-semibold text-slate-700 transition hover:text-orange-700"
+                                        >
+                                            {post.author.name}
+                                        </button>
                                         {post.category && (
                                             <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700">
                                                 #{categoryLabelMap[post.category] || post.category}
@@ -319,8 +423,14 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
                         )}
 
                         <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
-                            <span>{post.likes} lượt thích</span>
-                            <span>{post.comments} bình luận</span>
+                            {post.likes > 0 ? <span>❤️{post.likes} lượt thích</span> : <span />}
+                            <button
+                                type="button"
+                                onClick={() => openCommentSection(post)}
+                                className="font-medium transition hover:text-slate-700"
+                            >
+                                {post.comments} bình luận
+                            </button>
                         </div>
 
                         <div className="mt-3 grid grid-cols-3 gap-2">
@@ -334,15 +444,15 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
                             </button>
                             <button
                                 type="button"
-                                onClick={() => onComment?.(post.id)}
+                                onClick={() => openCommentSection(post)}
                                 className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-gray-100"
                             >
                                 <MessageCircle size={14} />
-                                Bình luận
+                                Bình luận ({post.comments})
                             </button>
                             <button
                                 type="button"
-                                onClick={() => onShare?.(post.id)}
+                                onClick={() => handleShareClick(post.id)}
                                 className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-gray-100"
                             >
                                 <Share2 size={14} />
@@ -376,6 +486,16 @@ export default function ForumPostList({ posts, currentUserUid, onLike, onComment
                     />
                 </div>
             )}
+
+            {commentingPost && (
+                <CommentModal
+                    isOpen={Boolean(commentingPost)}
+                    postId={commentingPost.id}
+                    postPreview={commentingPost}
+                    onClose={() => setCommentingPost(null)}
+                />
+            )}
+
         </div>
     );
 }
