@@ -51,7 +51,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
     const links = [
         { href: '/forum', label: 'Trang chủ' },
         { href: '/forum/members', label: 'Thành viên' },
-        { href: '/forum?tab=newaa', label: 'Việc làm' },
+        { href: '/forum/job', label: 'Việc làm' },
         { href: '/forum?tab=new', label: 'Cửa hàng' },
     ];
     useEffect(() => {

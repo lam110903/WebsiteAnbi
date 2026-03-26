@@ -38,13 +38,6 @@ interface ForumPostItem {
 
 const stripHtml = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
-const formatDateTime = (value?: string) => {
-    if (!value) return 'Không xác định';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Không xác định';
-    return date.toLocaleString('vi-VN');
-};
-
 const formatRelativeTime = (value?: string) => {
     if (!value) return 'Không xác định';
     const date = new Date(value);
@@ -54,8 +47,6 @@ const formatRelativeTime = (value?: string) => {
     const diffMs = now.getTime() - date.getTime();
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
     // Dưới 60 phút - hiển thị phút
     if (diffMinutes < 60) {
         if (diffMinutes < 1) return 'Vừa xong';
@@ -347,10 +338,10 @@ export default function ForumUserProfilePage() {
                                             <img
                                                 src={profile.photoURL}
                                                 alt={profile.displayName || 'User'}
-                                                className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover flex-shrink-0"
+                                                className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover shrink-0"
                                             />
                                         ) : (
-                                            <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-orange-100 text-orange-700 flex-shrink-0">
+                                            <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-orange-100 text-orange-700 shrink-0">
                                                 <UserIcon size={20} />
                                             </div>
                                         )}
@@ -405,58 +396,58 @@ export default function ForumUserProfilePage() {
                         </section>
 
                         <section className="rounded-lg sm:rounded-xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
-                            <h2 className="mb-3 text-base sm:text-lg font-bold text-slate-900">Bài viết ({posts.length})</h2>
+                            <h2 className="mb-3 text-lg sm:text-xl font-bold text-slate-900">Bài viết ({posts.length})</h2>
                             {posts.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+                                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-base text-slate-600">
                                     Tài khoản này chưa có bài đăng nào.
                                 </div>
                             ) : (
-                                <div className="space-y-2.5 sm:space-y-3">
+                                <div className="space-y-3 sm:space-y-4">
                                     {posts.map((post) => (
-                                        <article key={post.id} className="rounded-lg sm:rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 p-3 sm:p-4 transition">
-                                            <div className="flex flex-col gap-1.5">
+                                        <article key={post.id} className="rounded-lg sm:rounded-xl border border-orange-100 bg-white p-3 sm:p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-sm">
+                                            <div className="flex flex-col gap-2">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <div className="flex flex-1 items-center gap-2 flex-wrap">
-                                                        <h3 className="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-2">{post.title}</h3>
+                                                        <h3 className="text-sm sm:text-base font-semibold text-slate-800 line-clamp-2">{post.title}</h3>
                                                         {post.prefix && (
-                                                            <span className="inline-flex text-xs font-medium text-orange-600 flex-shrink-0">
+                                                            <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 shrink-0">
                                                                 #{getPrefixName(post.prefix)}
                                                             </span>
                                                         )}
                                                         {post.category && (
-                                                            <span className="inline-flex text-xs font-medium text-orange-600 flex-shrink-0">
+                                                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 shrink-0">
                                                                 #{getCategoryName(post.category)}
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <span className="text-xs text-slate-500 whitespace-nowrap flex-shrink-0">{formatRelativeTime(post.createdAt)}</span>
+                                                    <span className="text-xs sm:text-sm text-slate-500 whitespace-nowrap shrink-0">{formatRelativeTime(post.createdAt)}</span>
                                                 </div>
-                                                <p className="line-clamp-2 text-xs sm:text-sm text-slate-700">
+                                                <p className="line-clamp-3 text-sm sm:text-base text-slate-700 leading-relaxed">
                                                     {stripHtml(post.content) || 'Không có nội dung hiển thị.'}
                                                 </p>
-                                                <div className="flex items-center gap-2 sm:gap-3 text-xs text-slate-600">
+                                                <div className="flex items-center gap-3 sm:gap-4 text-sm text-slate-600">
                                                     <span>❤️ {post.likes || 0}</span>
                                                     <span>💬 {post.commentCount || 0}</span>
                                                 </div>
                                             </div>
                                             {post.imageUrls && post.imageUrls.length > 0 && (
-                                                <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
+                                                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
                                                     {post.imageUrls.slice(0, 3).map((url, index) => (
                                                         // eslint-disable-next-line @next/next/no-img-element
                                                         <img
                                                             key={`${post.id}-thumb-${index}`}
                                                             src={url}
                                                             alt={`${post.title}-${index + 1}`}
-                                                            className="h-16 sm:h-20 w-full cursor-pointer rounded object-cover transition hover:opacity-75"
+                                                            className="h-20 sm:h-24 w-full cursor-pointer rounded-lg object-cover transition hover:opacity-90"
                                                             onClick={() => handleImageClick(post.id, index)}
                                                         />
                                                     ))}
                                                 </div>
                                             )}
-                                            <div className="mt-2">
+                                            <div className="mt-3">
                                                 <Link
                                                     href={`/forum?postId=${post.id}`}
-                                                    className="text-xs font-semibold text-orange-600 hover:text-orange-700 transition"
+                                                    className="text-sm font-semibold text-orange-600 underline-offset-2 transition hover:text-orange-700 hover:underline"
                                                 >
                                                     Xem chi tiết →
                                                 </Link>

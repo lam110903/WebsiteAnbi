@@ -337,8 +337,8 @@ export default function MyPostsSection({ userUid }: MyPostsSectionProps) {
                                             </div>
                                         ) : (
                                             <>
-                                                <h3 className="text-base font-semibold text-gray-900 line-clamp-2">{post.title}</h3>
-                                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="text-base font-semibold text-gray-900">{post.title}</h3>
                                                     {post.category && (
                                                         <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700">
                                                             #{categoryLabelMap[post.category] || post.category}

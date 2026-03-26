@@ -285,11 +285,11 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
                                         <img
                                             src={post.author.avatar}
                                             alt={post.author.name}
-                                            className="h-8 w-8 rounded-full object-cover"
+                                            className="h-10 w-10 rounded-full object-cover"
                                             loading="lazy"
                                         />
                                     ) : (
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-xs font-semibold text-orange-700">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-sm font-semibold text-orange-700">
                                             {post.author.name.charAt(0).toUpperCase()}
                                         </div>
                                     )}
@@ -299,7 +299,7 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
                                         <button
                                             type="button"
                                             onClick={() => openProfileDetail(post.author)}
-                                            className="text-xs font-semibold text-slate-700 transition hover:text-orange-700"
+                                            className="text-sm font-semibold text-slate-700 transition hover:text-orange-700"
                                         >
                                             {post.author.name}
                                         </button>
