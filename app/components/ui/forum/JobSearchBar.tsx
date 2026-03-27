@@ -1,7 +1,7 @@
 'use client';
 import { Search } from 'lucide-react';
 
-type JobCategory = 'all' | 'seo' | 'ads' | 'development' | 'support';
+type JobCategory = 'all' | 'seo' | 'ads' | 'development' | 'design' | 'marketing' | 'sales' | 'accounting' | 'hr' | 'support' | 'content' | 'video' | 'ecommerce' | 'business' | 'other';
 type JobType = 'all' | 'full-time' | 'part-time' | 'internship' | 'other';
 
 interface JobSearchBarProps {
@@ -16,7 +16,6 @@ interface JobSearchBarProps {
     locationOptions: string[];
     jobCategoryLabel: Record<JobCategory, string>;
     jobTypeLabel: Record<JobType, string>;
-    filteredJobsCount: number;
 }
 
 export default function JobSearchBar({
@@ -31,7 +30,6 @@ export default function JobSearchBar({
     locationOptions,
     jobCategoryLabel,
     jobTypeLabel,
-    filteredJobsCount,
 }: JobSearchBarProps) {
     return (
         <div className="mx-auto mt-6 w-full max-w-5xl rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">

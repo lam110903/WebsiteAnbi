@@ -506,3 +506,188 @@ export async function sendServicePackageConfirmationEmail(data: {
         // Don't throw error - registration is already saved, email is just a bonus feature
     }
 }
+
+/**
+ * Gửi email thông báo ứng tuyển công việc đến người đăng tin
+ */
+export async function sendJobApplicationEmail(data: {
+    jobPosterEmail: string;
+    jobTitle: string;
+    companyName: string;
+    applicantName: string;
+    applicantEmail: string;
+    applicantPhone: string;
+    coverLetter: string;
+    cvFileName?: string;
+    cvFileBase64?: string;
+}): Promise<void> {
+    if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+        console.warn('Gmail SMTP not configured. Skipping job application email notification.');
+        return;
+    }
+
+    try {
+        const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+        
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.GMAIL_USER,
+                pass: gmailPass,
+            },
+        });
+
+        const htmlContent = `
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8fafc; }
+        .container { max-width: 700px; margin: 0 auto; background: #ffffff; }
+        .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 30px; text-align: center; }
+        .logo { height: 50px; margin-bottom: 16px; }
+        .header-title { color: #ffffff; font-size: 28px; font-weight: bold; margin: 0; }
+        .header-subtitle { color: #d1fae5; font-size: 16px; margin: 8px 0 0 0; }
+        .content { padding: 40px 30px; }
+        .alert-badge { background: #10b981; color: white; display: inline-block; padding: 10px 20px; border-radius: 25px; font-size: 14px; font-weight: 600; margin-bottom: 24px; }
+        .section { margin-bottom: 32px; }
+        .section-title { color: #10b981; font-size: 18px; font-weight: 600; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #d1fae5; }
+        .info-row { display: flex; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+        .info-label { color: #64748b; font-size: 14px; font-weight: 500; min-width: 140px; }
+        .info-value { color: #1e293b; font-size: 14px; font-weight: 600; flex: 1; }
+        .cover-letter-box { background: #f0fdf4; padding: 16px; border-left: 4px solid #10b981; border-radius: 4px; margin: 20px 0; }
+        .cover-letter-text { color: #166534; font-size: 14px; line-height: 1.6; margin: 0; white-space: pre-wrap; word-wrap: break-word; }
+        .cta-button { display: inline-block; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 16px; margin: 24px 0; }
+        .footer { background: #f8fafc; padding: 24px 30px; text-align: center; color: #64748b; font-size: 13px; border-top: 1px solid #e2e8f0; }
+        .footer-link { color: #10b981; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="header-title">📋 Ứng viên mới nộp CV</h1>
+            <p class="header-subtitle">Thông báo ứng tuyển công việc</p>
+        </div>
+        
+        <div class="content">
+            <div class="alert-badge">✨ CÓ ỨNG VIÊN MỚI CHO VỊ TRÍ: ${data.jobTitle}</div>
+            
+            <div class="section">
+                <div class="section-title">📌 Thông tin vị trí tuyển dụng</div>
+                <div class="info-row">
+                    <div class="info-label">Vị trí:</div>
+                    <div class="info-value">${data.jobTitle}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Công ty:</div>
+                    <div class="info-value">${data.companyName}</div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">👤 Thông tin ứng viên</div>
+                <div class="info-row">
+                    <div class="info-label">Họ và tên:</div>
+                    <div class="info-value">${data.applicantName}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Email:</div>
+                    <div class="info-value"><a href="mailto:${data.applicantEmail}" style="color: #10b981; text-decoration: none;">${data.applicantEmail}</a></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Số điện thoại:</div>
+                    <div class="info-value"><a href="tel:${data.applicantPhone}" style="color: #10b981; text-decoration: none;">${data.applicantPhone}</a></div>
+                </div>
+                ${data.cvFileName ? `
+                <div class="info-row">
+                    <div class="info-label">Tên tệp CV:</div>
+                    <div class="info-value">${data.cvFileName}</div>
+                </div>
+                ` : ''}
+            </div>
+
+            ${data.coverLetter ? `
+            <div class="section">
+                <div class="section-title">💬 Thư xin việc</div>
+                <div class="cover-letter-box">
+                    <p class="cover-letter-text">${data.coverLetter}</p>
+                </div>
+            </div>
+            ` : ''}
+
+            <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin: 24px 0;">
+    <p style="color: #166534; font-size: 14px; margin: 0 0 12px 0;">
+        <strong>📁 CV & Tài liệu:</strong> CV và tất cả thông tin ứng viên đã được gửi về email này. Bạn có thể tải xuống hoặc kiểm tra trực tiếp tại hệ thống.
+    </p>
+    <p style="color: #166534; font-size: 14px; margin: 0 0 12px 0;">
+        <strong>⚠️ Lưu ý:</strong> Không được sử dụng thông tin ứng viên vào bất kỳ mục đích nào khác ngoài tuyển dụng.
+    </p>
+    <p style="color: #166534; font-size: 14px; margin: 0;">
+        <strong>💡 Gợi ý:</strong> Liên hệ ngay với ứng viên để kịp thời tuyển dụng những ứng viên phù hợp.
+    </p>
+</div>
+
+            <p style="color: #64748b; font-size: 14px; text-align: center; margin-top: 32px;">
+                Đây là thông báo tự động từ hệ thống. Vui lòng không trả lời email này.
+            </p>
+        </div>
+
+        <div class="footer">
+            <p style="margin: 0;">Hệ thống quản lý tuyển dụng - Anbi</p>
+        </div>
+    </div>
+</body>
+</html>
+`;
+
+        const textContent = [
+            `Thông báo ứng tuyển công việc mới`,
+            ``,
+            `Vị trí: ${data.jobTitle}`,
+            `Công ty: ${data.companyName}`,
+            ``,
+            `THÔNG TIN ỨNG VIÊN:`,
+            `Họ và tên: ${data.applicantName}`,
+            `Email: ${data.applicantEmail}`,
+            `Số điện thoại: ${data.applicantPhone}`,
+            data.cvFileName && `Tên tệp CV: ${data.cvFileName}`,
+            ``,
+            `THƯ XIN VIỆC:`,
+            `${data.coverLetter}`,
+            ``,
+            `CV và tất cả thông tin ứng viên đã được gửi về email này.`,
+            `Hãy liên hệ ngay với ứng viên để tuyển dụng.`,
+        ].filter(Boolean).join('\n');
+
+        // Prepare email attachments
+        const attachments = [];
+        if (data.cvFileBase64 && data.cvFileName) {
+            try {
+                const cvBuffer = Buffer.from(data.cvFileBase64, 'base64');
+                attachments.push({
+                    filename: data.cvFileName,
+                    content: cvBuffer,
+                });
+            } catch (attachmentError) {
+                console.error('Error processing CV attachment:', attachmentError);
+            }
+        }
+
+        const mailOptions = {
+            from: `Anbi Job Application <${process.env.GMAIL_USER}>`,
+            to: data.jobPosterEmail,
+            subject: `📋 Ứng viên mới: ${data.applicantName} ứng tuyển vị trí ${data.jobTitle}`,
+            text: textContent,
+            html: htmlContent,
+            ...(attachments.length > 0 && { attachments }),
+        } as unknown as Parameters<typeof transporter.sendMail>[0];
+
+        await transporter.sendMail(mailOptions);
+        console.log(`✅ Job application email sent to ${data.jobPosterEmail}`);
+    } catch (error) {
+        console.error('❌ Error sending job application email:', error);
+        // Don't throw error - application is already saved, email is just a bonus feature
+    }
+}

@@ -1,17 +1,22 @@
 'use client';
-import { Briefcase, Building2, Clock3, MapPin, Sparkles, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Clock3, MapPin, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { useMemo, useState, useEffect } from 'react';
 import HeaderMMO from '@/app/components/ui/forum/HeaderMMO';
 import NotifiMMO from '@/app/components/ui/forum/NotifiMMO';
 import JobSearchBar from '@/app/components/ui/forum/JobSearchBar';
+import JobPostingForm, { type JobPostingFormData } from '@/app/components/ui/forum/JobPostingForm';
+import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 
 type JobType = 'all' | 'full-time' | 'part-time' | 'internship' | 'other';
-type JobCategory = 'all' | 'seo' | 'ads' | 'development' | 'support';
+type JobCategory = 'all' | 'seo' | 'ads' | 'development' | 'design' | 'marketing' | 'sales' | 'accounting' | 'hr' | 'support' | 'content' | 'video' | 'ecommerce' | 'business' | 'other';
 
 interface JobItem {
     id: string;
+    userId: string; // ID của người đăng
     title: string;
     company: string;
+    companyLogo?: string;
     category: Exclude<JobCategory, 'all'>;
     location: string;
     salary: string;
@@ -21,214 +26,24 @@ interface JobItem {
     urgent?: boolean;
 }
 
-const jobItems: JobItem[] = [
-    {
-        id: 'job-1',
-        title: 'SEO Content Specialist',
-        company: 'AnBi Digital Growth',
-        category: 'seo',
-        location: 'TP.HCM',
-        salary: '12 - 18 triệu',
-        type: 'full-time',
-        skills: ['SEO', 'Onpage', 'Ahrefs'],
-        postedAt: '2 giờ trước',
-        urgent: true,
-    },
-    {
-        id: 'job-3',
-        title: 'Performance Ads Freelancer',
-        company: 'Growth Orbit',
-        category: 'ads',
-        location: 'Hà Nội',
-        salary: '500k - 1.5tr/ngày',
-        type: 'other',
-        skills: ['Meta Ads', 'Google Ads', 'Tracking'],
-        postedAt: '1 ngày trước',
-    },
-    {
-        id: 'job-5',
-        title: 'UX/UI Designer',
-        company: 'Creative Studio',
-        category: 'development',
-        location: 'Đà Nẵng',
-        salary: '15 - 22 triệu',
-        type: 'full-time',
-        skills: ['Figma', 'UI Design', 'Prototyping'],
-        postedAt: '3 giờ trước',
-    },
-    {
-        id: 'job-6',
-        title: 'Content Writer',
-        company: 'Digital Agency',
-        category: 'seo',
-        location: 'Cần Thơ',
-        salary: '8 - 12 triệu',
-        type: 'part-time',
-        skills: ['Content', 'Copywriting', 'SEO'],
-        postedAt: '6 giờ trước',
-    },
-    {
-        id: 'job-7',
-        title: 'Digital Marketing Specialist',
-        company: 'Tech Startup',
-        category: 'ads',
-        location: 'Bình Dương',
-        salary: '14 - 20 triệu',
-        type: 'full-time',
-        skills: ['Facebook Ads', 'Analytics', 'Strategy'],
-        postedAt: '8 giờ trước',
-    },
-    {
-        id: 'job-8',
-        title: 'Backend Developer',
-        company: 'Software Company',
-        category: 'development',
-        location: 'Đồng Nai',
-        salary: '20 - 30 triệu',
-        type: 'full-time',
-        skills: ['Node.js', 'MongoDB', 'API'],
-        postedAt: '10 giờ trước',
-    },
-    {
-        id: 'job-9',
-        title: 'Customer Support Agent',
-        company: 'E-commerce Platform',
-        category: 'support',
-        location: 'Lâm Đồng',
-        salary: '7 - 10 triệu',
-        type: 'full-time',
-        skills: ['Communication', 'Problem Solving'],
-        postedAt: '12 giờ trước',
-    },
-    {
-        id: 'job-10',
-        title: 'Social Media Manager',
-        company: 'Marketing Agency',
-        category: 'ads',
-        location: 'Quảng Nam',
-        salary: '10 - 15 triệu',
-        type: 'part-time',
-        skills: ['Social Media', 'Content Creation', 'Community'],
-        postedAt: '1 ngày trước',
-    },
-    {
-        id: 'job-11',
-        title: 'Full Stack Developer',
-        company: 'Tech Hub',
-        category: 'development',
-        location: 'Hải Phòng',
-        salary: '17 - 25 triệu',
-        type: 'full-time',
-        skills: ['React', 'Node.js', 'Database'],
-        postedAt: '2 ngày trước',
-    },
-    {
-        id: 'job-12',
-        title: 'Business Analyst',
-        company: 'Finance Corp',
-        category: 'support',
-        location: 'Quảng Ninh',
-        salary: '13 - 19 triệu',
-        type: 'full-time',
-        skills: ['Analysis', 'SQL', 'Reporting'],
-        postedAt: '3 ngày trước',
-    },
-    {
-        id: 'job-13',
-        title: 'Graphic Designer',
-        company: 'Design Agency',
-        category: 'development',
-        location: 'Vĩnh Phúc',
-        salary: '9 - 14 triệu',
-        type: 'part-time',
-        skills: ['Adobe', 'Design', 'Branding'],
-        postedAt: '4 ngày trước',
-    },
-    {
-        id: 'job-14',
-        title: 'SEO Specialist',
-        company: 'Digital Marketing',
-        category: 'seo',
-        location: 'Hà Tĩnh',
-        salary: '11 - 16 triệu',
-        type: 'full-time',
-        skills: ['SEO', 'Keyword Research', 'Link Building'],
-        postedAt: '5 ngày trước',
-    },
-    {
-        id: 'job-15',
-        title: 'Product Manager',
-        company: 'Startup Hub',
-        category: 'ads',
-        location: 'Nghệ An',
-        salary: '16 - 24 triệu',
-        type: 'full-time',
-        skills: ['Product Strategy', 'Analytics', 'Leadership'],
-        postedAt: '6 ngày trước',
-    },
-    {
-        id: 'job-16',
-        title: 'Data Analyst',
-        company: 'Big Data Center',
-        category: 'development',
-        location: 'Thanh Hóa',
-        salary: '15 - 22 triệu',
-        type: 'full-time',
-        skills: ['Python', 'SQL', 'Data Science'],
-        postedAt: '7 ngày trước',
-    },
-    {
-        id: 'job-17',
-        title: 'Mobile Developer',
-        company: 'App Studio',
-        category: 'development',
-        location: 'Phú Thọ',
-        salary: '16 - 26 triệu',
-        type: 'full-time',
-        skills: ['Flutter', 'React Native', 'iOS'],
-        postedAt: '8 ngày trước',
-    },
-    {
-        id: 'job-18',
-        title: 'QA Engineer',
-        company: 'Quality Assurance',
-        category: 'support',
-        location: 'Hòa Bình',
-        salary: '10 - 15 triệu',
-        type: 'full-time',
-        skills: ['Testing', 'Automation', 'Bug Tracking'],
-        postedAt: '9 ngày trước',
-    },
-    {
-        id: 'job-19',
-        title: 'System Administrator',
-        company: 'IT Solutions',
-        category: 'support',
-        location: 'Ninh Bình',
-        salary: '12 - 18 triệu',
-        type: 'full-time',
-        skills: ['Linux', 'Network', 'Security'],
-        postedAt: '10 ngày trước',
-    },
-    {
-        id: 'job-20',
-        title: 'Content Manager',
-        company: 'Media Company',
-        category: 'seo',
-        location: 'Hải Dương',
-        salary: '9 - 13 triệu',
-        type: 'part-time',
-        skills: ['Content Writing', 'Editorial', 'SEO'],
-        postedAt: '11 ngày trước',
-    },
-];
+// Removed mock jobItems - now fetching from API
 
 const jobCategoryLabel: Record<JobCategory, string> = {
     all: 'Tất cả ngành nghề',
     seo: 'SEO',
     ads: 'Quảng cáo',
     development: 'Lập trình',
+    design: 'Thiết kế',
+    marketing: 'Marketing',
+    sales: 'Bán hàng',
+    accounting: 'Kế toán',
+    hr: 'Nhân sự',
     support: 'CSKH / Vận hành',
+    content: 'Content / Copywriting',
+    video: 'Video / Multimedia',
+    ecommerce: 'E-commerce',
+    business: 'Kinh doanh / Quản lý',
+    other: 'Khác',
 };
 
 const jobTypeLabel: Record<JobType, string> = {
@@ -240,21 +55,150 @@ const jobTypeLabel: Record<JobType, string> = {
 };
 
 function ForumJobPage() {
+    const { user } = useFirebaseAuth(); // Get current user
+    const [jobs, setJobs] = useState<JobItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [searchKeyword, setSearchKeyword] = useState('');
     const [keyword, setKeyword] = useState('');
     const [activeType, setActiveType] = useState<JobType>('all');
     const [activeCategory, setActiveCategory] = useState<JobCategory>('all');
     const [activeLocation, setActiveLocation] = useState<string>('all');
+    const [isJobFormOpen, setIsJobFormOpen] = useState(false);
+    const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
+
+    // Fetch jobs from API
+    useEffect(() => {
+        const fetchJobs = async () => {
+            try {
+                setIsLoading(true);
+                const response = await fetch('/api/jobs?limit=100');
+                const result = await response.json();
+
+                if (result.success) {
+                    // Transform API data to match JobItem interface
+                    const transformedJobs = result.data.map((job: Record<string, unknown>) => ({
+                        ...job,
+                        id: job._id,
+                        userId: job.userId as string, // Explicitly map userId
+                        title: job.jobTitle,
+                        company: job.companyName,
+                        category: job.jobCategory,
+                        type: job.jobType,
+                        salary: job.salaryType === 'range' ? `${job.salaryFrom} - ${job.salaryTo}` : 'Thỏa thuận',
+                        skills: (job.requirements as string[]) || [],
+                        postedAt: new Date(job.createdAt as string | number | Date).toLocaleDateString('vi-VN'),
+                    }));
+                    setJobs(transformedJobs);
+                }
+            } catch (error) {
+                console.error('Error fetching jobs:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchJobs();
+    }, []);
+
+    // Fetch user's applications
+    useEffect(() => {
+        const fetchApplications = async () => {
+            if (!user?.uid || jobs.length === 0) return;
+
+            try {
+                const jobIds = jobs.map(j => j.id);
+                const checks = await Promise.all(
+                    jobIds.map(jobId =>
+                        fetch(`/api/applications/check-application?jobId=${jobId}&userId=${user.uid}`)
+                            .then(res => res.json())
+                            .then(result => result.success && result.hasApplied ? jobId : null)
+                    )
+                );
+                setAppliedJobIds(new Set(checks.filter(id => id !== null)));
+            } catch (error) {
+                console.error('Error fetching applications:', error);
+            }
+        };
+
+        fetchApplications();
+    }, [user?.uid, jobs.length]);
 
     const locationOptions = useMemo(() => {
-        const uniqueLocations = Array.from(new Set(jobItems.map((job) => job.location)));
+        const uniqueLocations = Array.from(new Set(jobs.map((job) => job.location)));
         return ['all', ...uniqueLocations];
-    }, []);
+    }, [jobs]);
+
+    const handleJobPostingSubmit = async (formData: JobPostingFormData) => {
+        try {
+            if (!user?.uid) {
+                alert('Vui lòng đăng nhập để đăng tin');
+                return;
+            }
+
+            const formDataToSend = new FormData();
+            formDataToSend.append('userId', user.uid); // Add user ID
+            formDataToSend.append('companyName', formData.companyName);
+            formDataToSend.append('jobTitle', formData.jobTitle);
+            formDataToSend.append('description', formData.description);
+            formDataToSend.append('jobType', formData.jobType);
+            formDataToSend.append('jobCategory', formData.jobCategory);
+            formDataToSend.append('location', formData.location);
+            formDataToSend.append('salaryFrom', formData.salaryFrom);
+            formDataToSend.append('salaryTo', formData.salaryTo);
+            formDataToSend.append('salaryType', formData.salaryType);
+            formDataToSend.append('hiringQuantity', formData.hiringQuantity.toString());
+            formDataToSend.append('qualification', formData.qualification);
+            formDataToSend.append('benefits', formData.benefits);
+            formDataToSend.append('workingTime', formData.workingTime);
+            formDataToSend.append('displayDuration', formData.displayDuration.toString());
+            formDataToSend.append('expiryDate', formData.expiryDate);
+            formDataToSend.append('agreeTerms', formData.agreeTerms.toString());
+            formDataToSend.append('requirements', JSON.stringify(formData.requirements));
+
+            if (formData.companyLogo) {
+                formDataToSend.append('companyLogo', formData.companyLogo);
+            }
+
+            const response = await fetch('/api/jobs', {
+                method: 'POST',
+                body: formDataToSend,
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert('Tin tuyển dụng được đăng thành công!');
+                // Refresh jobs list
+                const jobsResponse = await fetch('/api/jobs?limit=100');
+                const jobsResult = await jobsResponse.json();
+                if (jobsResult.success) {
+                    const transformedJobs = jobsResult.data.map((job: Record<string, unknown>) => ({
+                        ...job,
+                        id: job._id,
+                        userId: job.userId as string, // Explicitly map userId
+                        title: job.jobTitle,
+                        company: job.companyName,
+                        category: job.jobCategory,
+                        type: job.jobType,
+                        salary: job.salaryType === 'range' ? `${job.salaryFrom} - ${job.salaryTo}` : 'Thỏa thuận',
+                        skills: (job.requirements as string[]) || [],
+                        postedAt: new Date(job.createdAt as string | number | Date).toLocaleDateString('vi-VN'),
+                    }));
+                    setJobs(transformedJobs);
+                }
+            } else {
+                alert(`Lỗi: ${result.error}`);
+            }
+        } catch (error) {
+            console.error('Error posting job:', error);
+            alert('Có lỗi xảy ra, vui lòng thử lại');
+        }
+    };
 
     const filteredJobs = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase();
 
-        return jobItems.filter((job) => {
+        return jobs.filter((job) => {
             const typeMatch = activeType === 'all' || job.type === activeType;
             const categoryMatch = activeCategory === 'all' || job.category === activeCategory;
             const locationMatch = activeLocation === 'all' || job.location === activeLocation;
@@ -266,7 +210,7 @@ function ForumJobPage() {
 
             return typeMatch && categoryMatch && locationMatch && keywordMatch;
         });
-    }, [activeCategory, activeLocation, activeType, keyword]);
+    }, [activeCategory, activeLocation, activeType, keyword, jobs]);
 
     return (
         <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#fff7ed_0%,#ffffff_40%,#f8fafc_100%)]">
@@ -305,63 +249,82 @@ function ForumJobPage() {
                             locationOptions={locationOptions}
                             jobCategoryLabel={jobCategoryLabel}
                             jobTypeLabel={jobTypeLabel}
-                            filteredJobsCount={filteredJobs.length}
                         />
                     </div>
                 </section>
 
                 <section className="mt-6 flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[1.5fr_0.5fr]">
                     <div className="space-y-4">
-                        {filteredJobs.map((job) => (
-                            <article
-                                key={job.id}
-                                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md"
-                            >
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div>
-                                        <div className="mb-1 flex flex-wrap items-center gap-2">
-                                            <h2 className="text-lg font-bold text-slate-900">{job.title}</h2>
-                                            {job.urgent && (
-                                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">
-                                                    Tuyển gấp
-                                                </span>
+                        {!isLoading && filteredJobs.map((job) => {
+                            // Check if this is a new post (has userId) and if current user is the owner
+                            const isNewPost = !!job.userId;
+                            const isOwner = isNewPost && user?.uid === job.userId;
+                            console.log('Job userId:', job.userId, 'Current user uid:', user?.uid, 'Is owner:', isOwner, 'Is new post:', isNewPost);
+                            return (
+                                <article
+                                    key={job.id}
+                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="flex gap-4 flex-1">
+                                            {job.companyLogo && (
+                                                <div className="shrink-0">
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img
+                                                        src={job.companyLogo}
+                                                        alt={`${job.company} logo`}
+                                                        className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
+                                                    />
+                                                </div>
                                             )}
+                                            <div>
+                                                <div className="mb-1 flex flex-wrap items-center gap-2">
+                                                    <h2 className="text-lg font-bold text-slate-900">{job.title}</h2>
+                                                    {job.urgent && (
+                                                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">
+                                                            Tuyển gấp
+                                                        </span>
+                                                    )}
+                                                    {appliedJobIds.has(job.id) && (
+                                                        <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-bold text-green-600">
+                                                            ✓ Đã ứng tuyển
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-sm font-medium text-slate-600">{job.company}</p>
+                                            </div>
                                         </div>
-                                        <p className="text-sm font-medium text-slate-600">{job.company}</p>
+                                        {/* {!isOwner && (
+                                            <button className="rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600 sm:text-sm">
+                                                Ứng tuyển ngay
+                                            </button>
+                                        )} */}
                                     </div>
-                                    <button className="rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600 sm:text-sm">
-                                        Ứng tuyển ngay
-                                    </button>
-                                </div>
 
-                                <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
-                                    <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
-                                        {jobCategoryLabel[job.category]}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> {job.location}</span>
-
-                                    <span className="inline-flex items-center gap-1.5"><Clock3 size={14} /> {job.postedAt}</span>
-                                </div>
-
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {job.skills.map((skill) => (
-                                        <span
-                                            key={`${job.id}-${skill}`}
-                                            className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700"
-                                        >
-                                            {skill}
+                                    <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                                        <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
+                                            {jobCategoryLabel[job.category]}
                                         </span>
-                                    ))}
-                                </div>
+                                        <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> {job.location}</span>
 
-                                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                                    <p className="text-sm font-semibold text-slate-800">Mức lương: <span className="text-orange-600">{job.salary}</span></p>
-                                    <button className="text-sm font-semibold text-slate-600 transition hover:text-orange-600">Xem chi tiết</button>
-                                </div>
-                            </article>
-                        ))}
+                                        <span className="inline-flex items-center gap-1.5"><Clock3 size={14} /> {job.postedAt}</span>
+                                    </div>
 
-                        {filteredJobs.length === 0 && (
+                                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                                        <p className="text-sm font-semibold text-slate-800">Mức lương: <span className="text-orange-600">{job.salary}</span></p>
+                                        <Link href={`/forum/job/${job.id}`} className="text-sm font-semibold text-slate-600 transition hover:text-orange-600">Xem chi tiết</Link>
+                                    </div>
+                                </article>
+                            );
+                        })}
+
+                        {isLoading && (
+                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+                                Đang tải dữ liệu...
+                            </div>
+                        )}
+
+                        {!isLoading && filteredJobs.length === 0 && (
                             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
                                 Không có tin phù hợp với từ khóa hoặc bộ lọc hiện tại.
                             </div>
@@ -370,16 +333,25 @@ function ForumJobPage() {
 
                     <aside className="space-y-4">
                         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                            <h3 className="mb-3 text-base font-bold text-slate-900">Dành cho nhà tuyển dụng</h3>
+                            <h3 className="mb-3 text-base font-bold text-slate-900">Bạn là nhà tuyển dụng</h3>
                             <p className="text-sm leading-relaxed text-slate-600">
                                 Đăng tin tuyển dụng chất lượng để tiếp cận đúng ứng viên trong cộng đồng MMO và Digital.
                             </p>
-                            <button className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
+                            <button
+                                onClick={() => setIsJobFormOpen(true)}
+                                className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                            >
                                 Đăng tin tuyển dụng
                             </button>
                         </div>
                     </aside>
                 </section>
+
+                <JobPostingForm
+                    isOpen={isJobFormOpen}
+                    onClose={() => setIsJobFormOpen(false)}
+                    onSubmit={handleJobPostingSubmit}
+                />
             </main>
         </div>
     );

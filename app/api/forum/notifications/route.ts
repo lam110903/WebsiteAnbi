@@ -60,6 +60,9 @@ export async function GET(req: NextRequest) {
         postId: data.postId || '',
         commentId: data.commentId || '',
         postTitle: data.postTitle || 'bài viết của bạn',
+        jobId: data.jobId || '',
+        jobTitle: data.jobTitle || 'công việc',
+        message: data.message || '',
         isRead: Boolean(data.isRead),
         createdAt: data.createdAt?.toDate?.()?.toISOString() || new Date().toISOString(),
       };

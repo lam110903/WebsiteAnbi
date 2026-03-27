@@ -1,0 +1,258 @@
+import { NextRequest, NextResponse } from 'next/server';
+import connectDB from '@/lib/mongodb';
+import Job from '@/lib/models/job';
+import { Types } from 'mongoose';
+
+export async function GET(
+    request: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    try {
+        await connectDB();
+
+        const { id } = await params;
+
+        // Validate MongoDB ObjectId
+        if (!Types.ObjectId.isValid(id)) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Invalid job ID',
+                },
+                { status: 400 }
+            );
+        }
+
+        // Fetch job by ID
+        const job = await Job.findById(id).lean();
+
+        if (!job) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Công việc không tồn tại',
+                },
+                { status: 404 }
+            );
+        }
+
+        // Check if job is expired
+        if (new Date(job.expiryDate) < new Date()) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Công việc đã hết hạn',
+                },
+                { status: 410 }
+            );
+        }
+
+        return NextResponse.json(
+            {
+                success: true,
+                data: job,
+            },
+            { status: 200 }
+        );
+    } catch (error) {
+        console.error('Error fetching job detail:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to fetch job';
+        return NextResponse.json(
+            {
+                success: false,
+                error: errorMessage,
+            },
+            { status: 500 }
+        );
+    }
+}
+
+export async function PUT(
+    request: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    try {
+        await connectDB();
+
+        const { id } = await params;
+
+        // Validate MongoDB ObjectId
+        if (!Types.ObjectId.isValid(id)) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Invalid job ID',
+                },
+                { status: 400 }
+            );
+        }
+
+        const formData = await request.formData();
+
+        // Extract user ID for authorization
+        const userId = formData.get('userId') as string;
+        if (!userId) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'User ID là bắt buộc',
+                },
+                { status: 400 }
+            );
+        }
+
+        // Check if job exists and belongs to the user
+        const existingJob = await Job.findById(id);
+        if (!existingJob) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Công việc không tồn tại',
+                },
+                { status: 404 }
+            );
+        }
+
+        if (existingJob.userId !== userId) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Bạn không có quyền chỉnh sửa công việc này',
+                },
+                { status: 403 }
+            );
+        }
+
+        // Extract updatable fields
+        const jobTitle = formData.get('jobTitle') as string;
+        const description = formData.get('description') as string;
+        const jobType = formData.get('jobType') as string;
+        const jobCategory = formData.get('jobCategory') as string;
+        const location = formData.get('location') as string;
+        const salaryFrom = formData.get('salaryFrom') as string;
+        const salaryTo = formData.get('salaryTo') as string;
+        const salaryType = formData.get('salaryType') as string;
+        const hiringQuantity = formData.get('hiringQuantity') ? parseInt(formData.get('hiringQuantity') as string) : undefined;
+        const qualification = formData.get('qualification') as string;
+        const requirements = formData.get('requirements') ? JSON.parse(formData.get('requirements') as string).filter((r: string) => r.trim()) : undefined;
+        const benefits = formData.get('benefits') as string;
+        const workingTime = formData.get('workingTime') as string;
+
+        // Update job
+        const updateData: Record<string, unknown> = {
+            ...(jobTitle && { jobTitle }),
+            ...(description && { description }),
+            ...(jobType && { jobType }),
+            ...(jobCategory && { jobCategory }),
+            ...(location && { location }),
+            ...(salaryFrom && { salaryFrom }),
+            ...(salaryTo && { salaryTo }),
+            ...(salaryType && { salaryType }),
+            ...(hiringQuantity && { hiringQuantity }),
+            ...(qualification && { qualification }),
+            ...(requirements && { requirements }),
+            ...(benefits !== undefined && { benefits }),
+            ...(workingTime && { workingTime }),
+        };
+
+        const updatedJob = await Job.findByIdAndUpdate(id, updateData, { new: true });
+
+        return NextResponse.json(
+            {
+                success: true,
+                message: 'Công việc được cập nhật thành công',
+                data: updatedJob,
+            },
+            { status: 200 }
+        );
+    } catch (error) {
+        console.error('Error updating job:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to update job';
+        return NextResponse.json(
+            {
+                success: false,
+                error: errorMessage,
+            },
+            { status: 500 }
+        );
+    }
+}
+
+export async function DELETE(
+    request: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    try {
+        await connectDB();
+
+        const { id } = await params;
+
+        // Validate MongoDB ObjectId
+        if (!Types.ObjectId.isValid(id)) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Invalid job ID',
+                },
+                { status: 400 }
+            );
+        }
+
+        // Get userId from query parameter
+        const requestURL = new URL(request.url);
+        const userId = requestURL.searchParams.get('userId');
+
+        if (!userId) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'User ID là bắt buộc',
+                },
+                { status: 400 }
+            );
+        }
+
+        // Check if job exists and belongs to the user
+        const job = await Job.findById(id);
+        if (!job) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Công việc không tồn tại',
+                },
+                { status: 404 }
+            );
+        }
+
+        if (job.userId !== userId) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Bạn không có quyền xóa công việc này',
+                },
+                { status: 403 }
+            );
+        }
+
+        // Delete job
+        await Job.findByIdAndDelete(id);
+
+        return NextResponse.json(
+            {
+                success: true,
+                message: 'Công việc được xóa thành công',
+            },
+            { status: 200 }
+        );
+    } catch (error) {
+        console.error('Error deleting job:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to delete job';
+        return NextResponse.json(
+            {
+                success: false,
+                error: errorMessage,
+            },
+            { status: 500 }
+        );
+    }
+}

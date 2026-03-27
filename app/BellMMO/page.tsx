@@ -9,10 +9,12 @@ import useFirebaseAuth from '../hooks/useFirebaseAuth';
 
 type NotificationItem = {
     id: string;
-    type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'unknown';
+    type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'job_application' | 'unknown';
     actorName: string;
     actorAvatar?: string | null;
     postId?: string;
+    jobId?: string;
+    jobTitle?: string;
     message: string;
     createdAt: string;
     unread?: boolean;
@@ -28,12 +30,22 @@ const formatTimeAgo = (isoDate: string) => {
     const diffMinutes = Math.floor(diffMs / 60_000);
     const diffHours = Math.floor(diffMs / 3_600_000);
 
+    // Trước 60 phút: hiển thị phút
     if (diffMinutes < 1) return 'Vừa xong';
     if (diffMinutes < 60) return `${diffMinutes} phút`;
+
+    // Từ 60 phút đến 24 giờ: hiển thị giờ
     if (diffHours < 24) return `${diffHours} giờ`;
 
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays} ngày`;
+    // Sau 24 giờ: hiển thị ngày/tháng/năm và giờ
+    const createdDate = new Date(isoDate);
+    const day = String(createdDate.getDate()).padStart(2, '0');
+    const month = String(createdDate.getMonth() + 1).padStart(2, '0');
+    const year = createdDate.getFullYear();
+    const hours = String(createdDate.getHours()).padStart(2, '0');
+    const minutes = String(createdDate.getMinutes()).padStart(2, '0');
+
+    return `${hours}:${minutes} ${day}/${month}/${year}`;
 };
 
 export default function BellMMOPage() {
@@ -86,6 +98,8 @@ export default function BellMMOPage() {
 
         if (item.postId) {
             router.push(`/forum?postId=${encodeURIComponent(item.postId)}`);
+        } else if (item.jobId) {
+            router.push(`/forum/job/${encodeURIComponent(item.jobId)}`);
         }
     };
 
@@ -161,14 +175,19 @@ export default function BellMMOPage() {
                     actorName: String(item.actorName || 'Một người dùng'),
                     actorAvatar: item.actorAvatar ? String(item.actorAvatar) : null,
                     postId: item.postId ? String(item.postId) : undefined,
+                    jobId: item.jobId ? String(item.jobId) : undefined,
+                    jobTitle: item.jobTitle ? String(item.jobTitle) : undefined,
                     message:
-                        item.type === 'post_comment'
-                            ? `đã bình luận bài viết của bạn: ${String(item.postTitle || 'bài viết')}`
-                            : item.type === 'comment_reply'
-                                ? `đã trả lời bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
-                                : item.type === 'comment_like'
-                                    ? `đã thích bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
-                                    : `đã thích bài viết của bạn: ${String(item.postTitle || 'bài viết')}`,
+                        item.message ? String(item.message)
+                            : item.type === 'job_application'
+                                ? `đã ứng tuyển vị trí: ${String(item.jobTitle || 'công việc')}`
+                                : item.type === 'post_comment'
+                                    ? `đã bình luận bài viết của bạn: ${String(item.postTitle || 'bài viết')}`
+                                    : item.type === 'comment_reply'
+                                        ? `đã trả lời bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
+                                        : item.type === 'comment_like'
+                                            ? `đã thích bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
+                                            : `đã thích bài viết của bạn: ${String(item.postTitle || 'bài viết')}`,
                     createdAt: String(item.createdAt || new Date().toISOString()),
                     unread: !Boolean(item.isRead),
                 }));
@@ -299,7 +318,7 @@ export default function BellMMOPage() {
                                 {newestNotifications.map((item) => (
                                     <article
                                         key={item.id}
-                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
+                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
                                         onClick={() => handleNotificationClick(item)}
                                     >
                                         <div className="relative h-14 w-14 shrink-0">
@@ -323,7 +342,33 @@ export default function BellMMOPage() {
 
                                         <div className="min-w-0 flex-1">
                                             <p className="text-base leading-7 text-slate-800">
-                                                <span className="font-semibold">{item.actorName}</span> {item.message}
+                                                {item.type === 'job_application' ? (
+                                                    <>
+                                                        <span className="font-semibold">{item.actorName}</span>
+                                                        {' '}
+                                                        {item.message && item.message.includes(item.actorName)
+                                                            ? (() => {
+                                                                const restMessage = item.message.substring(item.actorName.length).trim();
+                                                                if (item.jobTitle && restMessage.includes(item.jobTitle)) {
+                                                                    const parts = restMessage.split(item.jobTitle);
+                                                                    return (
+                                                                        <>
+                                                                            {parts[0]}
+                                                                            <span className="font-bold">{item.jobTitle}</span>
+                                                                            {parts.slice(1).join(item.jobTitle)}
+                                                                        </>
+                                                                    );
+                                                                }
+                                                                return restMessage;
+                                                            })()
+                                                            : item.message
+                                                        }
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span className="font-semibold">{item.actorName}</span> {item.message}
+                                                    </>
+                                                )}
                                             </p>
                                             <p className="mt-0.5 text-sm font-semibold text-blue-600">{formatTimeAgo(item.createdAt)}</p>
                                         </div>
@@ -340,7 +385,7 @@ export default function BellMMOPage() {
                                 {oldNotifications.map((item) => (
                                     <article
                                         key={item.id}
-                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
+                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
                                         onClick={() => handleNotificationClick(item)}
                                     >
                                         <div className="relative h-14 w-14 shrink-0">
@@ -364,7 +409,33 @@ export default function BellMMOPage() {
 
                                         <div className="min-w-0 flex-1">
                                             <p className="text-base leading-7 text-slate-800">
-                                                <span className="font-semibold">{item.actorName}</span> {item.message}
+                                                {item.type === 'job_application' ? (
+                                                    <>
+                                                        <span className="font-semibold">{item.actorName}</span>
+                                                        {' '}
+                                                        {item.message && item.message.includes(item.actorName)
+                                                            ? (() => {
+                                                                const restMessage = item.message.substring(item.actorName.length).trim();
+                                                                if (item.jobTitle && restMessage.includes(item.jobTitle)) {
+                                                                    const parts = restMessage.split(item.jobTitle);
+                                                                    return (
+                                                                        <>
+                                                                            {parts[0]}
+                                                                            <span className="font-bold">{item.jobTitle}</span>
+                                                                            {parts.slice(1).join(item.jobTitle)}
+                                                                        </>
+                                                                    );
+                                                                }
+                                                                return restMessage;
+                                                            })()
+                                                            : item.message
+                                                        }
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span className="font-semibold">{item.actorName}</span> {item.message}
+                                                    </>
+                                                )}
                                             </p>
                                             <p className="mt-0.5 text-sm font-semibold text-blue-600">{formatTimeAgo(item.createdAt)}</p>
                                         </div>
