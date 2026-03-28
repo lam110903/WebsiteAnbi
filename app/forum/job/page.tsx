@@ -1,7 +1,8 @@
 'use client';
 import { Clock3, MapPin, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState, useEffect } from 'react';
+import Image from 'next/image';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import HeaderMMO from '@/app/components/ui/forum/HeaderMMO';
 import NotifiMMO from '@/app/components/ui/forum/NotifiMMO';
 import JobSearchBar from '@/app/components/ui/forum/JobSearchBar';
@@ -54,8 +55,25 @@ const jobTypeLabel: Record<JobType, string> = {
     other: 'Khác',
 };
 
+// Helper function to transform API data
+const transformJobData = (data: Record<string, unknown>): JobItem => ({
+    ...data,
+    id: data._id as string,
+    userId: data.userId as string,
+    title: data.jobTitle as string,
+    company: data.companyName as string,
+    category: data.jobCategory as Exclude<JobCategory, 'all'>,
+    type: data.jobType as Exclude<JobType, 'all'>,
+    location: data.location as string,
+    salary: (data.salaryType as string) === 'range' ? `${data.salaryFrom} - ${data.salaryTo}` : 'Thỏa thuận',
+    skills: (data.requirements as string[]) || [],
+    postedAt: new Date(data.createdAt as string | number | Date).toLocaleDateString('vi-VN'),
+    companyLogo: data.companyLogo as string | undefined,
+    urgent: data.urgent as boolean | undefined,
+});
+
 function ForumJobPage() {
-    const { user } = useFirebaseAuth(); // Get current user
+    const { user } = useFirebaseAuth();
     const [jobs, setJobs] = useState<JobItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchKeyword, setSearchKeyword] = useState('');
@@ -65,63 +83,65 @@ function ForumJobPage() {
     const [activeLocation, setActiveLocation] = useState<string>('all');
     const [isJobFormOpen, setIsJobFormOpen] = useState(false);
     const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
+    const [displayLimit, setDisplayLimit] = useState(20); // Pagination
 
-    // Fetch jobs from API
+    // Fetch jobs once with lazy loading
     useEffect(() => {
+        const controller = new AbortController();
+
         const fetchJobs = async () => {
             try {
                 setIsLoading(true);
-                const response = await fetch('/api/jobs?limit=100');
+                const response = await fetch('/api/jobs?limit=500', {
+                    signal: controller.signal,
+                });
                 const result = await response.json();
 
-                if (result.success) {
-                    // Transform API data to match JobItem interface
-                    const transformedJobs = result.data.map((job: Record<string, unknown>) => ({
-                        ...job,
-                        id: job._id,
-                        userId: job.userId as string, // Explicitly map userId
-                        title: job.jobTitle,
-                        company: job.companyName,
-                        category: job.jobCategory,
-                        type: job.jobType,
-                        salary: job.salaryType === 'range' ? `${job.salaryFrom} - ${job.salaryTo}` : 'Thỏa thuận',
-                        skills: (job.requirements as string[]) || [],
-                        postedAt: new Date(job.createdAt as string | number | Date).toLocaleDateString('vi-VN'),
-                    }));
+                if (result.success && Array.isArray(result.data)) {
+                    const transformedJobs = result.data.map(transformJobData);
                     setJobs(transformedJobs);
+
+                    // Fetch applications after setting jobs
+                    if (user?.uid) {
+                        fetchUserApplications(transformedJobs, user.uid);
+                    }
                 }
             } catch (error) {
-                console.error('Error fetching jobs:', error);
+                if (error instanceof Error && error.name !== 'AbortError') {
+                    console.error('Error fetching jobs:', error);
+                }
             } finally {
                 setIsLoading(false);
             }
         };
 
         fetchJobs();
-    }, []);
+        return () => controller.abort();
+    }, [user?.uid]);
 
-    // Fetch user's applications
-    useEffect(() => {
-        const fetchApplications = async () => {
-            if (!user?.uid || jobs.length === 0) return;
+    // Fetch user applications more efficiently
+    const fetchUserApplications = useCallback(async (jobList: JobItem[], userId: string) => {
+        if (!jobList.length) return;
 
-            try {
-                const jobIds = jobs.map(j => j.id);
-                const checks = await Promise.all(
-                    jobIds.map(jobId =>
-                        fetch(`/api/applications/check-application?jobId=${jobId}&userId=${user.uid}`)
-                            .then(res => res.json())
-                            .then(result => result.success && result.hasApplied ? jobId : null)
-                    )
-                );
-                setAppliedJobIds(new Set(checks.filter(id => id !== null)));
-            } catch (error) {
-                console.error('Error fetching applications:', error);
+        try {
+            const jobIds = jobList.map(j => j.id);
+            // Batch check applications instead of individual requests
+            const response = await fetch('/api/applications/check-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jobIds, userId }),
+            }).catch(() => null);
+
+            if (response?.ok) {
+                const result = await response.json();
+                if (result.success && Array.isArray(result.appliedIds)) {
+                    setAppliedJobIds(new Set(result.appliedIds));
+                }
             }
-        };
-
-        fetchApplications();
-    }, [user?.uid, jobs.length]);
+        } catch (error) {
+            console.error('Error fetching applications:', error);
+        }
+    }, []);
 
     const locationOptions = useMemo(() => {
         const uniqueLocations = Array.from(new Set(jobs.map((job) => job.location)));
@@ -136,7 +156,7 @@ function ForumJobPage() {
             }
 
             const formDataToSend = new FormData();
-            formDataToSend.append('userId', user.uid); // Add user ID
+            formDataToSend.append('userId', user.uid);
             formDataToSend.append('companyName', formData.companyName);
             formDataToSend.append('jobTitle', formData.jobTitle);
             formDataToSend.append('description', formData.description);
@@ -169,22 +189,12 @@ function ForumJobPage() {
             if (result.success) {
                 alert('Tin tuyển dụng được đăng thành công!');
                 // Refresh jobs list
-                const jobsResponse = await fetch('/api/jobs?limit=100');
+                const jobsResponse = await fetch('/api/jobs?limit=500');
                 const jobsResult = await jobsResponse.json();
-                if (jobsResult.success) {
-                    const transformedJobs = jobsResult.data.map((job: Record<string, unknown>) => ({
-                        ...job,
-                        id: job._id,
-                        userId: job.userId as string, // Explicitly map userId
-                        title: job.jobTitle,
-                        company: job.companyName,
-                        category: job.jobCategory,
-                        type: job.jobType,
-                        salary: job.salaryType === 'range' ? `${job.salaryFrom} - ${job.salaryTo}` : 'Thỏa thuận',
-                        skills: (job.requirements as string[]) || [],
-                        postedAt: new Date(job.createdAt as string | number | Date).toLocaleDateString('vi-VN'),
-                    }));
+                if (jobsResult.success && Array.isArray(jobsResult.data)) {
+                    const transformedJobs = jobsResult.data.map(transformJobData);
                     setJobs(transformedJobs);
+                    setDisplayLimit(20); // Reset pagination
                 }
             } else {
                 alert(`Lỗi: ${result.error}`);
@@ -211,6 +221,9 @@ function ForumJobPage() {
             return typeMatch && categoryMatch && locationMatch && keywordMatch;
         });
     }, [activeCategory, activeLocation, activeType, keyword, jobs]);
+
+    // Only render displayLimit items
+    const displayedJobs = useMemo(() => filteredJobs.slice(0, displayLimit), [filteredJobs, displayLimit]);
 
     return (
         <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#fff7ed_0%,#ffffff_40%,#f8fafc_100%)]">
@@ -255,11 +268,9 @@ function ForumJobPage() {
 
                 <section className="mt-6 flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[1.5fr_0.5fr]">
                     <div className="space-y-4">
-                        {!isLoading && filteredJobs.map((job) => {
-                            // Check if this is a new post (has userId) and if current user is the owner
+                        {!isLoading && displayedJobs.map((job) => {
                             const isNewPost = !!job.userId;
                             const isOwner = isNewPost && user?.uid === job.userId;
-                            console.log('Job userId:', job.userId, 'Current user uid:', user?.uid, 'Is owner:', isOwner, 'Is new post:', isNewPost);
                             return (
                                 <article
                                     key={job.id}
@@ -269,10 +280,13 @@ function ForumJobPage() {
                                         <div className="flex gap-4 flex-1">
                                             {job.companyLogo && (
                                                 <div className="shrink-0">
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img
+                                                    <Image
                                                         src={job.companyLogo}
                                                         alt={`${job.company} logo`}
+                                                        width={64}
+                                                        height={64}
+                                                        quality={75}
+                                                        loading="lazy"
                                                         className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
                                                     />
                                                 </div>
@@ -294,11 +308,6 @@ function ForumJobPage() {
                                                 <p className="text-sm font-medium text-slate-600">{job.company}</p>
                                             </div>
                                         </div>
-                                        {/* {!isOwner && (
-                                            <button className="rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600 sm:text-sm">
-                                                Ứng tuyển ngay
-                                            </button>
-                                        )} */}
                                     </div>
 
                                     <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
@@ -318,9 +327,28 @@ function ForumJobPage() {
                             );
                         })}
 
+                        {!isLoading && displayedJobs.length > 0 && displayedJobs.length < filteredJobs.length && (
+                            <button
+                                onClick={() => setDisplayLimit(prev => prev + 20)}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                                Tải thêm ({filteredJobs.length - displayLimit} tin còn lại)
+                            </button>
+                        )}
+
                         {isLoading && (
-                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
-                                Đang tải dữ liệu...
+                            <div className="space-y-4">
+                                {Array(5).fill(0).map((_, i) => (
+                                    <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse">
+                                        <div className="flex gap-4">
+                                            <div className="h-16 w-16 rounded-lg bg-slate-200" />
+                                            <div className="flex-1 space-y-2">
+                                                <div className="h-4 bg-slate-200 rounded w-48" />
+                                                <div className="h-3 bg-slate-200 rounded w-32" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         )}
 

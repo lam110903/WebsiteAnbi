@@ -57,6 +57,10 @@ const VoucherMMOPage = lazy(() => import("../../voucherMMO/page"));
 const OrderMMOPage = lazy(() => import("../../oderMMO/page"));
 const InterfaceMMO = lazy(() => import("../../interfaceMMO/page"));
 const CommentMMOAdminPage = lazy(() => import("../../commentMMO/page"));
+//forum
+const ForumManagePage = lazy(() => import("../../forum/page"));
+const AdminPostForumPage = lazy(() => import("../../postforum/page"));
+
 
 //quản lý thanh Sidebar
 const ManageSidebar = lazy(() => import("../../manageSidebar/page"));
@@ -295,6 +299,15 @@ export default function Sidebar() {
             ],
         },
         {
+            key: "forum",
+            icon: LayoutDashboard,
+            label: "Quản lý Forum",
+            children: [
+                { key: "forum", label: "Các bài đăng tuyển dụng" },
+                { key: "postforum", label: "Bài viết Forum" },
+            ]
+        },
+        {
             key: "manage-sidebar",
             icon: Columns2,
             label: "Quản lý thanh Sidebar",
@@ -488,6 +501,18 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <OrderMMOPage />
+                    </Suspense>
+                );
+            case "forum":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <ForumManagePage />
+                    </Suspense>
+                );
+            case "postforum":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <AdminPostForumPage />
                     </Suspense>
                 );
             case "commentMMO":

@@ -48,6 +48,7 @@ interface ForumPostListProps {
     onShare?: (postId: string) => void;
     onEdit?: (postId: string, title: string, content: string) => Promise<void> | void;
     onDelete?: (postId: string) => void;
+    adminMode?: boolean;
 }
 
 const categoryLabelMap: Record<string, string> = {
@@ -80,7 +81,7 @@ const prefixLabelMap: Record<string, string> = {
     question: 'Hỏi đáp',
 };
 
-export default function ForumPostList({ posts, currentUserUid, highlightedPostId, onLike, onComment, onShare, onEdit, onDelete }: ForumPostListProps) {
+export default function ForumPostList({ posts, currentUserUid, highlightedPostId, onLike, onComment, onShare, onEdit, onDelete, adminMode }: ForumPostListProps) {
     const router = useRouter();
     const [openMenuPostId, setOpenMenuPostId] = useState<string | null>(null);
     const [editingPostId, setEditingPostId] = useState<string | null>(null);
@@ -318,7 +319,7 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
                                 </div>
                             </div>
 
-                            {isOwner && (
+                            {(isOwner || adminMode) && (
                                 <div className="relative">
                                     <button
                                         type="button"

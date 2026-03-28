@@ -37,6 +37,7 @@ function ForumPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [searchKeyword, setSearchKeyword] = useState('');
     const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+    const [displayLimit, setDisplayLimit] = useState(20); // Pagination
 
     const targetPostId = searchParams?.get('postId');
 
@@ -332,6 +333,9 @@ function ForumPage() {
         });
     }, [posts, searchKeyword]);
 
+    // Display only limited posts with pagination
+    const displayedPosts = useMemo(() => filteredPosts.slice(0, displayLimit), [filteredPosts, displayLimit]);
+
     useEffect(() => {
         if (!targetPostId || isLoading) return;
 
@@ -346,7 +350,7 @@ function ForumPage() {
         }, 2500);
 
         return () => window.clearTimeout(timer);
-    }, [targetPostId, isLoading, filteredPosts]);
+    }, [targetPostId, isLoading, displayedPosts]);
 
     return (
         <div className="min-h-screen bg-linear-to-b from-white to-orange-50/30">
@@ -373,7 +377,7 @@ function ForumPage() {
                 ) : (
                     <div className="mt-6">
                         <ForumPostList
-                            posts={filteredPosts}
+                            posts={displayedPosts}
                             currentUserUid={user?.uid}
                             highlightedPostId={highlightedPostId}
                             onLike={handleLike}
@@ -382,6 +386,17 @@ function ForumPage() {
                             onEdit={handleEditPost}
                             onDelete={handleDeletePost}
                         />
+
+                        {displayedPosts.length > 0 && displayedPosts.length < filteredPosts.length && (
+                            <div className="mx-auto max-w-3xl px-4 py-4">
+                                <button
+                                    onClick={() => setDisplayLimit(prev => prev + 20)}
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                                >
+                                    Tải thêm ({filteredPosts.length - displayLimit} bài viết còn lại)
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </main>

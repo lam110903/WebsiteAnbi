@@ -34,9 +34,13 @@ interface JobDetail {
     expiryDate: string;
     agreeTerms: boolean;
     urgent?: boolean;
+    views?: number;
+    applications?: number;
     createdAt: string;
     updatedAt: string;
 }
+
+
 
 const jobCategoryLabel: Record<JobCategory, string> = {
     seo: 'SEO',
@@ -79,11 +83,37 @@ export default function JobDetailPage() {
         const fetchJobDetail = async () => {
             try {
                 setIsLoading(true);
-                const response = await fetch(`/api/jobs/${jobId}`);
+
+                // Sync applications count before fetching job details
+                try {
+                    await fetch(`/api/jobs/sync-applications?jobId=${jobId}`, { method: 'POST' });
+                } catch (syncError) {
+                    console.error('Error syncing applications:', syncError);
+                    // Don't fail if sync fails
+                }
+
+                const response = await fetch(`/api/jobs/${jobId}?t=${Date.now()}`, { cache: 'no-store' });
                 const result = await response.json();
 
                 if (result.success) {
-                    setJob(result.data);
+                    const jobData = result.data;
+
+                    setJob(jobData);
+
+                    // Track view
+                    try {
+                        const viewResponse = await fetch(`/api/jobs/${jobId}`, {
+                            method: 'PATCH',
+                        });
+                        const viewResult = await viewResponse.json();
+                        if (viewResult.success && viewResult.data) {
+                            // Update job with incremented views
+                            setJob(viewResult.data);
+                        }
+                    } catch (viewError) {
+                        console.error('Error tracking view:', viewError);
+                        // Don't throw - this is non-critical
+                    }
 
                     // Check if user has applied
                     if (user?.uid) {
@@ -95,7 +125,7 @@ export default function JobDetailPage() {
                     }
 
                     // Fetch related jobs
-                    const relatedResponse = await fetch(`/api/jobs?category=${result.data.jobCategory}&limit=6`);
+                    const relatedResponse = await fetch(`/api/jobs?category=${jobData.jobCategory}&limit=6`);
                     const relatedResult = await relatedResponse.json();
                     if (relatedResult.success) {
                         // Filter out current job and limit to 5 related jobs
@@ -115,8 +145,25 @@ export default function JobDetailPage() {
 
         if (jobId) {
             fetchJobDetail();
+
+            // Set up auto-refresh interval to check for updates every 5 seconds
+            const refreshInterval = setInterval(() => {
+                fetch(`/api/jobs/${jobId}?t=${Date.now()}`, { cache: 'no-store' })
+                    .then(res => res.json())
+                    .then(result => {
+                        if (result.success && result.data) {
+                            setJob(result.data);
+                        }
+                    })
+                    .catch(err => console.error('Auto-refresh error:', err));
+            }, 5000);
+
+            // Cleanup interval on unmount
+            return () => clearInterval(refreshInterval);
         }
     }, [jobId, user?.uid]);
+
+
 
     const handleDeleteJob = async () => {
         if (!user?.uid) {
@@ -174,6 +221,32 @@ export default function JobDetailPage() {
                 alert('Ứng tuyển thành công!');
                 setIsApplicationFormOpen(false);
                 setHasApplied(true);
+
+                // Aggressive refresh after application
+                try {
+                    // First sync
+                    await fetch(`/api/jobs/sync-applications?jobId=${jobId}`, { method: 'POST' });
+
+                    // Wait a bit
+                    await new Promise(resolve => setTimeout(resolve, 500));
+
+                    // Fetch fresh data (force no cache)
+                    const refreshResponse = await fetch(`/api/jobs/${jobId}?t=${Date.now()}&force=true`, {
+                        cache: 'no-store',
+                        headers: {
+                            'Cache-Control': 'no-cache, no-store, must-revalidate',
+                            'Pragma': 'no-cache',
+                            'Expires': '0'
+                        }
+                    });
+                    const refreshResult = await refreshResponse.json();
+                    if (refreshResult.success && refreshResult.data) {
+                        setJob(refreshResult.data);
+                        console.log('Job refreshed after application:', refreshResult.data.applications);
+                    }
+                } catch (refreshError) {
+                    console.error('Error refreshing job data:', refreshError);
+                }
             } else {
                 throw new Error(result.error || 'Có lỗi xảy ra');
             }
@@ -367,6 +440,16 @@ export default function JobDetailPage() {
                                 <Clock3 size={14} /> Hết hạn vào: {postedDate}
                             </span>
                             <span>Thời gian làm việc: <span className="font-semibold text-slate-900">{job.workingTime}</span></span>
+                            {job.views !== undefined && (
+                                <span className="flex items-center gap-1">
+                                    👁️ Lượt xem: <span className="font-semibold text-slate-900">{job.views}</span>
+                                </span>
+                            )}
+                            {job.applications !== undefined && (
+                                <span className="flex items-center gap-1">
+                                    📨 Ứng tuyển: <span className="font-semibold text-slate-900">{job.applications}</span>
+                                </span>
+                            )}
                         </div>
 
                         {/* Description */}
@@ -535,6 +618,7 @@ export default function JobDetailPage() {
                     onSubmit={handleEditSubmit}
                 />
             )}
+
         </div>
     );
 }

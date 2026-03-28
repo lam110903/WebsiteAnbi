@@ -101,6 +101,21 @@ export async function POST(request: NextRequest) {
 
         await application.save();
 
+        // Increment job applications count and get updated job
+        let updatedJob = await Job.findByIdAndUpdate(
+            jobId,
+            { $inc: { applications: 1 } },
+            { new: true }
+        );
+
+        // Verify the increment worked
+        if (!updatedJob) {
+            console.error(`Failed to update job ${jobId} - job not found`);
+            updatedJob = await Job.findById(jobId);
+        }
+
+        console.log(`Job ${jobId} updated. Applications count: ${updatedJob?.applications || 'unknown'}`);
+
         // Create notification for job poster and send email
         try {
             const admin = getAdmin();
@@ -171,6 +186,71 @@ export async function POST(request: NextRequest) {
         }, { status: 201 });
     } catch (error) {
         console.error('Error creating application:', error);
+        return NextResponse.json({
+            success: false,
+            error: error instanceof Error ? error.message : 'Có lỗi xảy ra',
+        }, { status: 500 });
+    }
+}
+
+export async function GET(request: NextRequest) {
+    try {
+        await connectDB();
+
+        const searchParams = request.nextUrl.searchParams;
+        const jobId = searchParams.get('jobId');
+        const userId = searchParams.get('userId');
+        const isAdmin = searchParams.get('isAdmin') === 'true';
+
+        // Admin: allow fetching all applications for a job by jobId only
+        if (jobId && isAdmin) {
+            // No userId check, allow admin to view all applications for any job
+            const applications = await Application.find({ jobId })
+                .sort({ createdAt: -1 })
+                .lean();
+            return NextResponse.json({
+                success: true,
+                data: applications,
+                count: applications.length,
+            }, { status: 200 });
+        }
+
+        // Regular job poster: must provide jobId and userId, and be the owner
+        if (jobId && userId) {
+            // Verify that the requester is the job owner
+            const job = await Job.findById(jobId);
+            if (!job) {
+                return NextResponse.json({
+                    success: false,
+                    error: 'Công việc không tồn tại',
+                }, { status: 404 });
+            }
+
+            if (job.userId !== userId) {
+                return NextResponse.json({
+                    success: false,
+                    error: 'Bạn không có quyền xem ứng tuyển cho công việc này',
+                }, { status: 403 });
+            }
+
+            // Fetch all applications for this job, sorted by newest first
+            const applications = await Application.find({ jobId })
+                .sort({ createdAt: -1 })
+                .lean();
+
+            return NextResponse.json({
+                success: true,
+                data: applications,
+                count: applications.length,
+            }, { status: 200 });
+        }
+
+        return NextResponse.json({
+            success: false,
+            error: 'jobId là bắt buộc',
+        }, { status: 400 });
+    } catch (error) {
+        console.error('Error fetching applications:', error);
         return NextResponse.json({
             success: false,
             error: error instanceof Error ? error.message : 'Có lỗi xảy ra',

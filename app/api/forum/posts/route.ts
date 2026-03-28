@@ -344,12 +344,43 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+
     const postData = postDoc.data();
-    if (postData?.authorUid !== decodedToken.uid) {
+    // Cho phép admin xóa bất kỳ bài viết nào
+    // Nếu là người dùng thường, chỉ cho xóa bài của mình
+    let isAdmin = false;
+    if (decodedToken && typeof decodedToken === 'object' && 'admin' in decodedToken) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      isAdmin = Boolean((decodedToken as Record<string, unknown>).admin);
+    } else if (decodedToken && typeof decodedToken === 'object' && 'uid' in decodedToken) {
+      // Nếu dùng Firebase custom claims
+      const userRecord = await auth.getUser((decodedToken as { uid: string }).uid);
+      isAdmin = Boolean(userRecord.customClaims && userRecord.customClaims.admin);
+    }
+    if (!isAdmin && postData?.authorUid !== decodedToken.uid) {
       return NextResponse.json(
         { error: 'You do not have permission to delete this post' },
         { status: 403 }
       );
+    }
+
+    // Gửi notification cho chủ bài viết nếu bị xóa bởi admin hoặc người khác
+    if (postData?.authorUid && postData.authorUid !== decodedToken.uid) {
+      const notificationRef = db.collection('forumNotifications').doc();
+      const notificationData = {
+        type: 'post_deleted',
+        recipientUid: postData.authorUid,
+        actorUid: decodedToken.uid,
+        actorName: decodedToken.name || decodedToken.email || 'Quản trị viên',
+        actorAvatar: decodedToken.picture || null,
+        postId: postId,
+        postTitle: postData.title || '',
+        message: `đã xóa bài viết của bạn: ${postData.title || 'bài viết'}`,
+        isRead: false,
+        createdAt: new Date(),
+      };
+      await notificationRef.set(notificationData);
+      console.log('[DEBUG] Notification created:', notificationData);
     }
 
     await postRef.delete();

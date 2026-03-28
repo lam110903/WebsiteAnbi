@@ -9,7 +9,7 @@ import useFirebaseAuth from '../hooks/useFirebaseAuth';
 
 type NotificationItem = {
     id: string;
-    type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'job_application' | 'unknown';
+    type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'job_application' | 'job_deleted' | 'post_deleted' | 'unknown';
     actorName: string;
     actorAvatar?: string | null;
     postId?: string;
@@ -322,7 +322,11 @@ export default function BellMMOPage() {
                                         onClick={() => handleNotificationClick(item)}
                                     >
                                         <div className="relative h-14 w-14 shrink-0">
-                                            {item.actorAvatar ? (
+                                            {(item.type === 'job_deleted' || item.type === 'post_deleted') ? (
+                                                <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-orange-500 text-white">
+                                                    <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                </div>
+                                            ) : item.actorAvatar ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img
                                                     src={item.actorAvatar}
@@ -335,13 +339,13 @@ export default function BellMMOPage() {
                                                     {item.actorName.slice(0, 2)}
                                                 </div>
                                             )}
-                                            <div className="absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white">
+                                            <div className={`absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white ${(item.type === 'job_deleted' || item.type === 'post_deleted') ? 'bg-red-500' : 'bg-emerald-500'} text-white`}>
                                                 <Users size={12} />
                                             </div>
                                         </div>
 
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-base leading-7 text-slate-800">
+                                            <p className={`text-base leading-7 ${(item.type === 'job_deleted' || item.type === 'post_deleted') ? 'text-red-700 font-semibold' : 'text-slate-800'}`}>
                                                 {item.type === 'job_application' ? (
                                                     <>
                                                         <span className="font-semibold">{item.actorName}</span>
@@ -363,6 +367,10 @@ export default function BellMMOPage() {
                                                             })()
                                                             : item.message
                                                         }
+                                                    </>
+                                                ) : item.type === 'job_deleted' || item.type === 'post_deleted' ? (
+                                                    <>
+                                                        <span className="font-semibold text-red-700">{item.actorName}</span> {item.message}
                                                     </>
                                                 ) : (
                                                     <>

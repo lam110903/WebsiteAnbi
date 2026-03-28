@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft, User as UserIcon, X } from 'lucide-react';
 import NotifiMMO from '../../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../../components/ui/forum/HeaderMMO';
@@ -214,7 +215,9 @@ export default function ForumUserProfilePage() {
             try {
                 const [profileRes, postsRes] = await Promise.all([
                     fetch(`/api/user/${resolvedUid}/profile`, { cache: 'no-store' }),
-                    fetch('/api/forum/posts?limit=100&category=all', { cache: 'no-store' }),
+                    // Try optimized user-specific endpoint first, fallback to general
+                    fetch(`/api/forum/posts?userId=${resolvedUid}&limit=100`, { cache: 'no-store' })
+                        .then(res => res.ok ? res : fetch('/api/forum/posts?limit=100&category=all', { cache: 'no-store' }))
                 ]);
 
                 if (!profileRes.ok) {
@@ -228,6 +231,8 @@ export default function ForumUserProfilePage() {
                 const profileData = await profileRes.json();
                 const postsData = await postsRes.json();
                 const allPosts = Array.isArray(postsData.data) ? postsData.data : [];
+
+                // Filter by user if endpoint doesn't support userId parameter
                 const userPosts = allPosts.filter((post: ForumPostItem) => post.author?.uid === resolvedUid);
 
                 if (!active) return;
@@ -334,10 +339,13 @@ export default function ForumUserProfilePage() {
                                 <div className="flex gap-3 sm:gap-4">
                                     <div>
                                         {profile?.photoURL ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img
+                                            <Image
                                                 src={profile.photoURL}
                                                 alt={profile.displayName || 'User'}
+                                                width={80}
+                                                height={80}
+                                                quality={80}
+                                                loading="lazy"
                                                 className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover shrink-0"
                                             />
                                         ) : (
@@ -433,14 +441,21 @@ export default function ForumUserProfilePage() {
                                             {post.imageUrls && post.imageUrls.length > 0 && (
                                                 <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
                                                     {post.imageUrls.slice(0, 3).map((url, index) => (
-                                                        // eslint-disable-next-line @next/next/no-img-element
-                                                        <img
+                                                        <div
                                                             key={`${post.id}-thumb-${index}`}
-                                                            src={url}
-                                                            alt={`${post.title}-${index + 1}`}
-                                                            className="h-20 sm:h-24 w-full cursor-pointer rounded-lg object-cover transition hover:opacity-90"
+                                                            className="relative h-20 sm:h-24 w-full rounded-lg overflow-hidden cursor-pointer group"
                                                             onClick={() => handleImageClick(post.id, index)}
-                                                        />
+                                                        >
+                                                            <Image
+                                                                src={url}
+                                                                alt={`${post.title}-${index + 1}`}
+                                                                fill
+                                                                sizes="(max-width: 768px) 60px, 80px"
+                                                                quality={70}
+                                                                loading="lazy"
+                                                                className="object-cover transition group-hover:opacity-80"
+                                                            />
+                                                        </div>
                                                     ))}
                                                 </div>
                                             )}
@@ -464,11 +479,13 @@ export default function ForumUserProfilePage() {
             {selectedImage && getSelectedImageUrl() && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setSelectedImage(null)}>
                     <div className="relative max-h-[90vh] max-w-4xl" onClick={(e) => e.stopPropagation()}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                             src={getSelectedImageUrl()!}
                             alt="Enlarged preview"
-                            className="max-h-[90vh] w-auto rounded-lg"
+                            fill
+                            quality={85}
+                            sizes="(max-width: 768px) 100vw, 1024px"
+                            className="max-h-[90vh] w-auto rounded-lg object-contain"
                         />
                         <button
                             type="button"

@@ -7,6 +7,8 @@ export async function GET(request: NextRequest) {
         await connectDB();
 
         const searchParams = request.nextUrl.searchParams;
+        const userId = searchParams.get('userId');
+        const isAdmin = searchParams.get('isAdmin') === 'true';
         const category = searchParams.get('category');
         const location = searchParams.get('location');
         const type = searchParams.get('type');
@@ -16,6 +18,11 @@ export async function GET(request: NextRequest) {
 
         // Build filter
         const filter: Record<string, unknown> = {};
+
+        // Filter by userId (for manage dashboard - show all user's jobs including expired)
+        if (userId && !isAdmin) {
+            filter.userId = userId;
+        }
 
         // Filter by category
         if (category && category !== 'all') {
@@ -43,8 +50,10 @@ export async function GET(request: NextRequest) {
             ];
         }
 
-        // Filter expired jobs
-        filter.expiryDate = { $gt: new Date() };
+        // Filter expired jobs only when not browsing user's own postings and not admin
+        if (!userId && !isAdmin) {
+            filter.expiryDate = { $gt: new Date() };
+        }
 
         // Calculate pagination
         const skip = (page - 1) * limit;

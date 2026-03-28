@@ -222,11 +222,11 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                     <Profile texts={profileTexts} variant="compact" />
                     <button
                         type="button"
-                        onClick={() => router.push('/forum/new-post')}
+                        onClick={() => router.push('/forum/manage')}
                         className="hidden items-center gap-1 rounded-lg bg-linear-to-r from-orange-500 to-amber-500 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105 sm:inline-flex"
                     >
                         <PencilLine size={16} />
-                        Viết bài
+                        Quản lý tin
                     </button>
                 </div>
             </div>
@@ -251,12 +251,12 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                             type="button"
                             onClick={() => {
                                 setOpenMobile(false);
-                                router.push('/forum/new-post');
+                                router.push('/forum/manage');
                             }}
                             className="mt-2 inline-flex items-center justify-center gap-1 rounded-lg bg-linear-to-r from-orange-500 to-amber-500 px-3 py-2 text-sm font-semibold text-white"
                         >
                             <PencilLine size={16} />
-                            Viết bài mới
+                            Quản lý tin
                         </button>
                     </nav>
                 </div>

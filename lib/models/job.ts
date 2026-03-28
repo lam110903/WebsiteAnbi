@@ -21,6 +21,8 @@ export interface IJob extends Document {
     expiryDate: Date; // Ngày hết hạn
     agreeTerms: boolean;
     urgent?: boolean;
+    views: number; // Số lượt xem
+    applications: number; // Số lượt ứng tuyển
     createdAt: Date;
     updatedAt: Date;
 }
@@ -128,6 +130,14 @@ const JobSchema = new Schema<IJob>(
         urgent: {
             type: Boolean,
             default: false,
+        },
+        views: {
+            type: Number,
+            default: 0,
+        },
+        applications: {
+            type: Number,
+            default: 0,
         },
     },
     {

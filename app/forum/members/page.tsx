@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Search, Users } from 'lucide-react';
@@ -19,13 +19,6 @@ interface Member {
     postCount?: number;
 }
 
-interface ForumPost {
-    id: string;
-    author?: {
-        uid?: string;
-    };
-}
-
 export default function MembersPage() {
     const [members, setMembers] = useState<Member[]>([]);
     const [loading, setLoading] = useState(true);
@@ -33,60 +26,34 @@ export default function MembersPage() {
     const [memberSearch, setMemberSearch] = useState('');
     const [groupFilter, setGroupFilter] = useState('all');
     const [trustFilter, setTrustFilter] = useState('all');
+    const [displayLimit, setDisplayLimit] = useState(30);
 
+    // Optimized loading: fetch users with post counts in a single request
     useEffect(() => {
         const loadMembers = async () => {
             setLoading(true);
             setError(null);
 
             try {
-                const response = await fetch('/api/admin/users/list', { cache: 'no-store' });
-                if (!response.ok) {
-                    throw new Error('Không thể tải danh sách thành viên');
-                }
+                // Try batch endpoint first, fallback to old method
+                const response = await fetch('/api/admin/users/list-with-counts', { cache: 'no-store' });
 
-                const data = await response.json();
-                const userList: Member[] = Array.isArray(data.users) ? data.users : [];
-
-                // Fetch all forum posts (paginated) and count by author uid for accurate totals.
-                const postCountByUid = new Map<string, number>();
-                const pageSize = 100;
-                let offset = 0;
-                let hasMore = true;
-
-                while (hasMore) {
-                    const postResponse = await fetch(
-                        `/api/forum/posts?limit=${pageSize}&offset=${offset}`,
-                        { cache: 'no-store' }
-                    );
-
-                    if (!postResponse.ok) {
-                        break;
+                if (response.ok) {
+                    // New optimized endpoint
+                    const data = await response.json();
+                    const userList: Member[] = Array.isArray(data.users) ? data.users : [];
+                    setMembers(userList);
+                } else {
+                    // Fallback to separate request if endpoint doesn't exist
+                    const fallbackRes = await fetch('/api/admin/users/list', { cache: 'no-store' });
+                    if (!fallbackRes.ok) {
+                        throw new Error('Không thể tải danh sách thành viên');
                     }
 
-                    const postJson = await postResponse.json();
-                    const posts: ForumPost[] = Array.isArray(postJson?.data) ? postJson.data : [];
-
-                    posts.forEach((post) => {
-                        const uid = post.author?.uid;
-                        if (!uid) return;
-                        postCountByUid.set(uid, (postCountByUid.get(uid) ?? 0) + 1);
-                    });
-
-                    hasMore = Boolean(postJson?.hasMore);
-                    offset += pageSize;
+                    const data = await fallbackRes.json();
+                    const userList: Member[] = Array.isArray(data.users) ? data.users.map((u: Member) => ({ ...u, postCount: 0 })) : [];
+                    setMembers(userList);
                 }
-
-                const normalizedMembers = userList.map((user) => {
-                    const avatar = user.avatar || user.photoURL || '';
-                    return {
-                        ...user,
-                        avatar,
-                        postCount: postCountByUid.get(user.id) ?? 0,
-                    };
-                });
-
-                setMembers(normalizedMembers);
             } catch (fetchError) {
                 setError(fetchError instanceof Error ? fetchError.message : 'Có lỗi xảy ra');
             } finally {
@@ -127,6 +94,9 @@ export default function MembersPage() {
             return matchesKeyword && matchesGroup && matchesTrust;
         });
     }, [members, memberSearch, groupFilter, trustFilter]);
+
+    // Display only limited members with pagination
+    const displayedMembers = useMemo(() => filteredMembers.slice(0, displayLimit), [filteredMembers, displayLimit]);
 
     const getTrustBarClass = (trust: number) => {
         if (trust >= 100) return 'bg-emerald-500';
@@ -202,54 +172,67 @@ export default function MembersPage() {
                         <p>Không có thành viên nào được tìm thấy</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {filteredMembers.map((member) => (
-                            <Link
-                                key={member.id}
-                                href={`/forum/profile/${member.id}`}
-                                className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4 transition hover:border-orange-300 hover:shadow-md"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <div className="shrink-0">
-                                        {member.avatar ? (
-                                            <Image
-                                                src={member.avatar}
-                                                alt={member.name}
-                                                width={48}
-                                                height={48}
-                                                className="h-12 w-12 rounded-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className="h-12 w-12 rounded-full bg-linear-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">
-                                                {member.name?.charAt(0)?.toUpperCase()}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className="font-medium text-slate-900 truncate">{member.name}</h3>
-                                        <div className="mt-2 flex flex-col gap-1.5">
-                                            <span className="inline-block rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 w-fit">
-                                                {member.group || 'Thành viên'}
-                                            </span>
-                                            <span className="text-sm text-slate-600">📝 {member.postCount || 0} bài viết</span>
-                                        </div>
-                                        <div className="mt-2">
-                                            <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
-                                                <span>Mức độ uy tín</span>
-                                                <span>{Math.max(0, Math.min(100, member.trustLevel ?? 0))}%</span>
-                                            </div>
-                                            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                                                <div
-                                                    className={`h-full rounded-full transition-all ${getTrustBarClass(Math.max(0, Math.min(100, member.trustLevel ?? 0)))}`}
-                                                    style={{ width: `${Math.max(0, Math.min(100, member.trustLevel ?? 0))}%` }}
+                    <>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {displayedMembers.map((member) => (
+                                <Link
+                                    key={member.id}
+                                    href={`/forum/profile/${member.id}`}
+                                    className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4 transition hover:border-orange-300 hover:shadow-md"
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <div className="shrink-0">
+                                            {member.avatar ? (
+                                                <Image
+                                                    src={member.avatar}
+                                                    alt={member.name}
+                                                    width={48}
+                                                    height={48}
+                                                    quality={75}
+                                                    loading="lazy"
+                                                    className="h-12 w-12 rounded-full object-cover"
                                                 />
+                                            ) : (
+                                                <div className="h-12 w-12 rounded-full bg-linear-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">
+                                                    {member.name?.charAt(0)?.toUpperCase()}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="font-medium text-slate-900 truncate">{member.name}</h3>
+                                            <div className="mt-2 flex flex-col gap-1.5">
+                                                <span className="inline-block rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 w-fit">
+                                                    {member.group || 'Thành viên'}
+                                                </span>
+                                                <span className="text-sm text-slate-600">📝 {member.postCount || 0} bài viết</span>
+                                            </div>
+                                            <div className="mt-2">
+                                                <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
+                                                    <span>Mức độ uy tín</span>
+                                                    <span>{Math.max(0, Math.min(100, member.trustLevel ?? 0))}%</span>
+                                                </div>
+                                                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                                    <div
+                                                        className={`h-full rounded-full transition-all ${getTrustBarClass(Math.max(0, Math.min(100, member.trustLevel ?? 0)))}`}
+                                                        style={{ width: `${Math.max(0, Math.min(100, member.trustLevel ?? 0))}%` }}
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
+                                </Link>
+                            ))}
+                        </div>
+
+                        {displayedMembers.length > 0 && displayedMembers.length < filteredMembers.length && (
+                            <button
+                                onClick={() => setDisplayLimit(prev => prev + 30)}
+                                className="mt-6 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                                Tải thêm ({filteredMembers.length - displayLimit} thành viên còn lại)
+                            </button>
+                        )}
+                    </>
                 )}
             </div>
         </>
