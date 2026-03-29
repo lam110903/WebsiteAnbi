@@ -52,7 +52,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
         { href: '/forum', label: 'Trang chủ' },
         { href: '/forum/members', label: 'Thành viên' },
         { href: '/forum/job', label: 'Việc làm' },
-        { href: '/forum?tab=new', label: 'Cửa hàng' },
+        { href: '/ShopMMO', label: 'Cửa hàng' },
     ];
     useEffect(() => {
         let cancelled = false;
@@ -213,7 +213,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                     </button>
                     <button
                         type="button"
-                        onClick={() => router.push('/forum?tab=messages')}
+                        onClick={() => router.push('/forum/messages')}
                         className="inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
                         aria-label="Tin nhắn diễn đàn"
                     >

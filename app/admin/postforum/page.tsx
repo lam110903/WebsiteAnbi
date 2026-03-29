@@ -63,6 +63,11 @@ export default function AdminPostForumPage() {
     };
 
     const handleDelete = async (postId: string) => {
+        const reason = window.prompt('Nhập lý do xóa bài viết (bắt buộc):');
+        if (!reason || !reason.trim()) {
+            showToast('Bạn phải nhập lý do xóa!');
+            return;
+        }
         if (!window.confirm('Bạn có chắc muốn xóa bài viết này?')) return;
         try {
             setLoading(true);
@@ -75,7 +80,9 @@ export default function AdminPostForumPage() {
                 method: 'DELETE',
                 headers: {
                     Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
                 },
+                body: JSON.stringify({ reason }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Xóa thất bại');
