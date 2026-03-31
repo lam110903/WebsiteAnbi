@@ -162,6 +162,25 @@ export default function ForumUserProfilePage() {
         const resolveUid = async () => {
             try {
                 const decodedKey = decodeURIComponent(profileKey);
+
+                // First try a direct profile fetch using the decodedKey as uid.
+                // This avoids fetching the full admin users list when the link already contains a uid.
+                try {
+                    const profileRes = await fetch(`/api/user/${decodedKey}/profile`, { cache: 'no-store' });
+                    if (profileRes.ok) {
+                        const profileData = await profileRes.json();
+                        if (active && profileData?.profile) {
+                            setResolvedUid(String(decodedKey));
+                            const nameFallback = profileData.profile.displayName || profileData.profile.nickname || '';
+                            setAccountName(String(nameFallback || '(Chưa đặt tên)'));
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    // ignore and fallback to admin list lookup
+                }
+
+                // Fallback: fetch admin users list and try to match by id or name
                 const usersRes = await fetch('/api/admin/users/list', { cache: 'no-store' });
                 if (!usersRes.ok) {
                     throw new Error('Không thể tra cứu tài khoản');
@@ -189,7 +208,7 @@ export default function ForumUserProfilePage() {
                 }
 
                 setResolvedUid(String(matchedUser.id));
-                setAccountName(String(matchedUser.name || ''));
+                setAccountName(String(matchedUser.name || '(Chưa đặt tên)'));
             } catch (resolveError) {
                 if (!active) return;
                 setError(resolveError instanceof Error ? resolveError.message : 'Không thể tra cứu tài khoản');
@@ -259,8 +278,26 @@ export default function ForumUserProfilePage() {
     const trustPalette = useMemo(() => getTrustPalette(trustLevel), [trustLevel]);
     const isOwnProfile = Boolean(user?.uid && resolvedUid && user.uid === resolvedUid);
 
+    // Chuẩn hoá URL avatar để tránh trường hợp URL không có protocol (e.g. //res.cloudinary.com/...)
+    const normalizeAvatarUrl = (url?: string | null) => {
+        if (!url) return '';
+        try {
+            const trimmed = String(url).trim();
+            if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return encodeURI(trimmed);
+            if (trimmed.startsWith('//')) return 'https:' + encodeURI(trimmed);
+            // If it's a relative path, return as-is (Next will resolve from /public)
+            return encodeURI(trimmed);
+        } catch (err) {
+            return String(url);
+        }
+    };
+
+    const avatarSrc = normalizeAvatarUrl(profile?.photoURL);
+
     const handleMessageClick = () => {
-        window.alert('Tính năng nhắn tin đang phát triển');
+        if (resolvedUid) {
+            router.push(`/forum/messages?to=${resolvedUid}`);
+        }
     };
 
     const handleImageClick = (postId: string, index: number) => {
@@ -338,10 +375,10 @@ export default function ForumUserProfilePage() {
                             <div className="flex flex-col gap-3 sm:gap-4">
                                 <div className="flex gap-3 sm:gap-4">
                                     <div>
-                                        {profile?.photoURL ? (
+                                        {avatarSrc ? (
                                             <Image
-                                                src={profile.photoURL}
-                                                alt={profile.displayName || 'User'}
+                                                src={avatarSrc}
+                                                alt={profile?.displayName || 'User'}
                                                 width={80}
                                                 height={80}
                                                 quality={80}
@@ -353,12 +390,13 @@ export default function ForumUserProfilePage() {
                                                 <UserIcon size={20} />
                                             </div>
                                         )}
+                                        {/* debug output removed */}
                                     </div>
 
                                     <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3">
                                         <div>
                                             <p className="text-xs text-slate-500 line-clamp-1">Tên đăng nhập</p>
-                                            <p className="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1">{accountName || profile?.displayName || '-'}</p>
+                                            <p className="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1">{accountName || profile?.displayName || profile?.nickname || '(Chưa đặt tên)'}</p>
                                         </div>
                                         <div>
                                             <p className="text-xs text-slate-500 line-clamp-1">Hạng</p>

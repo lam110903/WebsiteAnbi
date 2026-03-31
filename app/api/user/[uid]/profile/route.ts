@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import dbConnect from '@/app/lib/mongodb'
 import User from '@/lib/models/webUser'
+import getAdmin from '@/lib/firebaseAdmin'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ uid: string }> | { uid: string } }) {
   try {
@@ -23,12 +24,28 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
     }
     
+    // If DB is missing photoURL or displayName, try to fetch from Firebase Auth
+    let photoURL = user.photoURL || '';
+    let displayName = user.displayName || user.nickname || '';
+    if (!photoURL || !displayName) {
+      try {
+        const adminApp = getAdmin();
+        const fbUser = await adminApp.auth().getUser(uid);
+        if (fbUser) {
+          if (!photoURL && fbUser.photoURL) photoURL = String(fbUser.photoURL || '');
+          if (!displayName && fbUser.displayName) displayName = String(fbUser.displayName || '');
+        }
+      } catch (err) {
+        console.debug('Could not fetch Firebase user for fallback', err);
+      }
+    }
+
     console.log(`Profile loaded for uid: ${uid}`)
     
     return NextResponse.json({
       success: true,
       profile: {
-        displayName: user.displayName || '',
+        displayName: displayName || '',
         nickname: user.nickname || '',
         introduction: user.introduction || '',
         skills: Array.isArray(user.skills) ? user.skills : [],
@@ -38,7 +55,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
         address: user.address || '',
         group: user.group || 'Member',
         trustLevel: typeof user.trustLevel === 'number' ? user.trustLevel : 100,
-        photoURL: user.photoURL || '',
+        photoURL: photoURL || '',
       },
     })
   } catch (error) {

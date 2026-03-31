@@ -1,5 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+const ShopProductForm = dynamic(() => import('@/app/components/shop/ShopProductForm'), { ssr: false });
 import { Store, Plus } from 'lucide-react';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
@@ -56,6 +58,7 @@ function ManagePage() {
     const [editingJob, setEditingJob] = useState<JobDetail | null>(null);
     const [showEditModal, setShowEditModal] = useState(false);
     const [showCreateJobModal, setShowCreateJobModal] = useState(false);
+    const [showShopProductForm, setShowShopProductForm] = useState(false);
 
     useEffect(() => {
         if (!user?.uid) return;
@@ -272,7 +275,10 @@ function ManagePage() {
                                     <h2 className="text-xl font-bold text-slate-900">
                                         Sản phẩm cửa hàng ({shopProducts.length})
                                     </h2>
-                                    <button className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600">
+                                    <button
+                                        className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
+                                        onClick={() => setShowShopProductForm(true)}
+                                    >
                                         <Plus size={18} />
                                         Thêm sản phẩm
                                     </button>
@@ -286,7 +292,10 @@ function ManagePage() {
                                     <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-12 text-center">
                                         <Store size={48} className="mx-auto mb-4 text-slate-400" />
                                         <p className="text-slate-600">Bạn chưa có sản phẩm nào trong cửa hàng</p>
-                                        <button className="mt-4 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600">
+                                        <button
+                                            className="mt-4 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
+                                            onClick={() => setShowShopProductForm(true)}
+                                        >
                                             Thêm sản phẩm mới
                                         </button>
                                     </div>
@@ -327,6 +336,15 @@ function ManagePage() {
                                         ))}
                                     </div>
                                 )}
+                                {/* Form thêm sản phẩm mới */}
+                                <ShopProductForm
+                                    open={showShopProductForm}
+                                    onClose={() => setShowShopProductForm(false)}
+                                    onSubmit={(data) => {
+                                        // TODO: Gửi API tạo sản phẩm, cập nhật lại danh sách shopProducts nếu thành công
+                                        setShowShopProductForm(false);
+                                    }}
+                                />
                             </div>
                         )}
                     </>

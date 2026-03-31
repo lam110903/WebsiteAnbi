@@ -21,6 +21,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
     const [openMobile, setOpenMobile] = useState(false);
     const [searchKeyword, setSearchKeyword] = useState('');
     const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+    const [unreadMessageCount, setUnreadMessageCount] = useState(0);
     const isBellActive = pathname === '/BellMMO';
     const currentSearchKeyword = searchKeywordProp ?? searchKeyword;
 
@@ -98,6 +99,38 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
             window.removeEventListener('focus', handleFocus);
         };
     }, [user, pathname]);
+
+    // unread messages badge
+    useEffect(() => {
+        let cancelled = false;
+        const fetchUnreadMessages = async () => {
+            if (!user) {
+                if (!cancelled) setUnreadMessageCount(0);
+                return;
+            }
+            try {
+                const idToken = await user.getIdToken();
+                const res = await fetch('/api/messages/unread', {
+                    headers: { Authorization: `Bearer ${idToken}` },
+                });
+                if (!res.ok) return;
+                const json = await res.json();
+                if (!cancelled) setUnreadMessageCount(Number(json.unread || 0));
+            } catch {
+                if (!cancelled) setUnreadMessageCount(0);
+            }
+        };
+
+        fetchUnreadMessages();
+        const interval2 = window.setInterval(fetchUnreadMessages, 30_000);
+        const handleFocus2 = () => fetchUnreadMessages();
+        window.addEventListener('focus', handleFocus2);
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval2);
+            window.removeEventListener('focus', handleFocus2);
+        };
+    }, [user]);
 
     const isActiveLink = (href: string) => {
         const [targetPath, targetQueryString = ''] = href.split('?');
@@ -214,10 +247,15 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                     <button
                         type="button"
                         onClick={() => router.push('/forum/messages')}
-                        className="inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
+                        className="relative inline-flex items-center justify-center rounded-lg border border-orange-200 p-2 text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
                         aria-label="Tin nhắn diễn đàn"
                     >
                         <MessageCircle size={18} />
+                        {unreadMessageCount > 0 && (
+                            <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                                {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                            </span>
+                        )}
                     </button>
                     <Profile texts={profileTexts} variant="compact" />
                     <button
