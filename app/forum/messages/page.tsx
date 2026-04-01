@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import { MessageCircle, MessageCircleMore, Menu } from 'lucide-react';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 import HeaderMMO from "../../components/ui/forum/HeaderMMO";
 import NotifiMMO from "../../components/ui/forum/NotifiMMO";
@@ -12,6 +13,8 @@ export default function MessagesPage() {
     const { user } = useFirebaseAuth();
     const searchParams = useSearchParams();
     const toUid = searchParams?.get('to');
+
+    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const [users, setUsers] = useState<ChatUser[]>([]);
     const [selectedUser, setSelectedUser] = useState<ChatUser | null>(null);
@@ -240,14 +243,35 @@ export default function MessagesPage() {
             <NotifiMMO />
             <HeaderMMO />
             <div className="max-w-7xl mx-auto flex flex-col md:flex-row rounded-2xl shadow-lg border border-slate-100 overflow-hidden mt-0 md:mt-2 bg-white h-[calc(100vh-100px)]">
-                <ChatSidebar users={users} loading={loadingUsers} selectedUser={selectedUser} messages={messages} onSelect={setSelectedUser} />
+                {/* Desktop sidebar */}
+                <div className="hidden md:block">
+                    <ChatSidebar users={users} loading={loadingUsers} selectedUser={selectedUser} messages={messages} onSelect={(u) => { setSelectedUser(u); }} />
+                </div>
+
+                {/* Mobile overlay sidebar */}
+                <div className={`fixed inset-y-0 left-0 z-50 w-80 transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} transition-transform duration-300 md:hidden`}>
+                    <ChatSidebar users={users} loading={loadingUsers} selectedUser={selectedUser} messages={messages} onSelect={(u) => { setSelectedUser(u); setSidebarOpen(false); }} />
+                </div>
+                {/* Backdrop for mobile when open */}
+                {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
+
                 {selectedUser ? (
-                    <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} />
+                    <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} messagesEndRef={messagesEndRef} />
                 ) : (
                     <main className="flex-1 flex flex-col bg-slate-50/30">
-                        <div className="flex-1 flex flex-col items-center justify-center p-8">
-                            <div className="bg-orange-100 rounded-2xl p-6 mb-6">
-                                <svg width="64" height="64" fill="none" viewBox="0 0 24 24"><rect width="24" height="24" rx="12" fill="#fb923c" /><path d="M8 10h.01M12 10h.01M16 10h.01M21 12c0-4.418-4.03-8-9-8a9.77-9.77 0 0 1-4-.8l-4.286 1.072A1 1 0 0 1 2.08 18.2l1.072-4.286A8.96 8.96 0 0 1 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8Z" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                        <div className="relative flex-1 flex flex-col items-center justify-center p-8">
+                            {/* Mobile hamburger to open sidebar when no conversation selected */}
+                            <button
+                                type="button"
+                                onClick={() => setSidebarOpen(true)}
+                                className="absolute top-4 left-4 md:hidden p-2 rounded-md bg-white shadow text-slate-600"
+                                aria-label="Mở danh sách chat"
+                            >
+                                <Menu size={18} />
+                            </button>
+
+                            <div className="bg-orange-500 rounded-2xl p-6 mb-6 flex items-center justify-center">
+                                <MessageCircleMore size={64} className="text-white" />
                             </div>
                             <h1 className="text-2xl font-bold text-orange-700 mb-2">Anbi Messenger</h1>
                             <p className="text-slate-600 mb-6 text-center max-w-sm">Chọn một cuộc trò chuyện để bắt đầu kết nối với cộng đồng MMO.</p>

@@ -12,6 +12,7 @@ type NotificationItem = {
     type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'job_application' | 'job_deleted' | 'post_deleted' | 'unknown';
     actorName: string;
     actorAvatar?: string | null;
+    actorId?: string | undefined;
     postId?: string;
     jobId?: string;
     jobTitle?: string;
@@ -174,6 +175,7 @@ export default function BellMMOPage() {
                     id: String(item.id),
                     actorName: String(item.actorName || 'Một người dùng'),
                     actorAvatar: item.actorAvatar ? String(item.actorAvatar) : null,
+                    actorId: item.actorId ? String(item.actorId) : item.actorUid ? String(item.actorUid) : item.actor ? String(item.actor) : undefined,
                     postId: item.postId ? String(item.postId) : undefined,
                     jobId: item.jobId ? String(item.jobId) : undefined,
                     jobTitle: item.jobTitle ? String(item.jobTitle) : undefined,
@@ -321,7 +323,15 @@ export default function BellMMOPage() {
                                         className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
                                         onClick={() => handleNotificationClick(item)}
                                     >
-                                        <div className="relative h-14 w-14 shrink-0">
+                                        <div
+                                            className="relative h-14 w-14 shrink-0 cursor-pointer"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (item.actorId) {
+                                                    router.push(`/forum/profile/${encodeURIComponent(item.actorId)}`);
+                                                }
+                                            }}
+                                        >
                                             {(item.type === 'job_deleted' || item.type === 'post_deleted') ? (
                                                 <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-orange-500 text-white">
                                                     <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -396,7 +406,15 @@ export default function BellMMOPage() {
                                         className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
                                         onClick={() => handleNotificationClick(item)}
                                     >
-                                        <div className="relative h-14 w-14 shrink-0">
+                                        <div
+                                            className="relative h-14 w-14 shrink-0 cursor-pointer"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (item.actorId) {
+                                                    router.push(`/forum/profile/${encodeURIComponent(item.actorId)}`);
+                                                }
+                                            }}
+                                        >
                                             {item.actorAvatar ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img

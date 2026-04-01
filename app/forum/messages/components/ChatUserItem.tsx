@@ -8,11 +8,25 @@ interface Props {
     selected?: boolean;
     lastMsg?: Message | null;
     onSelect: (u: ChatUser) => void;
+    collapsed?: boolean;
 }
 
-export default function ChatUserItem({ chat, selected, lastMsg, onSelect }: Props) {
+export default function ChatUserItem({ chat, selected, lastMsg, onSelect, collapsed }: Props) {
     const displayName = chat.name;
     const photo = chat.photoURL || chat.avatar;
+    if (collapsed) {
+        return (
+            <div onClick={() => onSelect(chat)} className={`p-2 cursor-pointer transition-colors flex flex-col items-center ${selected ? 'bg-orange-100/50' : 'hover:bg-orange-50'}`} title={displayName}>
+                <div className="relative">
+                    <Image src={photo || '/images/nv.png'} alt={displayName || chat.id} width={40} height={40} className="w-10 h-10 rounded-full border border-orange-100" />
+                    {chat.unread && chat.unread > 0 && (
+                        <div className="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center">{chat.unread}</div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div
             onClick={() => onSelect(chat)}
