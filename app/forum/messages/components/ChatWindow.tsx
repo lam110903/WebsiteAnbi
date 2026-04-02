@@ -1,7 +1,7 @@
 'use client';
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Send, Menu } from 'lucide-react';
+import { Send, ChevronLeft } from 'lucide-react';
 import Image from 'next/image';
 import type { ChatUser, Message } from '../types';
 import type { RefObject } from 'react';
@@ -20,11 +20,13 @@ interface Props {
     onSetReplyTo: (m: Message | null) => void;
     onRevoke?: (msgId?: string) => void;
     onOpenSidebar?: () => void;
+    onClose?: () => void;
     messagesEndRef?: RefObject<HTMLDivElement | null>;
 }
 
-export default function ChatWindow({ selectedUser, messages, loadingMessages, input, sending, currentUserId, onChangeInput, onSend, replyTo, onSetReplyTo, onRevoke, onOpenSidebar, messagesEndRef }: Props) {
+export default function ChatWindow({ selectedUser, messages, loadingMessages, input, sending, currentUserId, onChangeInput, onSend, replyTo, onSetReplyTo, onRevoke, onOpenSidebar, onClose, messagesEndRef }: Props) {
     const inputRef = useRef<HTMLTextAreaElement | null>(null);
+    const messagesRef = useRef<HTMLDivElement | null>(null);
     const router = useRouter();
     const handleReply = (msg: Message) => {
         // set reply target and focus input
@@ -32,6 +34,64 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
         onSetReplyTo(msg);
         setTimeout(() => inputRef.current?.focus(), 50);
     };
+
+    useEffect(() => {
+        const el = messagesRef.current;
+        if (!el) return;
+
+        let startY = 0;
+
+        const onTouchStart = (e: TouchEvent) => {
+            if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
+            console.debug('chat touchstart', { startY });
+        };
+
+        const onTouchMove = (e: TouchEvent) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            const currentY = e.touches[0].clientY;
+            const deltaY = startY - currentY; // >0 user swiping up
+
+            const atTop = el.scrollTop <= 0;
+            const atBottom = Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight;
+
+            console.debug('chat touchmove', { deltaY, atTop, atBottom, scrollTop: el.scrollTop, clientH: el.clientHeight, scrollH: el.scrollHeight });
+
+            if ((atTop && deltaY < 0) || (atBottom && deltaY > 0)) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.debug('chat prevented chain scroll');
+            }
+        };
+
+        // Attach in capture phase so we intercept before other handlers
+        el.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+        el.addEventListener('touchmove', onTouchMove as EventListener, { passive: false, capture: true });
+
+        return () => {
+            el.removeEventListener('touchstart', onTouchStart as EventListener);
+            el.removeEventListener('touchmove', onTouchMove as EventListener);
+        };
+    }, [messagesRef]);
+
+    // While chat is mounted, prevent page overscroll to keep scroll inside messages pane
+    useEffect(() => {
+        const prev = document.body.style.overscrollBehavior;
+        const prevHtml = document.documentElement.style.overscrollBehavior;
+        try {
+            document.body.style.overscrollBehavior = 'none';
+            document.documentElement.style.overscrollBehavior = 'none';
+        } catch {
+            // ignore
+        }
+        return () => {
+            try {
+                document.body.style.overscrollBehavior = prev;
+                document.documentElement.style.overscrollBehavior = prevHtml;
+            } catch {
+                // ignore
+            }
+        };
+    }, []);
     return (
         <main className="flex-1 flex flex-col bg-slate-50/30">
             <div className="flex flex-col h-full min-h-0">
@@ -39,11 +99,14 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
                     <div className="flex items-center gap-3">
                         <button
                             type="button"
-                            onClick={() => onOpenSidebar && onOpenSidebar()}
+                            onClick={() => {
+                                if (onClose) return onClose();
+                                if (onOpenSidebar) onOpenSidebar();
+                            }}
                             className="-ml-2 mr-1 p-1 rounded-md md:hidden text-slate-600 hover:bg-slate-100"
-                            aria-label="Mở danh sách chat"
+                            aria-label="Quay lại danh sách chat"
                         >
-                            <Menu size={18} />
+                            <ChevronLeft size={18} />
                         </button>
                         <div
                             className="w-10 h-10 rounded-full overflow-hidden cursor-pointer"
@@ -62,8 +125,9 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
                 </div>
 
                 <div
-                    className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4"
-                    style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+                    ref={messagesRef}
+                    className="flex-1 min-h-0 overflow-auto p-4 space-y-4 pb-28"
+                    style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y', overscrollBehaviorY: 'contain' }}
                 >
                     {loadingMessages ? (
                         <div className="text-center text-slate-400">Đang tải tin nhắn...</div>
@@ -77,6 +141,14 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
                     {/* anchor for scrolling to bottom */}
                     <div ref={messagesEndRef} />
                 </div>
+
+                {/* touch handling: prevent page scroll when scrolling inside messages pane */}
+                {/**
+                 * We attach non-passive touch listeners so we can call preventDefault
+                 * when the inner container is at the top/bottom and user tries to scroll
+                 * further — this prevents scroll chaining to the body on mobile.
+                 */}
+
 
                 <form className="p-4 bg-white border-t sticky bottom-0 z-20" onSubmit={onSend}>
                     {replyTo ? (

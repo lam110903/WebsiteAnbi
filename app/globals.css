@@ -56,7 +56,8 @@ header {
 .reveal {
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity 600ms cubic-bezier(0.2, 0.9, 0.3, 1),
+  transition:
+    opacity 600ms cubic-bezier(0.2, 0.9, 0.3, 1),
     transform 600ms cubic-bezier(0.2, 0.9, 0.3, 1);
   will-change: opacity, transform;
 }
@@ -69,7 +70,9 @@ header {
 .reveal .reveal-item {
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 520ms ease, transform 520ms ease;
+  transition:
+    opacity 520ms ease,
+    transform 520ms ease;
 }
 .reveal-visible .reveal-item {
   opacity: 1;
@@ -107,6 +110,25 @@ header {
 
 /* Hide scrollbar for IE, Edge and Firefox */
 .scrollbar-hide {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+zzz
+/* Thin visible scrollbar (cross-browser) */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
 }

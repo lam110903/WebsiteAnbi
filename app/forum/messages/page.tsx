@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { MessageCircle, MessageCircleMore, Menu } from 'lucide-react';
+import { MessageCircleMore, Menu } from 'lucide-react';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 import HeaderMMO from "../../components/ui/forum/HeaderMMO";
 import NotifiMMO from "../../components/ui/forum/NotifiMMO";
@@ -26,6 +26,7 @@ export default function MessagesPage() {
     const [sending, setSending] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const eventSourceRef = useRef<EventSource | null>(null);
+    const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
         if (toUid && !selectedUser) {
@@ -238,11 +239,60 @@ export default function MessagesPage() {
         return () => { mounted = false; };
     }, [selectedUser]);
 
+    useEffect(() => {
+        const setVh = () => {
+            document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
+        };
+        setVh();
+        window.addEventListener('resize', setVh);
+        return () => window.removeEventListener('resize', setVh);
+    }, []);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const mq = window.matchMedia('(max-width: 767px)');
+        const update = () => setIsMobile(mq.matches);
+        update();
+        try {
+            mq.addEventListener('change', update);
+        } catch {
+            // Safari fallback: call legacy addListener if present
+            const mqLegacy = mq as MediaQueryList & {
+                addListener?: (listener: (e: MediaQueryListEvent) => void) => void;
+                removeListener?: (listener: (e: MediaQueryListEvent) => void) => void;
+            };
+            if (typeof mqLegacy.addListener === 'function') {
+                mqLegacy.addListener(update as unknown as (e: MediaQueryListEvent) => void);
+            }
+        }
+        return () => {
+            try {
+                mq.removeEventListener('change', update);
+            } catch {
+                const mqLegacy = mq as MediaQueryList & {
+                    addListener?: (listener: (e: MediaQueryListEvent) => void) => void;
+                    removeListener?: (listener: (e: MediaQueryListEvent) => void) => void;
+                };
+                if (typeof mqLegacy.removeListener === 'function') {
+                    mqLegacy.removeListener(update as unknown as (e: MediaQueryListEvent) => void);
+                }
+            }
+        };
+    }, []);
+
+    // Note: mobile overlay will prevent background scroll; no body overflow toggling here.
+
     return (
         <div className="min-h-screen bg-linear-to-br from-white to-orange-50/40">
-            <NotifiMMO />
-            <HeaderMMO />
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row rounded-2xl shadow-lg border border-slate-100 overflow-hidden mt-0 md:mt-2 bg-white h-[calc(100vh-100px)]">
+            {/* Hide global header/notifications on small screens when a chat is opened */}
+            {!(isMobile && selectedUser) && <>
+                <NotifiMMO />
+                <HeaderMMO />
+            </>}
+            <div
+                className={`max-w-7xl mx-auto flex flex-col md:flex-row min-h-0 rounded-2xl shadow-lg border border-slate-100 overflow-hidden mt-0 md:mt-2 bg-white`}
+                style={{ height: 'calc(var(--vh, 1vh) * 100 - 100px)' }}
+            >
                 {/* Desktop sidebar */}
                 <div className="hidden md:block">
                     <ChatSidebar users={users} loading={loadingUsers} selectedUser={selectedUser} messages={messages} onSelect={(u) => { setSelectedUser(u); }} />
@@ -256,7 +306,7 @@ export default function MessagesPage() {
                 {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
 
                 {selectedUser ? (
-                    <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} messagesEndRef={messagesEndRef} />
+                    <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} onClose={() => setSelectedUser(null)} messagesEndRef={messagesEndRef} />
                 ) : (
                     <main className="flex-1 flex flex-col bg-slate-50/30">
                         <div className="relative flex-1 flex flex-col items-center justify-center p-8">
@@ -280,6 +330,14 @@ export default function MessagesPage() {
                     </main>
                 )}
             </div>
+            {/* Mobile full-screen overlay for chat */}
+            {isMobile && selectedUser && (
+                <div className="fixed inset-0 z-50 md:hidden bg-white flex flex-col">
+                    <div className="h-full flex flex-col">
+                        <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} onClose={() => setSelectedUser(null)} messagesEndRef={messagesEndRef} />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
