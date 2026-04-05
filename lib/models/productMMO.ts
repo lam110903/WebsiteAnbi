@@ -8,6 +8,7 @@ export interface IProductMMO extends Document {
   description: string;
   images: string[];
   tags: string[];
+  videoUrl?: string;
   variants?: Array<{
     _id?: string;
     title?: string;
@@ -24,11 +25,14 @@ export interface IProductMMO extends Document {
   uses?: string;
   inventory: number;
   sold: number;
+  views: number;
   isOutstanding: boolean;
   isDiscounted: boolean;
   isBestSelling: boolean;
+  isActive?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  userId?: string;
 }
 
 const ProductMMOSchema: Schema = new Schema({
@@ -39,6 +43,8 @@ const ProductMMOSchema: Schema = new Schema({
   description: { type: String, required: true },
   images: { type: [String], default: [] },
   tags: { type: [String], default: [] },
+  videoUrl: { type: String, default: '' },
+  userId: { type: String, default: '' },
   variants: [{
     title: { type: String, default: '' },
     name: { type: String, required: true },
@@ -54,9 +60,11 @@ const ProductMMOSchema: Schema = new Schema({
   uses: { type: String, default: '' },
   inventory: { type: Number, required: true, default: 0 },
   sold: { type: Number, default: 0 },
+  views: { type: Number, default: 0 },
   isOutstanding: { type: Boolean, default: false },
   isDiscounted: { type: Boolean, default: false },
   isBestSelling: { type: Boolean, default: false },
+  isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
 // Validate: if discount code exists, dates must also exist

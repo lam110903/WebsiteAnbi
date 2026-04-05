@@ -1,8 +1,9 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 const ShopProductForm = dynamic(() => import('@/app/components/shop/ShopProductForm'), { ssr: false });
-import { Store, Plus } from 'lucide-react';
+import { Store, Plus, Eye, RefreshCw } from 'lucide-react';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import ManageJobPostings from '@/app/components/manage/ManageJobPostings';
@@ -47,18 +48,23 @@ interface ShopProduct {
     createdAt: string;
     views: number;
     sales: number;
+    videoUrl?: string;
 }
 
 function ManagePage() {
+    const router = useRouter();
     const { user } = useFirebaseAuth();
     const [activeTab, setActiveTab] = useState<'jobs' | 'shop'>('jobs');
     const [shopProducts, setShopProducts] = useState<ShopProduct[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [shopErrorMsg, setShopErrorMsg] = useState<string | null>(null);
+    const [shopSuccessMsg, setShopSuccessMsg] = useState<string | null>(null);
     const [editingJob, setEditingJob] = useState<JobDetail | null>(null);
     const [showEditModal, setShowEditModal] = useState(false);
     const [showCreateJobModal, setShowCreateJobModal] = useState(false);
     const [showShopProductForm, setShowShopProductForm] = useState(false);
+    const [creatingProduct, setCreatingProduct] = useState(false);
 
     useEffect(() => {
         if (!user?.uid) return;
@@ -68,11 +74,44 @@ function ManagePage() {
                 setLoading(true);
                 setError(null);
 
-                const shopRes = await fetch(`/api/shop/products?userId=${user.uid}&limit=100`, { cache: 'no-store' });
+                const shopRes = await fetch(`/api/shopmmo/products?userId=${user.uid}&limit=100`, { cache: 'no-store' });
 
                 if (shopRes.ok) {
                     const shopData = await shopRes.json();
-                    setShopProducts(shopData.data || []);
+                    const raw = shopData.data as unknown;
+                    if (Array.isArray(raw)) {
+                        const toStr = (v: unknown) => (v == null ? '' : String(v));
+                        const toNum = (v: unknown) => Number(v == null ? 0 : v);
+
+                        const normalized: ShopProduct[] = raw.map((item) => {
+                            const p = item as Record<string, unknown>;
+                            const isActive = !!(p.isActive ?? p.active);
+                            const status: 'active' | 'inactive' | 'sold' = isActive
+                                ? 'active'
+                                : (p.status === 'sold' ? 'sold' : 'inactive');
+
+                            const images = p.images as unknown;
+                            const firstImage = Array.isArray(images) && (images as unknown[]).length
+                                ? String((images as unknown[])[0])
+                                : (p.image ? toStr(p.image) : undefined);
+
+                            return {
+                                id: toStr(p._id ?? p.id ?? String(Math.random()).slice(2)),
+                                name: toStr(p.name),
+                                price: toStr(p.sellingPrice ?? p.price),
+                                image: firstImage,
+                                status,
+                                createdAt: toStr(p.createdAt ?? new Date().toISOString()),
+                                views: toNum(p.views),
+                                sales: toNum(p.sold ?? p.sales),
+                                videoUrl: p.videoUrl ? toStr(p.videoUrl) : undefined,
+                            };
+                        });
+
+                        setShopProducts(normalized);
+                    } else {
+                        setShopProducts([]);
+                    }
                 }
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Lỗi khi tải dữ liệu');
@@ -86,9 +125,7 @@ function ManagePage() {
 
     const getStatusBadge = (status: string) => {
         const statusMap: Record<string, { bg: string; text: string; label: string }> = {
-            active: { bg: 'bg-green-100', text: 'text-green-700', label: 'Đang hoạt động' },
-            inactive: { bg: 'bg-gray-100', text: 'text-gray-700', label: 'Không hoạt động' },
-            sold: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Đã bán' },
+            active: { bg: 'bg-green-100', text: 'text-green-700', label: 'Đang hoạt động' }
         };
         const s = statusMap[status] || statusMap.active;
         return <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>{s.label}</span>;
@@ -128,7 +165,7 @@ function ManagePage() {
                             }`}
                     >
                         <Store size={20} />
-                        Cửa hàng của bạn
+                        Quản lý cửa hàng của bạn
                     </button>
                 </div>
 
@@ -271,18 +308,87 @@ function ManagePage() {
                         {/* Shop Tab */}
                         {activeTab === 'shop' && (
                             <div className="space-y-4">
+                                {/* Header với thống kê */}
                                 <div className="flex items-center justify-between">
-                                    <h2 className="text-xl font-bold text-slate-900">
-                                        Sản phẩm cửa hàng ({shopProducts.length})
-                                    </h2>
-                                    <button
-                                        className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
-                                        onClick={() => setShowShopProductForm(true)}
-                                    >
-                                        <Plus size={18} />
-                                        Thêm sản phẩm
-                                    </button>
+                                    <div>
+                                        <h2 className="text-xl font-bold text-slate-900">
+                                            Sản phẩm cửa hàng ({shopProducts.length})
+                                        </h2>
+                                        <div className="mt-2 flex gap-6 text-sm text-slate-600">
+                                            <div className="flex items-center gap-2">
+                                                <Eye size={16} className="text-slate-500" />
+                                                <span>Tổng lượt xem: <span className="font-semibold text-slate-900">{shopProducts.reduce((sum, p) => sum + p.views, 0)}</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={async () => {
+                                                if (!user?.uid) return;
+                                                setLoading(true);
+                                                try {
+                                                    const shopRes = await fetch(`/api/shopmmo/products?userId=${user.uid}&limit=100`, { cache: 'no-store' });
+                                                    if (shopRes.ok) {
+                                                        const shopData = await shopRes.json();
+                                                        const raw = shopData.data as unknown;
+                                                        if (Array.isArray(raw)) {
+                                                            const toStr = (v: unknown) => (v == null ? '' : String(v));
+                                                            const toNum = (v: unknown) => Number(v == null ? 0 : v);
+                                                            const normalized = raw.map((item) => {
+                                                                const p = item as Record<string, unknown>;
+                                                                const isActive = !!(p.isActive ?? p.active);
+                                                                const status: 'active' | 'inactive' | 'sold' = isActive ? 'active' : (p.status === 'sold' ? 'sold' : 'inactive');
+                                                                const images = p.images as unknown;
+                                                                const firstImage = Array.isArray(images) && (images as unknown[]).length ? String((images as unknown[])[0]) : (p.image ? toStr(p.image) : undefined);
+                                                                return {
+                                                                    id: toStr(p._id ?? p.id ?? String(Math.random()).slice(2)),
+                                                                    name: toStr(p.name),
+                                                                    price: toStr(p.sellingPrice ?? p.price),
+                                                                    image: firstImage,
+                                                                    status,
+                                                                    createdAt: toStr(p.createdAt ?? new Date().toISOString()),
+                                                                    views: toNum(p.views),
+                                                                    sales: toNum(p.sold ?? p.sales),
+                                                                    videoUrl: p.videoUrl ? toStr(p.videoUrl) : undefined,
+                                                                };
+                                                            });
+                                                            setShopProducts(normalized);
+                                                        }
+                                                    }
+                                                } catch (err) {
+                                                    console.error('Lỗi làm mới:', err);
+                                                } finally {
+                                                    setLoading(false);
+                                                }
+                                            }}
+                                            className="flex items-center gap-2 rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-300"
+                                            title="Cập nhật dữ liệu mới nhất"
+                                        >
+                                            <RefreshCw size={16} />
+                                            Làm mới
+                                        </button>
+                                        <button
+                                            className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
+                                            onClick={() => { setShopErrorMsg(null); setShowShopProductForm(true); }}
+                                        >
+                                            <Plus size={18} />
+                                            Thêm sản phẩm
+                                        </button>
+                                    </div>
                                 </div>
+
+                                {shopErrorMsg ? (
+                                    <div className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{shopErrorMsg}</div>
+                                ) : null}
+
+                                {shopSuccessMsg ? (
+                                    <div className="mb-4 rounded-lg bg-green-50 p-3 text-green-700 flex items-center gap-2">
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        {shopSuccessMsg}
+                                    </div>
+                                ) : null}
 
                                 {loading ? (
                                     <div className="flex justify-center py-12">
@@ -319,15 +425,58 @@ function ManagePage() {
                                                     <div className="mb-3 flex gap-2">
                                                         {getStatusBadge(product.status)}
                                                     </div>
-                                                    <div className="mb-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
-                                                        <div>👁️ Lượt xem: {product.views}</div>
-                                                        <div>💰 Bán: {product.sales}</div>
+
+                                                    {/* Thống kê lượt xem */}
+                                                    <div className="mb-4 rounded-lg bg-slate-50 p-3">
+                                                        <div className="flex items-center justify-between text-sm font-medium">
+                                                            <div className="flex items-center gap-2 text-slate-700">
+                                                                <Eye size={16} className="text-orange-500" />
+                                                                <span>Lượt xem</span>
+                                                            </div>
+                                                            <span className="text-lg font-bold text-orange-600">{product.views}</span>
+                                                        </div>
                                                     </div>
+
+                                                    {product.videoUrl && (
+                                                        <div className="mb-3">
+                                                            <a href={product.videoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:text-orange-700 bg-orange-50 px-2 py-1 rounded">
+                                                                🎥 Xem video
+                                                            </a>
+                                                        </div>
+                                                    )}
+
                                                     <div className="flex gap-2">
-                                                        <button className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+                                                        <button
+                                                            onClick={() => router.push(`/ShopMMO/product/${product.id}`)}
+                                                            className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-blue-300 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 transition"
+                                                        >
+                                                            Xem
+                                                        </button>
+                                                        <button
+                                                            onClick={() => router.push(`/forum/manage/product/${product.id}/edit`)}
+                                                            className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                                                        >
                                                             Sửa
                                                         </button>
-                                                        <button className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-red-300 py-2 text-xs font-medium text-red-700 hover:bg-red-50 transition">
+                                                        <button
+                                                            onClick={async () => {
+                                                                try {
+                                                                    if (!confirm('Xóa sản phẩm này?')) return;
+                                                                    const res = await fetch(`/api/shopmmo/products/${product.id}?userId=${user?.uid}`, {
+                                                                        method: 'DELETE',
+                                                                    });
+                                                                    const body = await res.json().catch(() => ({}));
+                                                                    if (res.ok) {
+                                                                        setShopProducts((prev) => prev.filter((x) => x.id !== product.id));
+                                                                    } else {
+                                                                        alert(body?.error || 'Không thể xóa sản phẩm');
+                                                                    }
+                                                                } catch (err) {
+                                                                    alert(err instanceof Error ? err.message : 'Lỗi mạng');
+                                                                }
+                                                            }}
+                                                            className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-red-300 py-2 text-xs font-medium text-red-700 hover:bg-red-50 transition"
+                                                        >
                                                             Xóa
                                                         </button>
                                                     </div>
@@ -339,10 +488,59 @@ function ManagePage() {
                                 {/* Form thêm sản phẩm mới */}
                                 <ShopProductForm
                                     open={showShopProductForm}
-                                    onClose={() => setShowShopProductForm(false)}
-                                    onSubmit={(data) => {
-                                        // TODO: Gửi API tạo sản phẩm, cập nhật lại danh sách shopProducts nếu thành công
-                                        setShowShopProductForm(false);
+                                    submitting={creatingProduct}
+                                    onClose={() => { setShowShopProductForm(false); setCreatingProduct(false); }}
+                                    onSubmit={async (data) => {
+                                        if (creatingProduct) return; // ignore repeated submits
+                                        setCreatingProduct(true);
+                                        try {
+                                            setShopErrorMsg(null);
+                                            const fd = new FormData();
+                                            fd.append('name', data.name || '');
+                                            fd.append('description', data.description || '');
+                                            fd.append('category', data.category || '');
+                                            fd.append('price', data.price || '');
+                                            if (data.videoUrl) fd.append('videoUrl', data.videoUrl);
+                                            fd.append('userId', user?.uid || '');
+
+                                            if (data.images && data.images.length) {
+                                                data.images.forEach((f) => fd.append('images', f));
+                                            }
+
+                                            const res = await fetch('/api/shopmmo/products', {
+                                                method: 'POST',
+                                                body: fd,
+                                            });
+                                            const body = await res.json().catch(() => ({}));
+                                            if (res.ok && (body.product || body.data)) {
+                                                const p = body.product || body.data;
+                                                const newProduct: ShopProduct = {
+                                                    id: p._id || p.id || String(Math.random()).slice(2),
+                                                    name: p.name || data.name,
+                                                    price: p.sellingPrice || p.price || data.price,
+                                                    image: Array.isArray(p.images) && p.images.length ? p.images[0] : undefined,
+                                                    status: p.isActive ? 'active' : 'inactive',
+                                                    createdAt: p.createdAt || new Date().toISOString(),
+                                                    views: p.views || 0,
+                                                    sales: p.sold || p.sales || 0,
+                                                };
+                                                setShopProducts((prev) => (prev.some((x) => x.id === newProduct.id) ? prev : [newProduct, ...prev]));
+                                                setShowShopProductForm(false);
+                                                setShopSuccessMsg('Sản phẩm của bạn đã được đăng thành công!');
+                                                setShopErrorMsg(null);
+                                                // Auto hide success message after 3 seconds
+                                                setTimeout(() => {
+                                                    setShopSuccessMsg(null);
+                                                }, 3000);
+                                            } else {
+                                                const msg = body?.error || 'Không thể tạo sản phẩm';
+                                                setShopErrorMsg(msg);
+                                            }
+                                        } catch (err) {
+                                            setShopErrorMsg(err instanceof Error ? err.message : 'Lỗi mạng');
+                                        } finally {
+                                            setCreatingProduct(false);
+                                        }
                                     }}
                                 />
                             </div>

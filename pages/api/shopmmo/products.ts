@@ -3,6 +3,7 @@ import connectDB from '@/lib/mongodb';
 import ProductMMO from '@/lib/models/productMMO';
 import formidable, { File } from 'formidable';
 import { v2 as cloudinary } from 'cloudinary';
+import { convertVideoUrl } from '@/lib/youtubeHelper';
 
 export const config = {
   api: {
@@ -40,9 +41,42 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
 
     form.parse(req, async (err: unknown, fields: formidable.Fields, files: formidable.Files) => {
-      if (err) return res.status(400).json({ error: 'Lỗi upload file' });
+      if (err) {
+        console.error('Form parse error:', err);
+        return res.status(400).json({ error: 'Lỗi upload file', detail: String(err) });
+      }
       try {
-        const { name, description, category, price, videoUrl } = fields;
+        // Normalize fields: formidable may return arrays for fields, take first value when needed
+        const getField = (k: string) => {
+          let v = fields[k] as string | string[] | undefined;
+          if (Array.isArray(v)) v = v[0];
+          if (typeof v !== 'string') return undefined;
+          const s = v as string;
+          // If the field is serialized as an array-like string "['a']" or "["a"]", normalize it
+          const trimmed = s.trim();
+          if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+            try {
+              // Try JSON parse after replacing single quotes with double quotes
+              const jsonSafe = trimmed.replace(/'/g, '"');
+              const parsed = JSON.parse(jsonSafe);
+              if (Array.isArray(parsed)) return parsed[0];
+            } catch {
+              // fallback: extract first quoted token
+              const m = trimmed.match(/['"]?([^'",\]]+)['"]?/);
+              if (m && m[1]) return m[1];
+            }
+          }
+          return s;
+        };
+
+        const name = getField('name') || '';
+        const description = getField('description') || '';
+        const category = getField('category') || '';
+        const priceStr = getField('price') || '0';
+        const price = Number(priceStr) || 0;
+        const videoUrl = convertVideoUrl(getField('videoUrl') || '');
+        const userId = getField('userId') || '';
+
         const images: string[] = [];
         if (files.images) {
           const fileArr = Array.isArray(files.images) ? files.images : [files.images];
@@ -63,15 +97,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           isOutstanding: false,
           isDiscounted: false,
           isBestSelling: false,
+          isActive: true,
+          userId: userId || '',
         });
         return res.status(200).json({ success: true, product });
       } catch (e) {
-        return res.status(500).json({ error: 'Lỗi lưu sản phẩm', detail: e });
+        console.error('Product create error:', e);
+        // Ensure error is serializable
+        const detail = e instanceof Error ? { message: e.message, stack: e.stack } : String(e);
+        return res.status(500).json({ error: 'Lỗi lưu sản phẩm', detail });
       }
     });
   } else if (req.method === 'GET') {
     // Lấy danh sách sản phẩm
-    const products = await ProductMMO.find().sort({ createdAt: -1 }).lean();
+    const { userId } = req.query;
+    const filter: { userId?: string } = {};
+    if (userId) filter.userId = String(userId);
+    const products = await ProductMMO.find(filter).sort({ createdAt: -1 }).lean();
     return res.status(200).json({ data: products });
   } else {
     return res.status(405).json({ error: 'Method not allowed' });

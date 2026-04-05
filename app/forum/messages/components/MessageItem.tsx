@@ -80,7 +80,36 @@ export default function MessageItem({ msg, isOwn, onReply, onRevoke, currentRepl
                 {msg.revoked ? (
                     <div className="italic text-sm text-slate-400">Tin nhắn đã thu hồi</div>
                 ) : (
-                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                    // render image/gif URL inline when content looks like media or big emoji when content is emoji-only
+                    (() => {
+                        const content = (msg.content || '').trim();
+                        const isImage = /\.(png|jpe?g|gif|webp)(\?|$)/i.test(content) || /media\.giphy\.com|giphy\.com/i.test(content);
+                        const isGif = /\.(gif)(\?|$)/i.test(content) || /giphy\.com|media\.giphy\.com/i.test(content);
+                        // robust emoji-only detection: try Unicode property escapes first, fallback to range-based regex
+                        const isEmojiOnly = (() => {
+                            if (!content) return false;
+                            try {
+                                // match only emoji sequences (allows variation selectors and ZWJ)
+                                const re = /^((?:\p{Emoji}(?:\uFE0F|\u200D)?)+)$/u;
+                                if (re.test(content)) return [...content].length <= 6;
+                            } catch {
+                                // fallback: common emoji ranges + variation selector + zwj
+                                const fallback = /^[\u{1F300}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}\u{2600}-\u{27BF}\u{2700}-\u{27BF}\uFE0F\u200D]+$/u;
+                                if (fallback.test(content)) return [...content].length <= 6;
+                            }
+                            return false;
+                        })();
+
+                        if (isEmojiOnly) {
+                            return <div className="mt-1 text-5xl md:text-6xl leading-none">{content}</div>;
+                        }
+
+                        if (isImage) {
+                            return <div className="mt-1">{isGif ? <img src={content} alt="gif" className="w-64 md:w-80 rounded-md" /> : <img src={content} alt="media" className="max-w-full rounded-md" />}</div>;
+                        }
+
+                        return <div className="whitespace-pre-wrap">{msg.content}</div>;
+                    })()
                 )}
                 <div className={`text-[10px] mt-1 opacity-70 ${isOwn ? 'text-right' : 'text-left'}`}>
                     {formatTimeAgo(msg.timestamp)}

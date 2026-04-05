@@ -167,12 +167,13 @@ export default function MessagesPage() {
         return () => { mounted = false; controller.abort(); };
     }, [selectedUser, user?.uid]);
 
-    const handleSend = async (e?: React.FormEvent) => {
+    const handleSend = async (e?: React.FormEvent, contentOverride?: string) => {
         if (e) e.preventDefault();
-        if (!input.trim() || !user?.uid || !selectedUser?.id) return;
+        const content = (typeof contentOverride === 'string' ? contentOverride : input.trim());
+        if (!content || !user?.uid || !selectedUser?.id) return;
         setSending(true);
         try {
-            const body: { from: string; to: string; content: string; repliedToId?: string } = { from: user.uid, to: selectedUser.id, content: input.trim() };
+            const body: { from: string; to: string; content: string; repliedToId?: string } = { from: user.uid, to: selectedUser.id, content };
             if (replyTo?.id) body.repliedToId = replyTo.id;
             const res = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
             const data = await res.json();
@@ -184,10 +185,11 @@ export default function MessagesPage() {
                 setReplyTo(null);
             } else {
                 // fallback: append locally
-                const msg: Message = { from: user.uid, to: selectedUser.id, content: input.trim(), timestamp: Date.now(), read: false, repliedTo: replyTo ? { id: replyTo.id, from: replyTo.from, content: replyTo.content, timestamp: replyTo.timestamp } : undefined };
+                const msg: Message = { from: user.uid, to: selectedUser.id, content, timestamp: Date.now(), read: false, repliedTo: replyTo ? { id: replyTo.id, from: replyTo.from, content: replyTo.content, timestamp: replyTo.timestamp } : undefined };
                 setMessages(prev => [...prev, msg]);
             }
-            setInput('');
+            // only clear input when sending from input, not when sending override content
+            if (typeof contentOverride !== 'string') setInput('');
         } finally {
             setSending(false);
         }
@@ -250,7 +252,8 @@ export default function MessagesPage() {
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
-        const mq = window.matchMedia('(max-width: 767px)');
+        // only treat as mobile overlay when device is touch (coarse pointer) and narrow
+        const mq = window.matchMedia('(pointer: coarse) and (max-width: 767px)');
         const update = () => setIsMobile(mq.matches);
         update();
         try {
@@ -306,7 +309,10 @@ export default function MessagesPage() {
                 {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
 
                 {selectedUser ? (
-                    <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} onClose={() => setSelectedUser(null)} messagesEndRef={messagesEndRef} />
+                    // On mobile we render the chat in an overlay below. Here render only for non-mobile (desktop/tablet).
+                    !isMobile ? (
+                        <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} onClose={() => setSelectedUser(null)} messagesEndRef={messagesEndRef} />
+                    ) : null
                 ) : (
                     <main className="flex-1 flex flex-col bg-slate-50/30">
                         <div className="relative flex-1 flex flex-col items-center justify-center p-8">
@@ -332,10 +338,9 @@ export default function MessagesPage() {
             </div>
             {/* Mobile full-screen overlay for chat */}
             {isMobile && selectedUser && (
-                <div className="fixed inset-0 z-50 md:hidden bg-white flex flex-col">
-                    <div className="h-full flex flex-col">
-                        <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} onClose={() => setSelectedUser(null)} messagesEndRef={messagesEndRef} />
-                    </div>
+                <div className="fixed inset-0 z-50 md:hidden bg-white flex flex-col"
+                    style={{ height: 'calc(var(--vh, 1vh) * 100)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                    <ChatWindow selectedUser={selectedUser} messages={messages} loadingMessages={loadingMessages} input={input} sending={sending} currentUserId={user?.uid} onChangeInput={setInput} onSend={handleSend} replyTo={replyTo} onSetReplyTo={setReplyTo} onRevoke={handleRevoke} onOpenSidebar={() => setSidebarOpen(true)} onClose={() => setSelectedUser(null)} messagesEndRef={messagesEndRef} isOverlay />
                 </div>
             )}
         </div>

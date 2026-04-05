@@ -5,6 +5,7 @@ interface ShopProductFormProps {
     open: boolean;
     onClose: () => void;
     onSubmit: (data: ShopProductFormData) => void;
+    submitting?: boolean;
 }
 
 export interface ShopProductFormData {
@@ -26,7 +27,7 @@ const categories = [
     { value: 'other', label: 'Khác' },
 ];
 
-const ShopProductForm: React.FC<ShopProductFormProps> = ({ open, onClose, onSubmit }) => {
+const ShopProductForm: React.FC<ShopProductFormProps> = ({ open, onClose, onSubmit, submitting = false }) => {
     const [form, setForm] = useState<ShopProductFormData>({
         name: '',
         description: '',
@@ -168,10 +169,10 @@ const ShopProductForm: React.FC<ShopProductFormProps> = ({ open, onClose, onSubm
                         <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Hủy</button>
                         <button
                             type="submit"
-                            className={`px-4 py-2 rounded-lg font-semibold transition-colors ${form.agreeTerms ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-300 text-gray-400 cursor-not-allowed'}`}
-                            disabled={!form.agreeTerms}
+                            className={`px-4 py-2 rounded-lg font-semibold transition-colors ${form.agreeTerms && !submitting ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-300 text-gray-400 cursor-not-allowed'}`}
+                            disabled={!form.agreeTerms || submitting}
                         >
-                            Lưu sản phẩm
+                            {submitting ? 'Đang lưu...' : 'Lưu sản phẩm'}
                         </button>
                     </div>
                 </form>
