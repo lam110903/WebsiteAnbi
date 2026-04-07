@@ -3,9 +3,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Menu, X, Search, Bell, MessageCircle, PencilLine } from 'lucide-react';
+import { Menu, X, Search, MessageCircle, PencilLine } from 'lucide-react';
 import Profile from '../../layout/Profile';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
+import NotificationDropdown from './NotificationDropdown';
 
 interface HeaderMMOProps {
     searchKeyword?: string;
@@ -270,22 +271,10 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                             Tìm
                         </button>
                     </form>
-                    <button
-                        type="button"
-                        onClick={() => router.push('/BellMMO')}
-                        className={`relative inline-flex items-center justify-center rounded-lg border p-2 transition ${isBellActive
-                            ? 'border-orange-300 bg-orange-100 text-orange-700'
-                            : 'border-orange-200 text-slate-600 hover:bg-orange-50 hover:text-orange-600'
-                            }`}
-                        aria-label="Thông báo diễn đàn"
-                    >
-                        <Bell size={18} />
-                        {(unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount) > 0 && (
-                            <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
-                                {(unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount) > 99 ? '99+' : (unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount)}
-                            </span>
-                        )}
-                    </button>
+                    <NotificationDropdown
+                        unreadCount={unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount}
+                        isBellActive={isBellActive}
+                    />
                     <button
                         type="button"
                         onClick={() => router.push('/forum/messages')}

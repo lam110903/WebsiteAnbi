@@ -2,9 +2,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { ChevronDown, Menu, X, ShoppingCart, Bell } from 'lucide-react';
+import { ChevronDown, Menu, X, ShoppingCart } from 'lucide-react';
 import Profile from './Profile';
-import { useRouter } from 'next/navigation';
+import NotificationDropdown from '../ui/forum/NotificationDropdown';
 import { usePathname } from 'next/navigation';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 // import { link } from "fs"; // 💡 Đã xóa import không dùng tới
@@ -462,14 +462,10 @@ function Header() {
                     {/* 💡 ACTIONS & LANGUAGE SWITCHER DESKTOP */}
                     <div className="hidden lg:flex items-center gap-3">
                         <Profile texts={profileTexts} variant="desktop" />
-                        <Link href="/BellMMO" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Thông báo">
-                            <Bell size={22} className="text-gray-700" />
-                            {(unreadNotificationCount + systemNotificationsUnreadCount) > 0 && (
-                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">
-                                    {(unreadNotificationCount + systemNotificationsUnreadCount) > 99 ? '99+' : (unreadNotificationCount + systemNotificationsUnreadCount)}
-                                </span>
-                            )}
-                        </Link>
+                        <NotificationDropdown
+                            unreadCount={0}
+                            isBellActive={false}
+                        />
                         <Link href="/cart" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
                             {cartCount > 0 && (
@@ -480,14 +476,10 @@ function Header() {
 
                     {/* MOBILE MENU BUTTON & LANGUAGE TOGGLE (MOBILE) */}
                     <div className="lg:hidden flex items-center gap-2">
-                        <Link href="/BellMMO" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Thông báo">
-                            <Bell size={22} className="text-gray-700" />
-                            {(unreadNotificationCount + systemNotificationsUnreadCount) > 0 && (
-                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">
-                                    {(unreadNotificationCount + systemNotificationsUnreadCount) > 99 ? '99+' : (unreadNotificationCount + systemNotificationsUnreadCount)}
-                                </span>
-                            )}
-                        </Link>
+                        <NotificationDropdown
+                            unreadCount={0}
+                            isBellActive={false}
+                        />
                         <Link href="/cart" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
                             {cartCount > 0 && (
