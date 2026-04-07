@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import './product.ts'; // Import Product model
+import './product'; // Import Product model
 
 export interface IPromotion extends Document {
   name: string;

@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import './category.ts'; // Import Category model
-import './manufacturer.ts'; // Import Manufacturer model
+import './category'; // Import Category model
+import './manufacturer'; // Import Manufacturer model
 
 export interface IProduct extends Document {
   name: string;
