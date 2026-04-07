@@ -1,11 +1,12 @@
 ﻿'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Users } from 'lucide-react';
+import { Search, Users, ArrowRight, User } from 'lucide-react';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
+import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 
 interface Member {
     id: string;
@@ -20,6 +21,7 @@ interface Member {
 }
 
 export default function MembersPage() {
+    const { user } = useFirebaseAuth();
     const [members, setMembers] = useState<Member[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -75,6 +77,9 @@ export default function MembersPage() {
         const keyword = memberSearch.trim().toLowerCase();
 
         return members.filter((m) => {
+            // Skip current user
+            if (user?.uid && m.id === user.uid) return false;
+
             const trust = Math.max(0, Math.min(100, m.trustLevel ?? 0));
             const group = (m.group || 'Thành viên').trim();
 
@@ -93,7 +98,7 @@ export default function MembersPage() {
 
             return matchesKeyword && matchesGroup && matchesTrust;
         });
-    }, [members, memberSearch, groupFilter, trustFilter]);
+    }, [members, memberSearch, groupFilter, trustFilter, user?.uid]);
 
     // Display only limited members with pagination
     const displayedMembers = useMemo(() => filteredMembers.slice(0, displayLimit), [filteredMembers, displayLimit]);
@@ -112,9 +117,21 @@ export default function MembersPage() {
                 <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">Thành viên</h1>
-                        <p className="mt-2 text-slate-600">Tổng cộng: <strong>{members.length}</strong> thành viên</p>
+                        <p className="mt-2 text-slate-600">Tổng cộng: <strong>{members.length - (user?.uid ? 1 : 0)}</strong> thành viên</p>
                     </div>
                 </div>
+
+                {/* My Profile Section */}
+                {user?.uid && (
+                    <Link
+                        href={`/forum/profile/${user.uid}`}
+                        className="mb-6 inline-flex items-center gap-2 rounded-lg border border-orange-300 bg-orange-100 px-3 py-2 text-sm font-medium text-orange-700 transition hover:border-orange-500 hover:bg-orange-200"
+                    >
+                        <User size={14} />
+                        <span>Trang cá nhân của bạn</span>
+                        <ArrowRight size={14} />
+                    </Link>
+                )}
 
                 {/* Search input */}
                 <div className="mb-6 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm sm:px-4">

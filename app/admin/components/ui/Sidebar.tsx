@@ -23,6 +23,7 @@ import {
     Pen,
     Columns2,
     Key,
+    Bell,
 
 } from 'lucide-react';
 
@@ -60,6 +61,10 @@ const CommentMMOAdminPage = lazy(() => import("../../commentMMO/page"));
 //forum
 const ForumManagePage = lazy(() => import("../../forum/page"));
 const AdminPostForumPage = lazy(() => import("../../postforum/page"));
+const ShopMMO = lazy(() => import("../../shopMMO/page"));
+
+//bell
+const BellPage = lazy(() => import("../../bell/page"));
 
 
 //quản lý thanh Sidebar
@@ -305,12 +310,18 @@ export default function Sidebar() {
             children: [
                 { key: "forum", label: "Các bài đăng tuyển dụng" },
                 { key: "postforum", label: "Bài viết Forum" },
+                { key: "shopMMO", label: "Quản lý Shop MMO" },
             ]
         },
         {
             key: "manage-sidebar",
             icon: Columns2,
             label: "Quản lý thanh Sidebar",
+        },
+        {
+            key: "bell",
+            icon: Bell,
+            label: "Thông báo Chuông",
         },
         {
             key: "footer",
@@ -521,10 +532,22 @@ export default function Sidebar() {
                         <CommentMMOAdminPage />
                     </Suspense>
                 );
+            case "shopMMO":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <ShopMMO />
+                    </Suspense>
+                );
             case "manage-sidebar":
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <ManageSidebar />
+                    </Suspense>
+                );
+            case "bell":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <BellPage />
                     </Suspense>
                 );
             case "footer":

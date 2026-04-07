@@ -4,7 +4,7 @@ import { Megaphone } from 'lucide-react';
 function NotifiMMO() {
     const notices = [
         'Bảo vệ người dùng 100%.',
-        'Blade & Soul Season 12: Đăng ký nhận code quà tặng ngay hôm nay!',
+        'Kiểm duyệt mua và bán sản phẩm: Các sản phẩm trong hệ thống đã được Anbi kiểm duyệt an toàn !',
         'Cảnh báo lừa đảo: Tuyệt đối không giao dịch ngoài hệ thống Trung Gian!',
         'CHÀO MỪNG BẠN ĐẾN VỚI DIỄN ĐÀN MMO.',
     ];

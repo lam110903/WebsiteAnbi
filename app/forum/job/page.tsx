@@ -3,6 +3,7 @@ import { Clock3, MapPin, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import HeaderMMO from '@/app/components/ui/forum/HeaderMMO';
 import NotifiMMO from '@/app/components/ui/forum/NotifiMMO';
 import JobSearchBar from '@/app/components/ui/forum/JobSearchBar';
@@ -73,6 +74,7 @@ const transformJobData = (data: Record<string, unknown>): JobItem => ({
 });
 
 function ForumJobPage() {
+    const router = useRouter();
     const { user } = useFirebaseAuth();
     const [jobs, setJobs] = useState<JobItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -274,7 +276,8 @@ function ForumJobPage() {
                             return (
                                 <article
                                     key={job.id}
-                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md"
+                                    onClick={() => router.push(`/forum/job/${job.id}`)}
+                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md cursor-pointer"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div className="flex gap-4 flex-1">
@@ -321,7 +324,7 @@ function ForumJobPage() {
 
                                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                                         <p className="text-sm font-semibold text-slate-800">Mức lương: <span className="text-orange-600">{job.salary}</span></p>
-                                        <Link href={`/forum/job/${job.id}`} className="text-sm font-semibold text-slate-600 transition hover:text-orange-600">Xem chi tiết</Link>
+                                        <span className="text-sm font-semibold text-slate-600 transition group-hover:text-orange-600">Xem chi tiết →</span>
                                     </div>
                                 </article>
                             );

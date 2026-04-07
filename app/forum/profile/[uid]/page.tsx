@@ -4,11 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, User as UserIcon, X } from 'lucide-react';
+import { ArrowLeft, User as UserIcon, X, MessageCircle, Eye } from 'lucide-react';
 import NotifiMMO from '../../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../../components/ui/forum/HeaderMMO';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
-import { MessageCircle } from 'lucide-react';
 
 interface ProfileData {
     displayName?: string;
@@ -35,6 +34,19 @@ interface ForumPostItem {
         uid?: string;
         name?: string;
     };
+}
+
+interface ProductItem {
+    _id: string;
+    name: string;
+    description?: string;
+    images?: string[];
+    sellingPrice?: number;
+    price?: number;
+    category?: string;
+    isActive?: boolean;
+    views?: number;
+    createdAt?: string;
 }
 
 const stripHtml = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -143,9 +155,11 @@ export default function ForumUserProfilePage() {
     const [error, setError] = useState<string | null>(null);
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [posts, setPosts] = useState<ForumPostItem[]>([]);
+    const [products, setProducts] = useState<ProductItem[]>([]);
     const [resolvedUid, setResolvedUid] = useState<string | null>(null);
     const [accountName, setAccountName] = useState<string>('');
     const [selectedImage, setSelectedImage] = useState<{ postId: string; index: number } | null>(null);
+    const [activeTab, setActiveTab] = useState<'posts' | 'products'>('posts');
 
     const normalizeAccountName = (value: string) =>
         value
@@ -176,7 +190,7 @@ export default function ForumUserProfilePage() {
                             return;
                         }
                     }
-                } catch (e) {
+                } catch (_e) {
                     // ignore and fallback to admin list lookup
                 }
 
@@ -232,11 +246,13 @@ export default function ForumUserProfilePage() {
             setError(null);
 
             try {
-                const [profileRes, postsRes] = await Promise.all([
+                const [profileRes, postsRes, productsRes] = await Promise.all([
                     fetch(`/api/user/${resolvedUid}/profile`, { cache: 'no-store' }),
                     // Try optimized user-specific endpoint first, fallback to general
                     fetch(`/api/forum/posts?userId=${resolvedUid}&limit=100`, { cache: 'no-store' })
-                        .then(res => res.ok ? res : fetch('/api/forum/posts?limit=100&category=all', { cache: 'no-store' }))
+                        .then(res => res.ok ? res : fetch('/api/forum/posts?limit=100&category=all', { cache: 'no-store' })),
+                    // Fetch products for this user
+                    fetch(`/api/shopmmo/products?userId=${resolvedUid}`, { cache: 'no-store' })
                 ]);
 
                 if (!profileRes.ok) {
@@ -254,9 +270,17 @@ export default function ForumUserProfilePage() {
                 // Filter by user if endpoint doesn't support userId parameter
                 const userPosts = allPosts.filter((post: ForumPostItem) => post.author?.uid === resolvedUid);
 
+                // Get products data
+                let userProducts: ProductItem[] = [];
+                if (productsRes.ok) {
+                    const productsData = await productsRes.json();
+                    userProducts = Array.isArray(productsData.data) ? productsData.data : [];
+                }
+
                 if (!active) return;
                 setProfile(profileData?.profile || null);
                 setPosts(userPosts);
+                setProducts(userProducts);
             } catch (fetchError) {
                 if (!active) return;
                 setError(fetchError instanceof Error ? fetchError.message : 'Không thể tải dữ liệu hồ sơ');
@@ -287,7 +311,7 @@ export default function ForumUserProfilePage() {
             if (trimmed.startsWith('//')) return 'https:' + encodeURI(trimmed);
             // If it's a relative path, return as-is (Next will resolve from /public)
             return encodeURI(trimmed);
-        } catch (err) {
+        } catch (_err) {
             return String(url);
         }
     };
@@ -442,72 +466,153 @@ export default function ForumUserProfilePage() {
                         </section>
 
                         <section className="rounded-lg sm:rounded-xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
-                            <h2 className="mb-3 text-lg sm:text-xl font-bold text-slate-900">Bài viết ({posts.length})</h2>
-                            {posts.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-base text-slate-600">
-                                    Tài khoản này chưa có bài đăng nào.
-                                </div>
-                            ) : (
-                                <div className="space-y-3 sm:space-y-4">
-                                    {posts.map((post) => (
-                                        <article key={post.id} className="rounded-lg sm:rounded-xl border border-orange-100 bg-white p-3 sm:p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-sm">
-                                            <div className="flex flex-col gap-2">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div className="flex flex-1 items-center gap-2 flex-wrap">
-                                                        <h3 className="text-sm sm:text-base font-semibold text-slate-800 line-clamp-2">{post.title}</h3>
-                                                        {post.prefix && (
-                                                            <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 shrink-0">
-                                                                #{getPrefixName(post.prefix)}
-                                                            </span>
-                                                        )}
-                                                        {post.category && (
-                                                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 shrink-0">
-                                                                #{getCategoryName(post.category)}
-                                                            </span>
-                                                        )}
+                            {/* Tab Navigation */}
+                            <div className="mb-4 flex gap-2 border-b border-slate-200">
+                                <button
+                                    onClick={() => setActiveTab('posts')}
+                                    className={`px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold border-b-2 transition ${activeTab === 'posts'
+                                        ? 'border-orange-500 text-orange-600'
+                                        : 'border-transparent text-slate-600 hover:text-slate-900'
+                                        }`}
+                                >
+                                    Bài viết ({posts.length})
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab('products')}
+                                    className={`px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold border-b-2 transition ${activeTab === 'products'
+                                        ? 'border-orange-500 text-orange-600'
+                                        : 'border-transparent text-slate-600 hover:text-slate-900'
+                                        }`}
+                                >
+                                    Sản phẩm ({products.length})
+                                </button>
+                            </div>
+
+                            {/* Posts Tab */}
+                            {activeTab === 'posts' && (
+                                <>
+                                    {posts.length === 0 ? (
+                                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-base text-slate-600">
+                                            Tài khoản này chưa có bài đăng nào.
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-3 sm:space-y-4">
+                                            {posts.map((post) => (
+                                                <article key={post.id} className="rounded-lg sm:rounded-xl border border-orange-100 bg-white p-3 sm:p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-sm">
+                                                    <div className="flex flex-col gap-2">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <div className="flex flex-1 items-center gap-2 flex-wrap">
+                                                                <h3 className="text-sm sm:text-base font-semibold text-slate-800 line-clamp-2">{post.title}</h3>
+                                                                {post.prefix && (
+                                                                    <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 shrink-0">
+                                                                        #{getPrefixName(post.prefix)}
+                                                                    </span>
+                                                                )}
+                                                                {post.category && (
+                                                                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 shrink-0">
+                                                                        #{getCategoryName(post.category)}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <span className="text-xs sm:text-sm text-slate-500 whitespace-nowrap shrink-0">{formatRelativeTime(post.createdAt)}</span>
+                                                        </div>
+                                                        <p className="line-clamp-3 text-sm sm:text-base text-slate-700 leading-relaxed">
+                                                            {stripHtml(post.content) || 'Không có nội dung hiển thị.'}
+                                                        </p>
+                                                        <div className="flex items-center gap-3 sm:gap-4 text-sm text-slate-600">
+                                                            <span>❤️ {post.likes || 0}</span>
+                                                            <span>💬 {post.commentCount || 0}</span>
+                                                        </div>
                                                     </div>
-                                                    <span className="text-xs sm:text-sm text-slate-500 whitespace-nowrap shrink-0">{formatRelativeTime(post.createdAt)}</span>
-                                                </div>
-                                                <p className="line-clamp-3 text-sm sm:text-base text-slate-700 leading-relaxed">
-                                                    {stripHtml(post.content) || 'Không có nội dung hiển thị.'}
-                                                </p>
-                                                <div className="flex items-center gap-3 sm:gap-4 text-sm text-slate-600">
-                                                    <span>❤️ {post.likes || 0}</span>
-                                                    <span>💬 {post.commentCount || 0}</span>
-                                                </div>
-                                            </div>
-                                            {post.imageUrls && post.imageUrls.length > 0 && (
-                                                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
-                                                    {post.imageUrls.slice(0, 3).map((url, index) => (
-                                                        <div
-                                                            key={`${post.id}-thumb-${index}`}
-                                                            className="relative h-20 sm:h-24 w-full rounded-lg overflow-hidden cursor-pointer group"
-                                                            onClick={() => handleImageClick(post.id, index)}
+                                                    {post.imageUrls && post.imageUrls.length > 0 && (
+                                                        <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
+                                                            {post.imageUrls.slice(0, 3).map((url, index) => (
+                                                                <div
+                                                                    key={`${post.id}-thumb-${index}`}
+                                                                    className="relative h-20 sm:h-24 w-full rounded-lg overflow-hidden cursor-pointer group"
+                                                                    onClick={() => handleImageClick(post.id, index)}
+                                                                >
+                                                                    <Image
+                                                                        src={url}
+                                                                        alt={`${post.title}-${index + 1}`}
+                                                                        fill
+                                                                        sizes="(max-width: 768px) 60px, 80px"
+                                                                        quality={70}
+                                                                        loading="lazy"
+                                                                        className="object-cover transition group-hover:opacity-80"
+                                                                    />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                    <div className="mt-3">
+                                                        <Link
+                                                            href={`/forum?postId=${post.id}`}
+                                                            className="text-sm font-semibold text-orange-600 underline-offset-2 transition hover:text-orange-700 hover:underline"
                                                         >
+                                                            Xem chi tiết →
+                                                        </Link>
+                                                    </div>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    )}
+                                </>
+                            )}
+
+                            {/* Products Tab */}
+                            {activeTab === 'products' && (
+                                <>
+                                    {products.length === 0 ? (
+                                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-base text-slate-600">
+                                            Tài khoản này chưa có sản phẩm nào.
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                                            {products.map((product) => (
+                                                <Link
+                                                    key={product._id}
+                                                    href={`/ShopMMO/product/${product._id}`}
+                                                    className="rounded-lg overflow-hidden border border-orange-100 hover:border-orange-300 bg-white hover:shadow-md transition group"
+                                                >
+                                                    <div className="relative aspect-square overflow-hidden bg-slate-100">
+                                                        {product.images && product.images.length > 0 ? (
                                                             <Image
-                                                                src={url}
-                                                                alt={`${post.title}-${index + 1}`}
+                                                                src={product.images[0]}
+                                                                alt={product.name}
                                                                 fill
-                                                                sizes="(max-width: 768px) 60px, 80px"
+                                                                sizes="(max-width: 768px) 100vw, 50vw"
                                                                 quality={70}
                                                                 loading="lazy"
-                                                                className="object-cover transition group-hover:opacity-80"
+                                                                className="object-cover group-hover:scale-105 transition"
                                                             />
+                                                        ) : (
+                                                            <div className="h-full flex items-center justify-center text-slate-300">
+                                                                <span>Không có ảnh</span>
+                                                            </div>
+                                                        )}
+                                                        <div className="absolute top-1 right-1 bg-orange-500 text-white px-1 py-0.5 rounded text-xs font-medium flex items-center gap-0.5">
+                                                            <Eye size={12} /> {product.views || 0}
                                                         </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            <div className="mt-3">
-                                                <Link
-                                                    href={`/forum?postId=${post.id}`}
-                                                    className="text-sm font-semibold text-orange-600 underline-offset-2 transition hover:text-orange-700 hover:underline"
-                                                >
-                                                    Xem chi tiết →
+                                                    </div>
+                                                    <div className="p-2 space-y-1">
+                                                        <h3 className="font-semibold text-xs text-slate-800 line-clamp-1 group-hover:text-orange-600">
+                                                            {product.name}
+                                                        </h3>
+                                                        {product.category && (
+                                                            <p className="text-xs text-slate-500">{product.category}</p>
+                                                        )}
+                                                        <p className="font-bold text-orange-600 text-xs">
+                                                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                                                                product.sellingPrice ?? product.price ?? 0
+                                                            )}
+                                                        </p>
+                                                    </div>
                                                 </Link>
-                                            </div>
-                                        </article>
-                                    ))}
-                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </section>
                     </div>

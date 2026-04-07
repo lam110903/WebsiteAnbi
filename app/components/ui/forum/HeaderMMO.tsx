@@ -11,9 +11,10 @@ interface HeaderMMOProps {
     searchKeyword?: string;
     onSearchChange?: (keyword: string) => void;
     disableSearchNavigation?: boolean;
+    unreadCount?: number;
 }
 
-export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchChange, disableSearchNavigation = false }: HeaderMMOProps) {
+export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchChange, disableSearchNavigation = false, unreadCount: unreadCountProp }: HeaderMMOProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -21,6 +22,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
     const [openMobile, setOpenMobile] = useState(false);
     const [searchKeyword, setSearchKeyword] = useState('');
     const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+    const [systemNotificationsUnreadCount, setSystemNotificationsUnreadCount] = useState(0);
     const [unreadMessageCount, setUnreadMessageCount] = useState(0);
     const isBellActive = pathname === '/BellMMO';
     const currentSearchKeyword = searchKeywordProp ?? searchKeyword;
@@ -60,42 +62,82 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
 
         const fetchUnreadCount = async () => {
             if (!user) {
-                if (!cancelled) setUnreadNotificationCount(0);
+                if (!cancelled) {
+                    setUnreadNotificationCount(0);
+                    setSystemNotificationsUnreadCount(0);
+                }
                 return;
             }
 
             try {
-                const idToken = await user.getIdToken();
-                const response = await fetch('/api/forum/notifications?limit=50', {
+                // Fetch forum notifications
+                const forumResponse = await fetch('/api/forum/notifications?limit=50', {
                     headers: {
-                        Authorization: `Bearer ${idToken}`,
+                        Authorization: `Bearer ${await user.getIdToken()}`,
                     },
                 });
 
-                if (!response.ok) return;
+                let forumUnreadCount = 0;
+                if (forumResponse.ok) {
+                    const result = await forumResponse.json();
+                    forumUnreadCount = Array.isArray(result.data)
+                        ? result.data.filter((item: Record<string, unknown>) => !Boolean(item.isRead)).length
+                        : 0;
+                }
 
-                const result = await response.json();
-                const unreadCount = Array.isArray(result.data)
-                    ? result.data.filter((item: Record<string, unknown>) => !Boolean(item.isRead)).length
-                    : 0;
+                // Fetch system notifications
+                const systemResponse = await fetch('/api/notifications');
+                let systemUnreadCount = 0;
+                if (systemResponse.ok) {
+                    const result = await systemResponse.json();
+                    systemUnreadCount = Array.isArray(result.data)
+                        ? result.data.filter((item: Record<string, unknown>) => {
+                            // Check if notification is unread
+                            if (item.isRead === true) return false;
+
+                            // Check if user is recipient
+                            const recipientIds = item.recipientIds as unknown;
+                            if (recipientIds === 'all') return true; // Send to all users
+
+                            if (Array.isArray(recipientIds) && recipientIds.includes(user.uid)) {
+                                return true; // User is in recipient list
+                            }
+
+                            return false; // User is not a recipient
+                        }).length
+                        : 0;
+                }
 
                 if (!cancelled) {
-                    setUnreadNotificationCount(unreadCount);
+                    setUnreadNotificationCount(forumUnreadCount);
+                    setSystemNotificationsUnreadCount(systemUnreadCount);
                 }
             } catch {
-                if (!cancelled) setUnreadNotificationCount(0);
+                if (!cancelled) {
+                    setUnreadNotificationCount(0);
+                    setSystemNotificationsUnreadCount(0);
+                }
             }
         };
 
         fetchUnreadCount();
 
-        const interval = window.setInterval(fetchUnreadCount, 30_000);
+        // Poll every 10 seconds
+        const interval = window.setInterval(fetchUnreadCount, 10_000);
+
+        // Listen for notification read event
+        const handleNotificationRead = () => {
+            fetchUnreadCount();
+        };
+        window.addEventListener('bellNotificationRead', handleNotificationRead);
+
         const handleFocus = () => fetchUnreadCount();
         window.addEventListener('focus', handleFocus);
 
         return () => {
             cancelled = true;
             window.clearInterval(interval);
+            window.removeEventListener('bellNotificationRead', handleNotificationRead);
             window.removeEventListener('focus', handleFocus);
         };
     }, [user, pathname]);
@@ -238,9 +280,9 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                         aria-label="Thông báo diễn đàn"
                     >
                         <Bell size={18} />
-                        {unreadNotificationCount > 0 && (
+                        {(unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount) > 0 && (
                             <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
-                                {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                                {(unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount) > 99 ? '99+' : (unreadCountProp !== undefined ? unreadCountProp : unreadNotificationCount + systemNotificationsUnreadCount)}
                             </span>
                         )}
                     </button>
@@ -264,7 +306,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                         className="hidden items-center gap-1 rounded-lg bg-linear-to-r from-orange-500 to-amber-500 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105 sm:inline-flex"
                     >
                         <PencilLine size={16} />
-                        Quản lý tin
+                        Quản lý
                     </button>
                 </div>
             </div>
@@ -294,7 +336,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                             className="mt-2 inline-flex items-center justify-center gap-1 rounded-lg bg-linear-to-r from-orange-500 to-amber-500 px-3 py-2 text-sm font-semibold text-white"
                         >
                             <PencilLine size={16} />
-                            Quản lý tin
+                            Quản lý
                         </button>
                     </nav>
                 </div>

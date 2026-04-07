@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Tag } from 'lucide-react';
 import useFirebaseAuth from '../hooks/useFirebaseAuth';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
@@ -30,6 +31,17 @@ interface Post {
     views?: number;
 }
 
+// Prefix Vietnamese labels mapping
+const PREFIX_LABELS: Record<string, string> = {
+    guide: 'Hướng dẫn',
+    news: 'Tin tức',
+    knowledge: 'Kiến thức',
+    trade: 'Mua bán',
+    share: 'Chia sẻ',
+    warning: 'Cảnh báo',
+    question: 'Hỏi đáp',
+};
+
 function ForumPage() {
     const searchParams = useSearchParams();
     const { user } = useFirebaseAuth();
@@ -38,6 +50,7 @@ function ForumPage() {
     const [searchKeyword, setSearchKeyword] = useState('');
     const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
     const [displayLimit, setDisplayLimit] = useState(20); // Pagination
+    const [selectedPrefix, setSelectedPrefix] = useState<string | null>(null);
 
     const targetPostId = searchParams?.get('postId');
 
@@ -315,23 +328,39 @@ function ForumPage() {
 
     const filteredPosts = useMemo(() => {
         const keyword = searchKeyword.trim().toLowerCase();
-        if (!keyword) return posts;
+        let filtered = posts;
 
-        return posts.filter((post) => {
-            const plainContent = post.content.replace(/<[^>]*>/g, ' ');
-            const searchableText = [
-                post.title,
-                plainContent,
-                post.author.name,
-                post.category || '',
-                post.prefix || '',
-            ]
-                .join(' ')
-                .toLowerCase();
+        // Filter by prefix if selected
+        if (selectedPrefix) {
+            filtered = filtered.filter((post) => post.prefix === selectedPrefix);
+        }
 
-            return searchableText.includes(keyword);
-        });
-    }, [posts, searchKeyword]);
+        // Filter by keyword
+        if (keyword) {
+            filtered = filtered.filter((post) => {
+                const plainContent = post.content.replace(/<[^>]*>/g, ' ');
+                const searchableText = [
+                    post.title,
+                    plainContent,
+                    post.author.name,
+                    post.category || '',
+                    post.prefix || '',
+                ]
+                    .join(' ')
+                    .toLowerCase();
+
+                return searchableText.includes(keyword);
+            });
+        }
+
+        return filtered;
+    }, [posts, searchKeyword, selectedPrefix]);
+
+    // Extract unique prefixes from posts
+    const availablePrefixes = useMemo(() => {
+        const prefixes = new Set(posts.map((p) => p.prefix).filter((p): p is string => Boolean(p)));
+        return Array.from(prefixes).sort();
+    }, [posts]);
 
     // Display only limited posts with pagination
     const displayedPosts = useMemo(() => filteredPosts.slice(0, displayLimit), [filteredPosts, displayLimit]);
@@ -369,6 +398,36 @@ function ForumPage() {
                     userName={user?.displayName || 'Người dùng'}
                     isAuthenticated={!!user}
                 />
+
+                {/* Prefix Filter Section */}
+                {availablePrefixes.length > 0 && (
+                    <div className="mx-auto max-w-3xl px-4 py-4 mt-2">
+                        <div className="flex flex-wrap gap-2 items-center">
+                            <button
+                                onClick={() => setSelectedPrefix(null)}
+                                className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium transition-all ${selectedPrefix === null
+                                    ? 'bg-orange-500 text-white shadow-md'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                            >
+                                Tất cả
+                            </button>
+                            {availablePrefixes.map((prefix) => (
+                                <button
+                                    key={prefix}
+                                    onClick={() => setSelectedPrefix(prefix)}
+                                    className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium transition-all ${selectedPrefix === prefix
+                                        ? 'bg-orange-500 text-white shadow-md'
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        }`}
+                                >
+                                    <Tag size={16} className="mr-1" />
+                                    {PREFIX_LABELS[prefix] || prefix}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {isLoading ? (
                     <div className="mx-auto max-w-3xl px-4 py-6 text-center">

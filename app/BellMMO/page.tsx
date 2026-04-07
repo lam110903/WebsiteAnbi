@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
-import { MoreHorizontal, Users } from 'lucide-react';
+import { MoreHorizontal, Users, Shield } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import useFirebaseAuth from '../hooks/useFirebaseAuth';
 
 type NotificationItem = {
     id: string;
-    type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'job_application' | 'job_deleted' | 'post_deleted' | 'unknown';
+    _id?: string;
+    type: 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like' | 'job_application' | 'job_deleted' | 'post_deleted' | 'system' | 'unknown';
     actorName: string;
     actorAvatar?: string | null;
     actorId?: string | undefined;
@@ -17,8 +18,11 @@ type NotificationItem = {
     jobId?: string;
     jobTitle?: string;
     message: string;
+    title?: string;
+    content?: string;
     createdAt: string;
     unread?: boolean;
+    recipientIds?: string[] | 'all';
 };
 
 const avatarColors = ['from-red-500 to-rose-600', 'from-sky-500 to-blue-600', 'from-amber-400 to-orange-500', 'from-violet-500 to-fuchsia-600', 'from-emerald-500 to-teal-600'];
@@ -62,31 +66,69 @@ export default function BellMMOPage() {
 
     const handleNotificationClick = async (item: NotificationItem) => {
         const wasUnread = Boolean(item.unread);
+        console.log('[BellMMO] handleNotificationClick:', { id: item.id, wasUnread, type: item.type });
 
-        setNotifications((prev) =>
-            prev.map((notification) =>
+        // Update UI immediately
+        setNotifications((prev) => {
+            const updated = prev.map((notification) =>
                 notification.id === item.id
                     ? { ...notification, unread: false }
                     : notification
-            )
-        );
+            );
+            console.log('[BellMMO] setNotifications called, new unreadCount would be:', updated.filter(n => n.unread).length);
+            return updated;
+        });
 
+        // Mark as read in backend
         if (wasUnread && user) {
             try {
-                const idToken = await user.getIdToken();
-                const response = await fetch('/api/forum/notifications', {
-                    method: 'PATCH',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${idToken}`,
-                    },
-                    body: JSON.stringify({ id: item.id }),
-                });
+                let success = false;
 
-                if (!response.ok) {
-                    throw new Error('Không thể cập nhật trạng thái đã đọc');
+                if (item.type === 'system') {
+                    // Mark system notification as read
+                    const notificationId = item._id || item.id;
+                    console.log('[BellMMO] Marking system notification as read:', notificationId);
+
+                    const response = await fetch(`/api/notifications?id=${notificationId}`, {
+                        method: 'PATCH',
+                    });
+
+                    const responseData = await response.json();
+                    console.log('[BellMMO] System notification update response:', responseData);
+
+                    if (!response.ok) {
+                        throw new Error(responseData.error || 'Không thể cập nhật trạng thái đã đọc');
+                    }
+                    success = true;
+                } else {
+                    // Mark forum notification as read
+                    const idToken = await user.getIdToken();
+                    const response = await fetch('/api/forum/notifications', {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${idToken}`,
+                        },
+                        body: JSON.stringify({ id: item.id }),
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || 'Không thể cập nhật trạng thái đã đọc');
+                    }
+                    success = true;
                 }
-            } catch {
+
+                // Trigger refetch count to update badge
+                if (success) {
+                    setTimeout(() => {
+                        console.log('[BellMMO] Dispatching bellNotificationRead event');
+                        window.dispatchEvent(new Event('bellNotificationRead'));
+                    }, 100);
+                }
+            } catch (error) {
+                console.error('[BellMMO] Error marking notification as read:', error);
+                // Rollback UI on error
                 setNotifications((prev) =>
                     prev.map((notification) =>
                         notification.id === item.id
@@ -97,6 +139,7 @@ export default function BellMMOPage() {
             }
         }
 
+        // Navigate after marking as read
         if (item.postId) {
             router.push(`/forum?postId=${encodeURIComponent(item.postId)}`);
         } else if (item.jobId) {
@@ -155,46 +198,107 @@ export default function BellMMOPage() {
                 setIsLoading(true);
                 setLoadError(null);
                 const idToken = await user.getIdToken();
-                const response = await fetch('/api/forum/notifications?limit=50', {
+
+                // Fetch forum notifications
+                const forumResponse = await fetch('/api/forum/notifications?limit=50', {
                     headers: {
                         Authorization: `Bearer ${idToken}`,
                     },
                 });
 
-                if (!response.ok) {
-                    const errorBody = await response.json().catch(() => null);
-                    console.error('[BellMMO] Fetch notifications failed:', errorBody || response.statusText);
-                    setLoadError('Không thể tải thông báo');
-                    setNotifications([]);
-                    return;
+                // Fetch system notifications (from admin panel)
+                const systemResponse = await fetch('/api/notifications');
+
+                let forumNotifications: NotificationItem[] = [];
+                let systemNotifications: NotificationItem[] = [];
+
+                if (forumResponse.ok) {
+                    const result = await forumResponse.json();
+                    forumNotifications = (result.data || []).map((item: Record<string, unknown>) => ({
+                        type: (typeof item.type === 'string' ? item.type : 'unknown') as NotificationItem['type'],
+                        id: String(item.id),
+                        actorName: String(item.actorName || 'Một người dùng'),
+                        actorAvatar: item.actorAvatar ? String(item.actorAvatar) : null,
+                        actorId: item.actorId ? String(item.actorId) : item.actorUid ? String(item.actorUid) : item.actor ? String(item.actor) : undefined,
+                        postId: item.postId ? String(item.postId) : undefined,
+                        jobId: item.jobId ? String(item.jobId) : undefined,
+                        jobTitle: item.jobTitle ? String(item.jobTitle) : undefined,
+                        message:
+                            item.message ? String(item.message)
+                                : item.type === 'job_application'
+                                    ? `đã ứng tuyển vị trí: ${String(item.jobTitle || 'công việc')}`
+                                    : item.type === 'post_comment'
+                                        ? `đã bình luận bài viết của bạn: ${String(item.postTitle || 'bài viết')}`
+                                        : item.type === 'comment_reply'
+                                            ? `đã trả lời bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
+                                            : item.type === 'comment_like'
+                                                ? `đã thích bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
+                                                : `đã thích bài viết của bạn: ${String(item.postTitle || 'bài viết')}`,
+                        createdAt: String(item.createdAt || new Date().toISOString()),
+                        unread: !Boolean(item.isRead),
+                    }));
+                } else {
+                    const errorBody = await forumResponse.json().catch(() => null);
+                    console.error('[BellMMO] Fetch forum notifications failed:', errorBody || forumResponse.statusText);
                 }
 
-                const result = await response.json();
-                const mapped: NotificationItem[] = (result.data || []).map((item: Record<string, unknown>) => ({
-                    type: (typeof item.type === 'string' ? item.type : 'unknown') as NotificationItem['type'],
-                    id: String(item.id),
-                    actorName: String(item.actorName || 'Một người dùng'),
-                    actorAvatar: item.actorAvatar ? String(item.actorAvatar) : null,
-                    actorId: item.actorId ? String(item.actorId) : item.actorUid ? String(item.actorUid) : item.actor ? String(item.actor) : undefined,
-                    postId: item.postId ? String(item.postId) : undefined,
-                    jobId: item.jobId ? String(item.jobId) : undefined,
-                    jobTitle: item.jobTitle ? String(item.jobTitle) : undefined,
-                    message:
-                        item.message ? String(item.message)
-                            : item.type === 'job_application'
-                                ? `đã ứng tuyển vị trí: ${String(item.jobTitle || 'công việc')}`
-                                : item.type === 'post_comment'
-                                    ? `đã bình luận bài viết của bạn: ${String(item.postTitle || 'bài viết')}`
-                                    : item.type === 'comment_reply'
-                                        ? `đã trả lời bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
-                                        : item.type === 'comment_like'
-                                            ? `đã thích bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
-                                            : `đã thích bài viết của bạn: ${String(item.postTitle || 'bài viết')}`,
-                    createdAt: String(item.createdAt || new Date().toISOString()),
-                    unread: !Boolean(item.isRead),
-                }));
+                if (systemResponse.ok) {
+                    const result = await systemResponse.json();
+                    console.log('[BellMMO] System notifications fetched:', result.data);
+                    systemNotifications = (result.data || []).map((item: Record<string, unknown>) => {
+                        const isReadValue = item.isRead;
+                        const unreadStatus = item.isRead === true ? false : true;
+                        const recipientIds = item.recipientIds as string[] | 'all' | undefined;
+                        const notifTitle = String(item.title || '');
+                        const notifContent = String(item.content || '');
+                        console.log(`[BellMMO] Notification ${item._id}: isRead=${isReadValue}, unread=${unreadStatus}, recipients=${recipientIds}`);
+                        return {
+                            type: 'system' as const,
+                            id: String(item._id || ''),
+                            _id: String(item._id || ''),
+                            actorName: 'Thông báo hệ thống',
+                            actorAvatar: null,
+                            actorId: undefined,
+                            postId: undefined,
+                            jobId: undefined,
+                            jobTitle: undefined,
+                            message: `${notifTitle}: ${notifContent}`,
+                            title: notifTitle,
+                            content: notifContent,
+                            createdAt: String(item.createdAt || new Date().toISOString()),
+                            unread: unreadStatus,
+                            recipientIds,
+                        };
+                    });
+                }
 
-                setNotifications(mapped);
+                // Combine and sort by createdAt (newest first)
+                let allNotifications = [...systemNotifications, ...forumNotifications].sort((a, b) => {
+                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                });
+
+                // Filter notifications based on recipient settings
+                const currentUserUid = user.uid;
+                allNotifications = allNotifications.filter((notif) => {
+                    // Forum notifications are always shown
+                    if (notif.type !== 'system') {
+                        return true;
+                    }
+
+                    // System notifications: check if user is recipient
+                    const recipientIds = notif.recipientIds;
+                    if (recipientIds === 'all') {
+                        return true; // Send to all users
+                    }
+                    if (Array.isArray(recipientIds) && recipientIds.includes(currentUserUid)) {
+                        return true; // User is in recipient list
+                    }
+                    return false; // User is not a recipient
+                });
+
+                console.log('[BellMMO] Filtered notifications count:', allNotifications.length, 'for user:', currentUserUid);
+
+                setNotifications(allNotifications);
             } catch (error) {
                 console.error('[BellMMO] Fetch notifications error:', error);
                 setLoadError('Không thể tải thông báo');
@@ -238,10 +342,17 @@ export default function BellMMOPage() {
         return diffMs >= 24 * 3_600_000;
     });
 
+    const unreadCount = notifications.filter((item) => item.unread).length;
+
+    // Log unreadCount changes for debugging
+    useEffect(() => {
+        console.log('[BellMMO] unreadCount changed:', unreadCount);
+    }, [unreadCount]);
+
     return (
         <main className="min-h-screen bg-linear-to-b from-white to-orange-50/30">
             <NotifiMMO />
-            <HeaderMMO />
+            <HeaderMMO unreadCount={unreadCount} />
 
             <section className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-8">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -320,8 +431,10 @@ export default function BellMMOPage() {
                                 {newestNotifications.map((item) => (
                                     <article
                                         key={item.id}
-                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
-                                        onClick={() => handleNotificationClick(item)}
+                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId || item.type === 'system' ? 'cursor-pointer hover:bg-slate-50' : ''} ${item.type === 'system' ? 'bg-blue-50 border border-blue-200' : ''}`}
+                                        onClick={() => {
+                                            handleNotificationClick(item);
+                                        }}
                                     >
                                         <div
                                             className="relative h-14 w-14 shrink-0 cursor-pointer"
@@ -332,8 +445,12 @@ export default function BellMMOPage() {
                                                 }
                                             }}
                                         >
-                                            {(item.type === 'job_deleted' || item.type === 'post_deleted') ? (
-                                                <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-orange-500 text-white">
+                                            {item.type === 'system' ? (
+                                                <div className="flex h-full w-full items-center justify-center rounded-full bg-linear-to-br from-blue-500 to-cyan-500 text-white">
+                                                    <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                                                </div>
+                                            ) : (item.type === 'job_deleted' || item.type === 'post_deleted') ? (
+                                                <div className="flex h-full w-full items-center justify-center rounded-full bg-linear-to-br from-red-500 to-orange-500 text-white">
                                                     <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                                 </div>
                                             ) : item.actorAvatar ? (
@@ -349,14 +466,26 @@ export default function BellMMOPage() {
                                                     {item.actorName.slice(0, 2)}
                                                 </div>
                                             )}
-                                            <div className={`absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white ${(item.type === 'job_deleted' || item.type === 'post_deleted') ? 'bg-red-500' : 'bg-emerald-500'} text-white`}>
+                                            <div className={`absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white ${item.type === 'system' ? 'bg-blue-500' : (item.type === 'job_deleted' || item.type === 'post_deleted') ? 'bg-red-500' : 'bg-emerald-500'} text-white`}>
                                                 <Users size={12} />
                                             </div>
                                         </div>
 
                                         <div className="min-w-0 flex-1">
-                                            <p className={`text-base leading-7 ${(item.type === 'job_deleted' || item.type === 'post_deleted') ? 'text-red-700 font-semibold' : 'text-slate-800'}`}>
-                                                {item.type === 'job_application' ? (
+                                            {item.type === 'system' && (
+                                                <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                                                    <Shield size={12} />
+                                                    Admin
+                                                </div>
+                                            )}
+                                            <p className={`text-base leading-7 ${item.type === 'system' ? 'text-slate-900' : (item.type === 'job_deleted' || item.type === 'post_deleted') ? 'text-red-700 font-semibold' : 'text-slate-800'}`}>
+                                                {item.type === 'system' ? (
+                                                    <>
+                                                        {item.title && <span className="font-bold text-slate-900">{item.title}</span>}
+                                                        {item.title && item.content && <span className="font-bold text-slate-900">: </span>}
+                                                        {item.content && <span className="text-slate-600">{item.content}</span>}
+                                                    </>
+                                                ) : item.type === 'job_application' ? (
                                                     <>
                                                         <span className="font-semibold">{item.actorName}</span>
                                                         {' '}
@@ -403,8 +532,10 @@ export default function BellMMOPage() {
                                 {oldNotifications.map((item) => (
                                     <article
                                         key={item.id}
-                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId ? 'cursor-pointer hover:bg-slate-50' : ''}`}
-                                        onClick={() => handleNotificationClick(item)}
+                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId || item.type === 'system' ? 'cursor-pointer hover:bg-slate-50' : ''} ${item.type === 'system' ? 'bg-blue-50 border border-blue-200' : ''}`}
+                                        onClick={() => {
+                                            handleNotificationClick(item);
+                                        }}
                                     >
                                         <div
                                             className="relative h-14 w-14 shrink-0 cursor-pointer"
@@ -415,7 +546,11 @@ export default function BellMMOPage() {
                                                 }
                                             }}
                                         >
-                                            {item.actorAvatar ? (
+                                            {item.type === 'system' ? (
+                                                <div className="flex h-full w-full items-center justify-center rounded-full bg-linear-to-br from-blue-500 to-cyan-500 text-white">
+                                                    <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                                                </div>
+                                            ) : item.actorAvatar ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img
                                                     src={item.actorAvatar}
@@ -428,14 +563,26 @@ export default function BellMMOPage() {
                                                     {item.actorName.slice(0, 2)}
                                                 </div>
                                             )}
-                                            <div className="absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-blue-500 text-white">
+                                            <div className={`absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white ${item.type === 'system' ? 'bg-blue-500' : 'bg-blue-500'} text-white`}>
                                                 <Users size={12} />
                                             </div>
                                         </div>
 
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-base leading-7 text-slate-800">
-                                                {item.type === 'job_application' ? (
+                                            {item.type === 'system' && (
+                                                <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                                                    <Shield size={12} />
+                                                    Admin
+                                                </div>
+                                            )}
+                                            <p className={`text-base leading-7 ${item.type === 'system' ? 'text-slate-900' : 'text-slate-800'}`}>
+                                                {item.type === 'system' ? (
+                                                    <>
+                                                        {item.title && <span className="font-bold text-slate-900">{item.title}</span>}
+                                                        {item.title && item.content && <span className="font-bold text-slate-900">: </span>}
+                                                        {item.content && <span className="text-slate-600">{item.content}</span>}
+                                                    </>
+                                                ) : item.type === 'job_application' ? (
                                                     <>
                                                         <span className="font-semibold">{item.actorName}</span>
                                                         {' '}

@@ -2,8 +2,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { ChevronDown, Menu, X, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Menu, X, ShoppingCart, Bell } from 'lucide-react';
 import Profile from './Profile';
+import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 // import { link } from "fs"; // 💡 Đã xóa import không dùng tới
@@ -12,6 +13,8 @@ function Header() {
     // Lấy số lượng sản phẩm trong giỏ hàng
     const { user } = useFirebaseAuth();
     const [cartCount, setCartCount] = useState(0);
+    const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+    const [systemNotificationsUnreadCount, setSystemNotificationsUnreadCount] = useState(0);
     useEffect(() => {
         const fetchCart = async () => {
             if (!user) {
@@ -43,6 +46,88 @@ function Header() {
             window.removeEventListener('cart-updated', handleCartUpdate);
         };
     }, [user]);
+
+    // Fetch notification counts
+    useEffect(() => {
+        let cancelled = false;
+
+        const fetchUnreadCount = async () => {
+            if (!user) {
+                if (!cancelled) {
+                    setUnreadNotificationCount(0);
+                    setSystemNotificationsUnreadCount(0);
+                }
+                return;
+            }
+
+            try {
+                // Fetch forum notifications
+                const forumResponse = await fetch('/api/forum/notifications?limit=50', {
+                    headers: {
+                        Authorization: `Bearer ${await user.getIdToken()}`,
+                    },
+                });
+
+                let forumUnreadCount = 0;
+                if (forumResponse.ok) {
+                    const result = await forumResponse.json();
+                    forumUnreadCount = Array.isArray(result.data)
+                        ? result.data.filter((item: Record<string, unknown>) => !Boolean(item.isRead)).length
+                        : 0;
+                }
+
+                // Fetch system notifications
+                const systemResponse = await fetch('/api/notifications');
+                let systemUnreadCount = 0;
+                if (systemResponse.ok) {
+                    const result = await systemResponse.json();
+                    systemUnreadCount = Array.isArray(result.data)
+                        ? result.data.filter((item: Record<string, unknown>) => {
+                            if (item.isRead === true) return false;
+                            const recipientIds = item.recipientIds as unknown;
+                            if (recipientIds === 'all') return true;
+                            if (Array.isArray(recipientIds) && recipientIds.includes(user.uid)) {
+                                return true;
+                            }
+                            return false;
+                        }).length
+                        : 0;
+                }
+
+                if (!cancelled) {
+                    setUnreadNotificationCount(forumUnreadCount);
+                    setSystemNotificationsUnreadCount(systemUnreadCount);
+                }
+            } catch {
+                if (!cancelled) {
+                    setUnreadNotificationCount(0);
+                    setSystemNotificationsUnreadCount(0);
+                }
+            }
+        };
+
+        fetchUnreadCount();
+
+        // Poll every 10 seconds
+        const interval = window.setInterval(fetchUnreadCount, 10_000);
+
+        // Listen for notification read event
+        const handleNotificationRead = () => {
+            fetchUnreadCount();
+        };
+        window.addEventListener('bellNotificationRead', handleNotificationRead);
+
+        const handleFocus = () => fetchUnreadCount();
+        window.addEventListener('focus', handleFocus);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+            window.removeEventListener('bellNotificationRead', handleNotificationRead);
+            window.removeEventListener('focus', handleFocus);
+        };
+    }, [user]);
+
     const [open, setOpen] = useState(false);
     const [isServicesOpen, setIsServicesOpen] = useState(false);
     const [isProductOpen, setIsProductOpen] = useState(false);
@@ -377,6 +462,14 @@ function Header() {
                     {/* 💡 ACTIONS & LANGUAGE SWITCHER DESKTOP */}
                     <div className="hidden lg:flex items-center gap-3">
                         <Profile texts={profileTexts} variant="desktop" />
+                        <Link href="/BellMMO" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Thông báo">
+                            <Bell size={22} className="text-gray-700" />
+                            {(unreadNotificationCount + systemNotificationsUnreadCount) > 0 && (
+                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">
+                                    {(unreadNotificationCount + systemNotificationsUnreadCount) > 99 ? '99+' : (unreadNotificationCount + systemNotificationsUnreadCount)}
+                                </span>
+                            )}
+                        </Link>
                         <Link href="/cart" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
                             {cartCount > 0 && (
@@ -387,6 +480,14 @@ function Header() {
 
                     {/* MOBILE MENU BUTTON & LANGUAGE TOGGLE (MOBILE) */}
                     <div className="lg:hidden flex items-center gap-2">
+                        <Link href="/BellMMO" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Thông báo">
+                            <Bell size={22} className="text-gray-700" />
+                            {(unreadNotificationCount + systemNotificationsUnreadCount) > 0 && (
+                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">
+                                    {(unreadNotificationCount + systemNotificationsUnreadCount) > 99 ? '99+' : (unreadNotificationCount + systemNotificationsUnreadCount)}
+                                </span>
+                            )}
+                        </Link>
                         <Link href="/cart" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={22} className="text-gray-700" />
                             {cartCount > 0 && (
