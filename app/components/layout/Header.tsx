@@ -143,6 +143,7 @@ function Header() {
         home: string;
         about: string;
         product: string;
+        forum: string;
         contact: string;
         news: string;
         logo: string;
@@ -160,6 +161,7 @@ function Header() {
         about: "Về AnBi",
         contact: "Liên hệ",
         product: "Sản phẩm",
+        forum: "Diễn đàn",
         news: "Tin tức",
         logo: "AnBi ",
         service: "Dịch vụ",
@@ -453,6 +455,7 @@ function Header() {
                             </li>
 
                             {/* 💡 CẬP NHẬT: ÁP DỤNG commonLinkClass */}
+                            <li><Link href="/forum" className={commonLinkClass(isActivePath('/forum'))}>{currentLangText.forum}</Link></li>
                             <li><Link href="/news" className={commonLinkClass(isActivePath('/news'))}>{currentLangText.news}</Link></li>
                             <li><Link href="/about" className={commonLinkClass(isActivePath('/about'))}>{currentLangText.about}</Link></li>
                             <li><Link href="/contact" className={commonLinkClass(isActivePath('/contact'))}>{currentLangText.contact}</Link></li>
@@ -523,6 +526,12 @@ function Header() {
                                 onClick={() => setOpen(false)}
                             >
                                 {currentLangText.home}
+                            </Link>
+                            <Link href="/forum"
+                                className={mobilePrimaryLinkClass(isActivePath('/forum'))}
+                                onClick={() => setOpen(false)}
+                            >
+                                {currentLangText.forum}
                             </Link>
                             <Link href="/news"
                                 className={mobilePrimaryLinkClass(isActivePath('/news'))}

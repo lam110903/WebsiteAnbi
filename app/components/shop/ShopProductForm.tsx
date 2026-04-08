@@ -21,6 +21,7 @@ export interface ShopProductFormData {
 const categories = [
     { value: '', label: 'Chọn danh mục' },
     { value: 'tool', label: 'Tool' },
+    { value: 'service', label: 'Dịch vụ' },
     { value: 'software', label: 'Phần mềm' },
     { value: 'account', label: 'Tài khoản' },
     { value: 'course', label: 'Khóa học' },

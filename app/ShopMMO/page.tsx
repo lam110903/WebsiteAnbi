@@ -160,6 +160,7 @@ function ShopMMOPage() {
                     >
                         <option value="">Tất cả loại</option>
                         <option value="tool">Tool</option>
+                        <option value="service">Dịch vụ</option>
                         <option value="software">Phần mềm</option>
                         <option value="account">Tài khoản</option>
                         <option value="course">Khóa học</option>

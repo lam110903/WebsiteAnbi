@@ -30,40 +30,81 @@ export default function MembersPage() {
     const [trustFilter, setTrustFilter] = useState('all');
     const [displayLimit, setDisplayLimit] = useState(30);
 
-    // Optimized loading: fetch users with post counts in a single request
-    useEffect(() => {
-        const loadMembers = async () => {
-            setLoading(true);
-            setError(null);
+    // Function để load members data
+    const loadMembers = async () => {
+        setLoading(true);
+        setError(null);
 
-            try {
-                // Try batch endpoint first, fallback to old method
-                const response = await fetch('/api/admin/users/list-with-counts', { cache: 'no-store' });
+        try {
+            const response = await fetch(`/api/admin/users/list-with-counts?t=${Date.now()}`, { cache: 'no-store' });
 
-                if (response.ok) {
-                    // New optimized endpoint
-                    const data = await response.json();
-                    const userList: Member[] = Array.isArray(data.users) ? data.users : [];
-                    setMembers(userList);
-                } else {
-                    // Fallback to separate request if endpoint doesn't exist
-                    const fallbackRes = await fetch('/api/admin/users/list', { cache: 'no-store' });
-                    if (!fallbackRes.ok) {
-                        throw new Error('Không thể tải danh sách thành viên');
-                    }
-
-                    const data = await fallbackRes.json();
-                    const userList: Member[] = Array.isArray(data.users) ? data.users.map((u: Member) => ({ ...u, postCount: 0 })) : [];
-                    setMembers(userList);
+            if (response.ok) {
+                const data = await response.json();
+                const userList: Member[] = Array.isArray(data.users) ? data.users : [];
+                setMembers(userList);
+            } else {
+                const fallbackRes = await fetch(`/api/admin/users/list?t=${Date.now()}`, { cache: 'no-store' });
+                if (!fallbackRes.ok) {
+                    throw new Error('Không thể tải danh sách thành viên');
                 }
-            } catch (fetchError) {
-                setError(fetchError instanceof Error ? fetchError.message : 'Có lỗi xảy ra');
-            } finally {
-                setLoading(false);
+
+                const data = await fallbackRes.json();
+                const userList: Member[] = Array.isArray(data.users) ? data.users.map((u: Member) => ({ ...u, postCount: 0 })) : [];
+                setMembers(userList);
             }
+        } catch (fetchError) {
+            setError(fetchError instanceof Error ? fetchError.message : 'Có lỗi xảy ra');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Initial load
+    useEffect(() => {
+        loadMembers();
+
+        // Setup polling every 10 seconds to refresh members list
+        const interval = setInterval(() => {
+            loadMembers();
+        }, 10000);
+
+        return () => clearInterval(interval);
+    }, []);
+
+    // Listen for displayNameUpdated event from account page
+    useEffect(() => {
+        const handleDisplayNameUpdated = (event: Event) => {
+            const customEvent = event as CustomEvent;
+            const { displayName, uid } = customEvent.detail;
+            console.log('📢 displayNameUpdated event received in members page:', { displayName, uid });
+
+            // Update state directly for instant feedback
+            setMembers(prev => prev.map(m =>
+                m.id === uid ? { ...m, name: displayName } : m
+            ));
+
+            console.log('✅ Member name updated to:', displayName);
+
+            // Also reload from API after a short delay to ensure fresh data from server
+            setTimeout(async () => {
+                try {
+                    const response = await fetch(`/api/admin/users/list-with-counts?t=${Date.now()}`, { cache: 'no-store' });
+                    if (response.ok) {
+                        const data = await response.json();
+                        const userList: Member[] = Array.isArray(data.users) ? data.users : [];
+                        setMembers(userList);
+                        console.log('🔄 Members list reloaded from server');
+                    }
+                } catch (error) {
+                    console.error('Error reloading members:', error);
+                }
+            }, 500);
         };
 
-        loadMembers();
+        window.addEventListener('displayNameUpdated', handleDisplayNameUpdated as EventListener);
+        console.log('📝 Event listener added for displayNameUpdated in members page');
+
+        return () => window.removeEventListener('displayNameUpdated', handleDisplayNameUpdated as EventListener);
     }, []);
 
     const groupOptions = useMemo(() => {

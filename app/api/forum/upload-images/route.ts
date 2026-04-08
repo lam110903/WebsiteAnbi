@@ -1,19 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { v2 as cloudinary } from 'cloudinary';
 
-const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY;
-const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET;
+// Get environment variables
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
+const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
 
-// Validate Cloudinary config
-if (cloudName && cloudinaryApiKey && cloudinaryApiSecret) {
-  cloudinary.config({
-    cloud_name: cloudName,
-    api_key: cloudinaryApiKey,
-    api_secret: cloudinaryApiSecret,
+// Log env var status at module load time for debugging
+if (process.env.NODE_ENV === 'development') {
+  console.warn('[API/FORUM/UPLOAD] Module load - Cloudinary env status:', {
+    hasCloudName: !!CLOUDINARY_CLOUD_NAME,
+    hasApiKey: !!CLOUDINARY_API_KEY,
+    hasApiSecret: !!CLOUDINARY_API_SECRET,
+    nodeEnv: process.env.NODE_ENV,
   });
-} else {
-  console.warn('[API/FORUM/UPLOAD] Cloudinary credentials not fully configured');
+}
+
+// Configure Cloudinary at module level
+if (CLOUDINARY_CLOUD_NAME && CLOUDINARY_API_KEY && CLOUDINARY_API_SECRET) {
+  cloudinary.config({
+    cloud_name: CLOUDINARY_CLOUD_NAME,
+    api_key: CLOUDINARY_API_KEY,
+    api_secret: CLOUDINARY_API_SECRET,
+  });
 }
 
 /**
@@ -22,13 +31,28 @@ if (cloudName && cloudinaryApiKey && cloudinaryApiSecret) {
  */
 export async function POST(req: NextRequest) {
   try {
-    // Check Cloudinary config
-    if (!cloudName || !cloudinaryApiKey || !cloudinaryApiSecret) {
+    // Verify Cloudinary configuration is available
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      console.error('[API/FORUM/UPLOAD] Missing Cloudinary credentials:', {
+        hasCloudName: !!CLOUDINARY_CLOUD_NAME,
+        hasApiKey: !!CLOUDINARY_API_KEY,
+        hasApiSecret: !!CLOUDINARY_API_SECRET,
+      });
       return NextResponse.json(
-        { error: 'Cloudinary is not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET in environment.' },
+        { 
+          error: 'Cloudinary is not configured',
+          message: 'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, or CLOUDINARY_API_SECRET is missing from environment variables'
+        },
         { status: 500 }
       );
     }
+
+    // Ensure Cloudinary is configured on every request
+    cloudinary.config({
+      cloud_name: CLOUDINARY_CLOUD_NAME,
+      api_key: CLOUDINARY_API_KEY,
+      api_secret: CLOUDINARY_API_SECRET,
+    });
 
     const formData = await req.formData();
     const files = formData.getAll('files') as File[];
