@@ -1,5 +1,5 @@
 'use client';
-import { Clock3, MapPin, ArrowLeft, AlertCircle, Edit2, Trash2, DollarSign, Clock } from 'lucide-react';
+import { Clock3, MapPin, ArrowLeft, AlertCircle, Edit2, Trash2, DollarSign, Clock, Eye, Mail } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -442,12 +442,12 @@ export default function JobDetailPage() {
                             <span>Thời gian làm việc: <span className="font-semibold text-slate-900">{job.workingTime}</span></span>
                             {job.views !== undefined && (
                                 <span className="flex items-center gap-1">
-                                    👁️ Lượt xem: <span className="font-semibold text-slate-900">{job.views}</span>
+                                    <Eye size={14} /> Lượt xem: <span className="font-semibold text-slate-900">{job.views}</span>
                                 </span>
                             )}
                             {job.applications !== undefined && (
                                 <span className="flex items-center gap-1">
-                                    📨 Ứng tuyển: <span className="font-semibold text-slate-900">{job.applications}</span>
+                                    <Mail size={14} /> Ứng tuyển: <span className="font-semibold text-slate-900">{job.applications}</span>
                                 </span>
                             )}
                         </div>

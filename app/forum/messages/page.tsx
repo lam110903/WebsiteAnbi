@@ -48,9 +48,18 @@ export default function MessagesPage() {
                 const msgs: Message[] = Array.isArray(data.messages) ? data.messages : [];
 
                 const otherSet = new Set<string>();
+                const unreadCount: Record<string, number> = {};
+
                 msgs.forEach(m => {
                     if (m.from === user.uid && m.to) otherSet.add(m.to);
-                    if (m.to === user.uid && m.from) otherSet.add(m.from);
+                    if (m.to === user.uid && m.from) {
+                        otherSet.add(m.from);
+                        // Count unread messages from each user
+                        if (!m.read) {
+                            if (!unreadCount[m.from]) unreadCount[m.from] = 0;
+                            unreadCount[m.from]++;
+                        }
+                    }
                 });
 
                 const uids = Array.from(otherSet);
@@ -63,9 +72,9 @@ export default function MessagesPage() {
                 profiles.forEach((p, idx) => {
                     const uid = uids[idx];
                     if (p && p.profile) {
-                        list.push({ id: uid, name: p.profile.displayName || p.profile.nickname || uid, photoURL: p.profile.photoURL || '' });
+                        list.push({ id: uid, name: p.profile.displayName || p.profile.nickname || uid, photoURL: p.profile.photoURL || '', unread: unreadCount[uid] || 0 });
                     } else {
-                        list.push({ id: uid, name: uid, photoURL: '' });
+                        list.push({ id: uid, name: uid, photoURL: '', unread: unreadCount[uid] || 0 });
                     }
                 });
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, User as UserIcon, X, MessageCircle, Eye } from 'lucide-react';
+import { ArrowLeft, User as UserIcon, X, MessageCircle, Eye, Heart } from 'lucide-react';
 import NotifiMMO from '../../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../../components/ui/forum/HeaderMMO';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
@@ -520,8 +520,8 @@ export default function ForumUserProfilePage() {
                                                             {stripHtml(post.content) || 'Không có nội dung hiển thị.'}
                                                         </p>
                                                         <div className="flex items-center gap-3 sm:gap-4 text-sm text-slate-600">
-                                                            <span>❤️ {post.likes || 0}</span>
-                                                            <span>💬 {post.commentCount || 0}</span>
+                                                            <span className="flex items-center gap-1"><Heart size={14} /> {post.likes || 0}</span>
+                                                            <span className="flex items-center gap-1"><MessageCircle size={14} /> {post.commentCount || 0}</span>
                                                         </div>
                                                     </div>
                                                     {post.imageUrls && post.imageUrls.length > 0 && (
