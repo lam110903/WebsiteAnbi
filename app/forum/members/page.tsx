@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Users, ArrowRight, User } from 'lucide-react';
+import { Search, Users, ArrowRight, User, Star, Crown, Award, Zap, BookOpen } from 'lucide-react';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
@@ -109,6 +109,15 @@ export default function MembersPage() {
         return 'bg-amber-400';
     };
 
+    const getRankIcon = (group?: string) => {
+        const normalizedGroup = (group || '').toLowerCase().trim();
+        if (normalizedGroup.includes('vip')) return <Crown size={16} className="text-yellow-500" />;
+        if (normalizedGroup.includes('plus')) return <Award size={16} className="text-blue-500" />;
+        if (normalizedGroup.includes('admin') || normalizedGroup.includes('moderator')) return <Zap size={14} className="text-purple-500" />;
+        if (normalizedGroup.includes('award') || normalizedGroup.includes('expert')) return <Award size={14} className="text-amber-500" />;
+        return null;
+    };
+
     return (
         <>
             <NotifiMMO />
@@ -195,8 +204,13 @@ export default function MembersPage() {
                                 <Link
                                     key={member.id}
                                     href={`/forum/profile/${member.id}`}
-                                    className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4 transition hover:border-orange-300 hover:shadow-md"
+                                    className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4 transition hover:border-orange-300 hover:shadow-md relative"
                                 >
+                                    {getRankIcon(member.group) && (
+                                        <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
+                                            {getRankIcon(member.group)}
+                                        </div>
+                                    )}
                                     <div className="flex items-start gap-3">
                                         <div className="shrink-0">
                                             {member.avatar ? (
@@ -218,10 +232,10 @@ export default function MembersPage() {
                                         <div className="flex-1 min-w-0">
                                             <h3 className="font-medium text-slate-900 truncate">{member.name}</h3>
                                             <div className="mt-2 flex flex-col gap-1.5">
-                                                <span className="inline-block rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 w-fit">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 w-fit">
                                                     {member.group || 'Thành viên'}
                                                 </span>
-                                                <span className="text-sm text-slate-600">📝 {member.postCount || 0} bài viết</span>
+                                                <span className="flex items-center gap-1 text-sm text-slate-600"><BookOpen size={14} /> {member.postCount || 0} bài viết</span>
                                             </div>
                                             <div className="mt-2">
                                                 <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
