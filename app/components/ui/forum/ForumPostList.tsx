@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Heart, MessageCircle, MoreHorizontal, Share2, X } from 'lucide-react';
+import { Heart, MessageCircle, MoreHorizontal, Share2, X, Shield, CheckCircle, Star, User, Crown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { sanitizeDescriptionHTML } from '../../../../lib/htmlSanitizer';
 import CommentModal from './CommentModal';
@@ -16,6 +16,7 @@ interface Post {
         uid?: string;
         name: string;
         avatar?: string;
+        badge?: string;
     };
     createdAt: Date;
     likes: number;
@@ -32,11 +33,13 @@ interface CommentPostPreview {
     imageUrls?: string[];
     authorName: string;
     authorAvatar?: string;
+    authorBadge?: string;
 }
 
 interface AuthorPreview {
     uid?: string;
     name: string;
+    badge?: string;
 }
 
 interface ForumPostListProps {
@@ -79,6 +82,37 @@ const prefixLabelMap: Record<string, string> = {
     share: 'Chia sẻ',
     warning: 'Cảnh báo',
     question: 'Hỏi đáp',
+};
+
+const badgeLabelMap: Record<string, { label: string; bgColor: string; textColor: string }> = {
+    vip: { label: 'VIP', bgColor: 'bg-purple-100', textColor: 'text-purple-700' },
+    vip_member: { label: 'VIP Member', bgColor: 'bg-yellow-100', textColor: 'text-yellow-700' },
+    member_plus: { label: 'Member Plus', bgColor: 'bg-cyan-100', textColor: 'text-cyan-700' },
+    admin: { label: 'Admin', bgColor: 'bg-red-100', textColor: 'text-red-700' },
+    moderator: { label: 'Moderator', bgColor: 'bg-blue-100', textColor: 'text-blue-700' },
+    verified: { label: 'Xác thực', bgColor: 'bg-green-100', textColor: 'text-green-700' },
+    member: { label: 'Thành viên', bgColor: 'bg-gray-100', textColor: 'text-gray-700' },
+};
+
+const getBadgeIcon = (badgeType: string) => {
+    switch (badgeType) {
+        case 'admin':
+            return <Shield size={12} className="inline mr-1" />;
+        case 'vip':
+            return <Star size={12} className="inline mr-1" />;
+        case 'vip_member':
+            return <Crown size={12} className="inline mr-1" />;
+        case 'member_plus':
+            return <Star size={12} className="inline mr-1" />;
+        case 'moderator':
+            return <CheckCircle size={12} className="inline mr-1" />;
+        case 'verified':
+            return <CheckCircle size={12} className="inline mr-1" />;
+        case 'member':
+            return <User size={12} className="inline mr-1" />;
+        default:
+            return null;
+    }
 };
 
 export default function ForumPostList({ posts, currentUserUid, highlightedPostId, onLike, onComment, onShare, onEdit, onDelete, adminMode }: ForumPostListProps) {
@@ -234,6 +268,7 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
             imageUrls: post.imageUrls || [],
             authorName: post.author.name,
             authorAvatar: post.author.avatar,
+            authorBadge: post.author.badge,
         });
         onComment?.(post.id);
     };
@@ -304,6 +339,17 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
                                         >
                                             {post.author.name}
                                         </button>
+                                        {post.author.badge && badgeLabelMap[post.author.badge] ? (
+                                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeLabelMap[post.author.badge].bgColor} ${badgeLabelMap[post.author.badge].textColor}`}>
+                                                {getBadgeIcon(post.author.badge)}
+                                                {badgeLabelMap[post.author.badge].label}
+                                            </span>
+                                        ) : post.author.badge ? (
+                                            <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-700">
+                                                {getBadgeIcon(post.author.badge)}
+                                                {post.author.badge}
+                                            </span>
+                                        ) : null}
                                         {post.category && (
                                             <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700">
                                                 #{categoryLabelMap[post.category] || post.category}

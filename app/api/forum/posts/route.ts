@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdmin } from '@/lib/firebaseAdmin';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Query, DocumentData, CollectionReference } from 'firebase-admin/firestore';
+import connectDB from '@/lib/mongodb';
+import WebUser from '@/lib/models/webUser';
 
 interface PostData {
   title: string;
@@ -31,6 +33,9 @@ export async function GET(req: NextRequest) {
   try {
     const admin = getAdmin();
     const db = getFirestore(admin);
+    
+    // Connect to MongoDB to fetch user badge data
+    await connectDB();
     
     // Get query parameters for filtering
     const { searchParams } = new URL(req.url);
@@ -63,6 +68,38 @@ export async function GET(req: NextRequest) {
         commentCount = commentSnapshot.size;
       }
 
+      // Fetch user badge from MongoDB WebUser
+      let badge: string | null = null;
+      try {
+        const webUser = await WebUser.findOne({ uid: data.authorUid }).lean();
+        console.log(`[API/FORUM/POSTS] User ${data.authorUid} - group: ${webUser?.group}`);
+        
+        if (webUser?.group) {
+          // Map group to badge - case insensitive
+          const groupLower = webUser.group.toLowerCase();
+          
+          // Check for multi-word groups first
+          if (groupLower.includes('vip member')) {
+            badge = 'vip_member';
+          } else if (groupLower.includes('member plus')) {
+            badge = 'member_plus';
+          } else {
+            // Single-word group mapping
+            const groupToBadge: Record<string, string> = {
+              'member': 'member',
+              'vip': 'vip',
+              'admin': 'admin',
+              'moderator': 'moderator',
+              'verified': 'verified',
+            };
+            badge = groupToBadge[groupLower] || null;
+          }
+          console.log(`[API/FORUM/POSTS] Mapped badge: ${badge}`);
+        }
+      } catch (err) {
+        console.error(`[API/FORUM/POSTS] Error fetching badge for user ${data.authorUid}:`, err);
+      }
+
       return {
         id: doc.id,
         title: data.title,
@@ -74,6 +111,7 @@ export async function GET(req: NextRequest) {
           uid: data.authorUid,
           name: data.authorName || 'Anonymous',
           avatar: data.authorAvatar || null,
+          badge,
         },
         createdAt: data.createdAt?.toDate?.() || new Date(),
         updatedAt: data.updatedAt?.toDate?.() || new Date(),

@@ -20,6 +20,7 @@ interface Post {
         name: string;
         avatar?: string;
         email?: string;
+        badge?: string;
     };
     createdAt: Date;
     updatedAt?: Date;
@@ -51,8 +52,12 @@ function ForumPage() {
     const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
     const [displayLimit, setDisplayLimit] = useState(20); // Pagination
     const [selectedPrefix, setSelectedPrefix] = useState<string | null>(null);
+    const [isSearchMode, setIsSearchMode] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
 
     const targetPostId = searchParams?.get('postId');
+    const tab = searchParams?.get('tab');
+    const q = searchParams?.get('q');
 
     // Listen for avatar updates and reload user data with fresh ID token
     useEffect(() => {
@@ -78,34 +83,83 @@ function ForumPage() {
         const fetchPosts = async () => {
             try {
                 setIsLoading(true);
-                const response = await fetch('/api/forum/posts?limit=20&category=all');
-                if (!response.ok) {
-                    throw new Error('Failed to fetch posts');
+
+                // Determine if in search mode
+                const inSearchMode = tab === 'search';
+                setIsSearchMode(inSearchMode);
+
+                if (inSearchMode && q) {
+                    // Fetch search results
+                    setSearchQuery(q);
+                    const response = await fetch(`/api/forum/search?q=${encodeURIComponent(q)}&limit=20`);
+                    if (!response.ok) {
+                        throw new Error('Failed to search posts');
+                    }
+                    const data = await response.json();
+                    const fetchedPosts = data.data.map((post: Record<string, unknown>) => ({
+                        id: post.id,
+                        title: post.title,
+                        content: post.content,
+                        category: post.category,
+                        prefix: post.prefix,
+                        imageUrls: post.imageUrls,
+                        author: {
+                            uid: (post.author as Record<string, unknown>).uid,
+                            name: (post.author as Record<string, unknown>).name,
+                            avatar: (post.author as Record<string, unknown>).avatar,
+                            badge: (post.author as Record<string, unknown>).badge,
+                        },
+                        createdAt: new Date(post.createdAt as string),
+                        updatedAt: post.updatedAt ? new Date(post.updatedAt as string) : undefined,
+                        likes: post.likes || 0,
+                        likedBy: post.likedBy || [],
+                        comments: post.commentCount || 0,
+                        liked: user ? ((post.likedBy as string[] | undefined)?.includes(user.uid) ?? false) : false,
+                        status: post.status,
+                        views: post.views,
+                    }));
+                    setPosts(fetchedPosts);
+                } else {
+                    // Fetch all posts
+                    const response = await fetch('/api/forum/posts?limit=20&category=all');
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch posts');
+                    }
+                    const data = await response.json();
+                    console.log('[ForumPage] API Response - Posts count:', data.data?.length);
+                    data.data?.forEach((post: Record<string, unknown>, idx: number) => {
+                        console.log(`[ForumPage] Post ${idx + 1}:`, {
+                            id: post.id,
+                            title: post.title,
+                            author: (post.author as Record<string, unknown>)?.name,
+                            badge: (post.author as Record<string, unknown>)?.badge,
+                        });
+                    });
+                    const fetchedPosts = data.data.map((post: Record<string, unknown>) => ({
+                        id: post.id,
+                        title: post.title,
+                        content: post.content,
+                        category: post.category,
+                        prefix: post.prefix,
+                        imageUrls: post.imageUrls,
+                        author: {
+                            uid: (post.author as Record<string, unknown>).uid,
+                            name: (post.author as Record<string, unknown>).name,
+                            avatar: (post.author as Record<string, unknown>).avatar,
+                            email: (post.author as Record<string, unknown>).email,
+                            badge: (post.author as Record<string, unknown>).badge,
+                        },
+                        createdAt: new Date(post.createdAt as string),
+                        updatedAt: post.updatedAt ? new Date(post.updatedAt as string) : undefined,
+                        likes: post.likes || 0,
+                        likedBy: post.likedBy || [],
+                        comments: post.commentCount || 0,
+                        liked: user ? ((post.likedBy as string[] | undefined)?.includes(user.uid) ?? false) : false,
+                        status: post.status,
+                        views: post.views,
+                    }));
+                    setPosts(fetchedPosts);
                 }
-                const data = await response.json();
-                const fetchedPosts = data.data.map((post: Record<string, unknown>) => ({
-                    id: post.id,
-                    title: post.title,
-                    content: post.content,
-                    category: post.category,
-                    prefix: post.prefix,
-                    imageUrls: post.imageUrls,
-                    author: {
-                        uid: (post.author as Record<string, unknown>).uid,
-                        name: (post.author as Record<string, unknown>).name,
-                        avatar: (post.author as Record<string, unknown>).avatar,
-                        email: (post.author as Record<string, unknown>).email,
-                    },
-                    createdAt: new Date(post.createdAt as string),
-                    updatedAt: post.updatedAt ? new Date(post.updatedAt as string) : undefined,
-                    likes: post.likes || 0,
-                    likedBy: post.likedBy || [],
-                    comments: post.commentCount || 0,
-                    liked: user ? ((post.likedBy as string[] | undefined)?.includes(user.uid) ?? false) : false,
-                    status: post.status,
-                    views: post.views,
-                }));
-                setPosts(fetchedPosts);
             } catch (error) {
                 console.error('[ForumPage] Error fetching posts:', error);
                 // Set empty or keep existing posts on error
@@ -115,7 +169,7 @@ function ForumPage() {
         };
 
         fetchPosts();
-    }, [user]);
+    }, [user, tab, q]);
 
     const handlePostSubmit = (content: string, title: string) => {
         if (!user) return;
@@ -154,6 +208,7 @@ function ForumPage() {
                 name: newPost.authorName as string,
                 avatar: newPost.authorAvatar as string | undefined,
                 email: newPost.authorEmail as string | undefined,
+                badge: newPost.authorBadge as string | undefined,
             },
             createdAt: new Date(newPost.createdAt as string),
             updatedAt: newPost.updatedAt ? new Date(newPost.updatedAt as string) : undefined,
@@ -387,20 +442,33 @@ function ForumPage() {
             <HeaderMMO
                 searchKeyword={searchKeyword}
                 onSearchChange={setSearchKeyword}
-                disableSearchNavigation
             />
 
             <main className="py-6">
-                <ForumPostForm
-                    onPostSubmit={handlePostSubmit}
-                    onPostCreated={handlePostCreated}
-                    userAvatar={user?.photoURL || undefined}
-                    userName={user?.displayName || 'Người dùng'}
-                    isAuthenticated={!!user}
-                />
+                {!isSearchMode && (
+                    <ForumPostForm
+                        onPostSubmit={handlePostSubmit}
+                        onPostCreated={handlePostCreated}
+                        userAvatar={user?.photoURL || undefined}
+                        userName={user?.displayName || 'Người dùng'}
+                        isAuthenticated={!!user}
+                    />
+                )}
+
+                {/* Search Header */}
+                {isSearchMode && (
+                    <div className="mx-auto max-w-3xl px-4 py-4">
+                        <h2 className="text-2xl font-bold text-slate-900 mb-2">
+                            Kết quả tìm kiếm cho: <span className="text-orange-600">&quot;{searchQuery}&quot;</span>
+                        </h2>
+                        <p className="text-slate-600">
+                            Tìm thấy <strong>{filteredPosts.length}</strong> kết quả
+                        </p>
+                    </div>
+                )}
 
                 {/* Prefix Filter Section */}
-                {availablePrefixes.length > 0 && (
+                {!isSearchMode && availablePrefixes.length > 0 && (
                     <div className="mx-auto max-w-3xl px-4 py-4 mt-2">
                         <div className="flex flex-wrap gap-2 items-center">
                             <button
@@ -432,6 +500,14 @@ function ForumPage() {
                 {isLoading ? (
                     <div className="mx-auto max-w-3xl px-4 py-6 text-center">
                         <p className="text-gray-500">Đang tải bài viết...</p>
+                    </div>
+                ) : filteredPosts.length === 0 ? (
+                    <div className="mx-auto max-w-3xl px-4 py-10">
+                        <div className="rounded-2xl border border-dashed border-orange-200 bg-orange-50/40 p-8 text-center text-sm font-medium text-slate-600">
+                            {isSearchMode
+                                ? `Không tìm thấy kết quả nào cho "${searchQuery}"`
+                                : "Không có bài viết nào"}
+                        </div>
                     </div>
                 ) : (
                     <div className="mt-6">

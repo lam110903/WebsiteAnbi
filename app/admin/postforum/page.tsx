@@ -15,6 +15,7 @@ interface Post {
         uid?: string;
         name: string;
         avatar?: string;
+        badge?: string;
     };
     createdAt: Date;
     likes: number;
