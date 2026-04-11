@@ -6,6 +6,7 @@ interface Reply {
     id: string;
     authorName: string;
     authorAvatar?: string | null;
+    authorBadge?: string;
     content: string;
     imageUrls?: string[];
     replyToName?: string | null;
@@ -20,6 +21,7 @@ interface Comment {
     id: string;
     authorName: string;
     authorAvatar?: string | null;
+    authorBadge?: string;
     content: string;
     imageUrls?: string[];
     createdAt: string;
@@ -98,6 +100,7 @@ export default function CommentList({
                             id={comment.id}
                             authorName={comment.authorName}
                             authorAvatar={comment.authorAvatar}
+                            authorBadge={comment.authorBadge}
                             content={comment.content}
                             imageUrls={comment.imageUrls || []}
                             createdAt={comment.createdAt}

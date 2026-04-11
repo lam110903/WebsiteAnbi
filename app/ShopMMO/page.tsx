@@ -144,7 +144,7 @@ function ShopMMOPage() {
             <HeaderMMO />
             <div className="max-w-6xl mx-auto px-4">
                 <h1 className="text-3xl md:text-4xl font-extrabold text-orange-600 mb-2 mt-6 text-center drop-shadow">Shop MMO</h1>
-                <p className="text-orange-500 text-center mb-8">Nơi bán các sản phẩm số, phần mềm, tool, tài khoản, dịch vụ chất lượng!</p>
+                <p className="text-orange-500 text-center mb-8">Nơi cung cấp các sản phẩm số, phần mềm, tool, tài khoản, dịch vụ chất lượng!</p>
                 <div className="bg-white rounded-xl shadow p-4 mb-8 flex flex-col md:flex-row gap-4 items-center justify-between border border-orange-100">
                     <input
                         type="text"

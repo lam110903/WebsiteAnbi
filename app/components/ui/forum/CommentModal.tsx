@@ -40,6 +40,7 @@ interface Comment {
     id: string;
     authorName: string;
     authorAvatar?: string | null;
+    authorBadge?: string;
     content: string;
     imageUrls?: string[];
     createdAt: string;
@@ -51,6 +52,7 @@ interface Comment {
         id: string;
         authorName: string;
         authorAvatar?: string | null;
+        authorBadge?: string;
         content: string;
         imageUrls?: string[];
         replyToName?: string | null;
@@ -77,6 +79,7 @@ interface CommentModalProps {
         authorAvatar?: string;
     };
     onClose: () => void;
+    onCommentSuccess?: (newCommentCount: number) => void;
 }
 
 export default function CommentModal({
@@ -84,6 +87,7 @@ export default function CommentModal({
     postId,
     postPreview,
     onClose,
+    onCommentSuccess,
 }: CommentModalProps) {
     const { user } = useFirebaseAuth();
     const [comments, setComments] = useState<Comment[]>([]);
@@ -103,6 +107,16 @@ export default function CommentModal({
     const postExcerpt = plainPostContent.length > 180
         ? `${plainPostContent.slice(0, 180)}...`
         : plainPostContent;
+
+    // Helper function to calculate total comment count (main comments + replies)
+    const getTotalCommentCount = (commentList: Comment[]) => {
+        let total = 0;
+        commentList.forEach((comment) => {
+            total += 1;
+            if (comment.replies) total += comment.replies.length;
+        });
+        return total;
+    };
 
     // Fetch comments
     useEffect(() => {
@@ -199,7 +213,14 @@ export default function CommentModal({
             }
 
             const result = await response.json();
-            setComments((prev) => [result.data, ...prev]);
+            const updated = [result.data, ...comments];
+            setComments(updated);
+
+            // Notify parent component of new comment count (outside state setter)
+            if (onCommentSuccess) {
+                const totalCount = getTotalCommentCount(updated);
+                onCommentSuccess(totalCount);
+            }
         } catch (err) {
             console.error('Error adding comment:', err);
             setError('Không thể gửi bình luận');
@@ -231,7 +252,16 @@ export default function CommentModal({
                 throw new Error('Failed to delete comment');
             }
 
-            setComments((prev) => prev.filter((c) => c.id !== commentId));
+            setComments((prev: Comment[]) => {
+                return prev.filter((c) => c.id !== commentId);
+            });
+
+            // Notify parent component of updated comment count (outside state setter)
+            if (onCommentSuccess) {
+                const updated = comments.filter((c) => c.id !== commentId);
+                const totalCount = getTotalCommentCount(updated);
+                onCommentSuccess(totalCount);
+            }
         } catch (err) {
             console.error('Error deleting comment:', err);
             setError('Không thể xóa bình luận');
@@ -269,16 +299,30 @@ export default function CommentModal({
             }
 
             const result = await response.json();
-            setComments((prev) =>
-                prev.map((comment) =>
+            setComments((prev: Comment[]) => {
+                return prev.map((comment) =>
                     comment.id === commentId
                         ? {
                             ...comment,
                             replies: [result.data, ...(comment.replies || [])],
                         }
                         : comment
-                )
-            );
+                );
+            });
+
+            // Notify parent component of updated comment count (outside state setter)
+            if (onCommentSuccess) {
+                const updated = comments.map((comment) =>
+                    comment.id === commentId
+                        ? {
+                            ...comment,
+                            replies: [result.data, ...(comment.replies || [])],
+                        }
+                        : comment
+                );
+                const totalCount = getTotalCommentCount(updated);
+                onCommentSuccess(totalCount);
+            }
         } catch (err) {
             console.error('Error adding reply:', err);
             setError('Không thể gửi trả lời');
@@ -308,12 +352,22 @@ export default function CommentModal({
                 throw new Error('Failed to delete reply');
             }
 
-            setComments((prev) =>
-                prev.map((comment) => ({
+            setComments((prev: Comment[]) => {
+                return prev.map((comment) => ({
                     ...comment,
                     replies: (comment.replies || []).filter((r) => r.id !== replyId),
-                }))
-            );
+                }));
+            });
+
+            // Notify parent component of updated comment count (outside state setter)
+            if (onCommentSuccess) {
+                const updated = comments.map((comment) => ({
+                    ...comment,
+                    replies: (comment.replies || []).filter((r) => r.id !== replyId),
+                }));
+                const totalCount = getTotalCommentCount(updated);
+                onCommentSuccess(totalCount);
+            }
         } catch (err) {
             console.error('Error deleting reply:', err);
             setError('Không thể xóa trả lời');
@@ -347,7 +401,7 @@ export default function CommentModal({
             }
 
             const result = await response.json();
-            setComments((prev) =>
+            setComments((prev: Comment[]) =>
                 prev.map((comment) =>
                     comment.id === commentId
                         ? {
@@ -392,7 +446,7 @@ export default function CommentModal({
             }
 
             const result = await response.json();
-            setComments((prev) =>
+            setComments((prev: Comment[]) =>
                 prev.map((comment) => ({
                     ...comment,
                     replies: (comment.replies || []).map((reply) =>
@@ -439,7 +493,7 @@ export default function CommentModal({
             }
 
             const result = await response.json();
-            setComments((prev) =>
+            setComments((prev: Comment[]) =>
                 prev.map((comment) =>
                     comment.id === commentId
                         ? {

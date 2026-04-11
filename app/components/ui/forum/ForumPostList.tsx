@@ -115,6 +115,14 @@ const getBadgeIcon = (badgeType: string) => {
     }
 };
 
+// Helper function to dispatch comment count update event
+export const dispatchCommentUpdate = (postId: string, newCommentCount: number) => {
+    const event = new CustomEvent('commentUpdated', {
+        detail: { postId, commentCount: newCommentCount },
+    });
+    window.dispatchEvent(event);
+};
+
 export default function ForumPostList({ posts, currentUserUid, highlightedPostId, onLike, onComment, onShare, onEdit, onDelete, adminMode }: ForumPostListProps) {
     const router = useRouter();
     const [openMenuPostId, setOpenMenuPostId] = useState<string | null>(null);
@@ -134,7 +142,7 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
     useEffect(() => {
         const timer = setInterval(() => {
             setNowMs(Date.now());
-        }, 30_000);
+        }, 1000); // Update every second for better relative time accuracy
 
         return () => clearInterval(timer);
     }, []);
@@ -187,34 +195,81 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
         return () => window.removeEventListener('avatarUpdated', handleAvatarUpdated);
     }, [currentUserUid, displayPosts]);
 
+    // Listen for comment count updates in real-time
+    useEffect(() => {
+        const handleCommentUpdated = (event: Event) => {
+            const customEvent = event as CustomEvent;
+            const postId = customEvent.detail?.postId;
+            const newCommentCount = customEvent.detail?.commentCount;
+
+            if (!postId || newCommentCount === undefined) return;
+
+            // Defer state update to avoid React warning about updating parent during child render
+            Promise.resolve().then(() => {
+                // Update the comment count for the specific post
+                setDisplayPosts((prevPosts) =>
+                    prevPosts.map((post) =>
+                        post.id === postId ? { ...post, comments: newCommentCount } : post
+                    )
+                );
+
+                // Also update commenting post preview if it's from current user
+                setCommentingPost((prev) => {
+                    if (prev && prev.id === postId) {
+                        return prev; // Just trigger re-render with updated posts
+                    }
+                    return prev;
+                });
+            });
+        };
+
+        window.addEventListener('commentUpdated', handleCommentUpdated);
+        return () => window.removeEventListener('commentUpdated', handleCommentUpdated);
+    }, []);
+
     const formatPostTime = (createdAt: Date) => {
         const createdMs = createdAt instanceof Date ? createdAt.getTime() : new Date(createdAt).getTime();
         if (Number.isNaN(createdMs)) return '';
 
         const diffMs = Math.max(0, nowMs - createdMs);
-        const diffHours = diffMs / 3_600_000;
-        const diffHoursFloor = Math.floor(diffHours);
+        const diffSeconds = Math.floor(diffMs / 1000);
+        const diffMinutes = Math.floor(diffMs / 60_000);
+        const diffHours = Math.floor(diffMs / 3_600_000);
+        const diffDays = Math.floor(diffMs / 86_400_000);
 
-        const hourText = new Date(createdMs).toLocaleTimeString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-
-        if (diffMs < 60_000) {
-            return 'Vừa xong';
+        // Less than 60 seconds: "vừa xong"
+        if (diffSeconds < 60) {
+            return 'vừa xong';
         }
 
+        // 60 seconds to 60 minutes: "X phút"
+        if (diffMinutes < 60) {
+            return `${diffMinutes} phút`;
+        }
+
+        // 60 minutes to 24 hours: "X tiếng"
         if (diffHours < 24) {
-            return `${Math.max(1, diffHoursFloor)} giờ trước`;
+            return `${diffHours} giờ`;
         }
 
-        const dateText = new Date(createdMs).toLocaleDateString('vi-VN', {
+        // 24 hours to 2 days: "1 ngày"
+        if (diffDays === 1) {
+            return '1 ngày';
+        }
+
+        // More than 1 day: show date and time
+        const dateObj = new Date(createdMs);
+        const dateText = dateObj.toLocaleDateString('vi-VN', {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
         });
+        const timeText = dateObj.toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
 
-        return `${hourText} • ${dateText}`;
+        return `${dateText} ${timeText}`;
     };
 
     const toPlainText = (html: string) => {
@@ -540,6 +595,10 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
                     postId={commentingPost.id}
                     postPreview={commentingPost}
                     onClose={() => setCommentingPost(null)}
+                    onCommentSuccess={(newCommentCount: number) => {
+                        // Update comment count in real-time without page reload
+                        dispatchCommentUpdate(commentingPost.id, newCommentCount);
+                    }}
                 />
             )}
 

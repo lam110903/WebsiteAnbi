@@ -3,10 +3,16 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Menu, X, Search, MessageCircle, PencilLine } from 'lucide-react';
+import { Menu, X, Search, MessageCircle, PencilLine, ChevronDown } from 'lucide-react';
 import Profile from '../../layout/Profile';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
 import NotificationDropdown from './NotificationDropdown';
+
+interface NavLink {
+    href: string;
+    label: string;
+    sublinks?: NavLink[];
+}
 
 interface HeaderMMOProps {
     searchKeyword?: string;
@@ -52,10 +58,17 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
         router.push(`/forum?tab=search&q=${encodeURIComponent(keyword)}`);
     };
 
-    const links = [
+    const links: NavLink[] = [
         { href: '/forum', label: 'Trang chủ' },
         { href: '/forum/members', label: 'Thành viên' },
-        { href: '/forum/job', label: 'Việc làm' },
+        {
+            href: '/forum/job',
+            label: 'Việc làm',
+            sublinks: [
+                { href: '/forum/job', label: 'Việc làm tốt' },
+                { href: '/forum/job/viec-lam-ngay', label: 'Việc làm ngay' },
+            ]
+        },
         { href: '/ShopMMO', label: 'Cửa hàng' },
     ];
     useEffect(() => {
@@ -229,17 +242,35 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                 </div>
 
                 <nav className="hidden items-center gap-1 lg:ml-8 lg:flex">
-                    {links.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActiveLink(item.href)
-                                ? 'bg-orange-100 text-orange-700'
-                                : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
-                                }`}
-                        >
-                            {item.label}
-                        </Link>
+                    {links.map((item: NavLink) => (
+                        <div key={item.href} className="relative group">
+                            <Link
+                                href={item.href}
+                                className={`rounded-lg px-3 py-2 text-sm font-semibold transition flex items-center gap-1 ${isActiveLink(item.href)
+                                    ? 'bg-orange-100 text-orange-700'
+                                    : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
+                                    }`}
+                            >
+                                {item.label}
+                                {item.sublinks && <ChevronDown size={14} />}
+                            </Link>
+                            {item.sublinks && (
+                                <div className="absolute left-0 mt-0 hidden w-48 rounded-lg border border-orange-200 bg-white shadow-lg group-hover:block">
+                                    {item.sublinks.map((sublink: NavLink) => (
+                                        <Link
+                                            key={sublink.href}
+                                            href={sublink.href}
+                                            className={`block px-4 py-2.5 text-sm font-semibold transition first:rounded-t-lg last:rounded-b-lg ${isActiveLink(sublink.href)
+                                                ? 'bg-orange-100 text-orange-700'
+                                                : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
+                                                }`}
+                                        >
+                                            {sublink.label}
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     ))}
                 </nav>
 
@@ -303,18 +334,44 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
             {openMobile && (
                 <div className="border-t border-orange-100 bg-white px-4 py-3 lg:hidden">
                     <nav className="flex flex-col gap-1">
-                        {links.map((item) => (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                onClick={() => setOpenMobile(false)}
-                                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActiveLink(item.href)
-                                    ? 'bg-orange-100 text-orange-700'
-                                    : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
-                                    }`}
-                            >
-                                {item.label}
-                            </Link>
+                        {links.map((item: NavLink) => (
+                            <div key={item.href}>
+                                <Link
+                                    href={item.href}
+                                    onClick={() => {
+                                        if (!item.sublinks) setOpenMobile(false);
+                                    }}
+                                    className={`rounded-lg px-3 py-2 text-sm font-semibold transition flex items-center justify-between ${isActiveLink(item.href)
+                                        ? 'bg-orange-100 text-orange-700'
+                                        : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
+                                        }`}
+                                >
+                                    {item.label}
+                                    {item.sublinks && (
+                                        <ChevronDown
+                                            size={14}
+                                            className="transition"
+                                        />
+                                    )}
+                                </Link>
+                                {item.sublinks && (
+                                    <div className="mt-1 space-y-1 pl-2">
+                                        {item.sublinks.map((sublink: NavLink) => (
+                                            <Link
+                                                key={sublink.href}
+                                                href={sublink.href}
+                                                onClick={() => setOpenMobile(false)}
+                                                className={`block rounded-lg px-3 py-2 text-sm font-semibold transition ${isActiveLink(sublink.href)
+                                                    ? 'bg-orange-100 text-orange-700'
+                                                    : 'text-slate-700 hover:bg-orange-50 hover:text-orange-600'
+                                                    }`}
+                                            >
+                                                {sublink.label}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         ))}
                         <button
                             type="button"

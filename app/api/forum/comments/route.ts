@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdmin } from '@/lib/firebaseAdmin';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import connectDB from '@/lib/mongodb';
+import WebUser from '@/lib/models/webUser';
 
 interface DecodedToken {
   uid: string;
@@ -65,12 +67,15 @@ export async function GET(req: NextRequest) {
     const admin = getAdmin();
     const db = getFirestore(admin);
 
+    // Connect to MongoDB to fetch user badge data
+    await connectDB();
+
     const snapshot = await db
       .collection('forumComments')
       .where('postId', '==', postId)
       .get();
 
-    const allComments = snapshot.docs.map((doc) => {
+    const allComments = await Promise.all(snapshot.docs.map(async (doc) => {
       const data = doc.data();
       const likedBy = data.likedBy || [];
       const createdAtDate = data.createdAt?.toDate?.();
@@ -79,6 +84,35 @@ export async function GET(req: NextRequest) {
         data.isEdited ||
         (createdAtDate && updatedAtDate && updatedAtDate.getTime() > createdAtDate.getTime())
       );
+
+      // Use stored badge if available, otherwise fetch from MongoDB
+      let authorBadge = data.authorBadge || null;
+      if (!authorBadge) {
+        try {
+          const webUser = await WebUser.findOne({ uid: data.authorUid }).lean();
+          if (webUser?.group) {
+            const groupLower = webUser.group.toLowerCase();
+            
+            if (groupLower.includes('vip member')) {
+              authorBadge = 'vip_member';
+            } else if (groupLower.includes('member plus')) {
+              authorBadge = 'member_plus';
+            } else {
+              const groupToBadge: Record<string, string> = {
+                'member': 'member',
+                'vip': 'vip',
+                'admin': 'admin',
+                'moderator': 'moderator',
+                'verified': 'verified',
+              };
+              authorBadge = groupToBadge[groupLower] || null;
+            }
+          }
+        } catch {
+          authorBadge = null;
+        }
+      }
+
       return {
         id: doc.id,
         postId: data.postId,
@@ -86,6 +120,7 @@ export async function GET(req: NextRequest) {
         authorUid: data.authorUid,
         authorName: data.authorName || 'Người dùng ẩn danh',
         authorAvatar: data.authorAvatar || null,
+        authorBadge,
         content: data.content || '',
         replyToName: data.replyToName || null,
         imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
@@ -95,7 +130,7 @@ export async function GET(req: NextRequest) {
         likes: likedBy.length,
         liked: likedBy.includes(decodedToken.uid),
       };
-    });
+    }));
 
     // Sort and organize into parent/reply structure
     const parentComments = allComments
@@ -157,8 +192,41 @@ export async function POST(req: NextRequest) {
     const db = getFirestore(admin);
     const auth = getAuth(admin);
 
+    // Connect to MongoDB to fetch user badge data
+    await connectDB();
+
     // Get user info
     const userRecord = await auth.getUser(decodedToken.uid);
+
+    // Get user badge from MongoDB WebUser
+    let userBadge: string | null = null;
+    try {
+      const webUser = await WebUser.findOne({ uid: decodedToken.uid }).lean();
+      
+      if (webUser?.group) {
+        const groupLower = webUser.group.toLowerCase();
+        
+        // Check for multi-word groups first
+        if (groupLower.includes('vip member')) {
+          userBadge = 'vip_member';
+        } else if (groupLower.includes('member plus')) {
+          userBadge = 'member_plus';
+        } else {
+          // Single-word group mapping
+          const groupToBadge: Record<string, string> = {
+            'member': 'member',
+            'vip': 'vip',
+            'admin': 'admin',
+            'moderator': 'moderator',
+            'verified': 'verified',
+          };
+          userBadge = groupToBadge[groupLower] || null;
+        }
+      }
+    } catch {
+      // Ignore error if WebUser not found
+      userBadge = null;
+    }
 
     // Verify post exists
     const postRef = db.collection('forumPosts').doc(body.postId);
@@ -212,6 +280,7 @@ export async function POST(req: NextRequest) {
       authorUid: decodedToken.uid,
       authorName: userRecord.displayName || 'Người dùng ẩn danh',
       authorAvatar: userRecord.photoURL || null,
+      authorBadge: userBadge || null,
       content: contentWithMention,
       imageUrls: normalizedImageUrls,
       createdAt: now,
@@ -278,6 +347,7 @@ export async function POST(req: NextRequest) {
         authorUid: decodedToken.uid,
         authorName: userRecord.displayName || 'Người dùng ẩn danh',
         authorAvatar: userRecord.photoURL || null,
+        authorBadge: userBadge || null,
         content: contentWithMention,
         imageUrls: normalizedImageUrls,
         createdAt: now.toISOString(),
