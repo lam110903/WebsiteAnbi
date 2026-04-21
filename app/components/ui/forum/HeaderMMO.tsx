@@ -66,7 +66,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
             label: 'Việc làm',
             sublinks: [
                 { href: '/forum/job', label: 'Việc làm tốt' },
-                { href: '/forum/job/viec-lam-ngay', label: 'Việc làm ngay' },
+                // { href: '/forum/job/viec-lam-ngay', label: 'Việc làm ngay' },
             ]
         },
         { href: '/ShopMMO', label: 'Cửa hàng' },

@@ -1,5 +1,5 @@
 'use client';
-import { Clock3, MapPin, Sparkles } from 'lucide-react';
+import { Clock3, MapPin, Sparkles, Zap, Plus } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useMemo, useState, useEffect, useCallback } from 'react';
@@ -228,154 +228,139 @@ function ForumJobPage() {
     const displayedJobs = useMemo(() => filteredJobs.slice(0, displayLimit), [filteredJobs, displayLimit]);
 
     return (
-        <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#fff7ed_0%,#ffffff_40%,#f8fafc_100%)]">
+        <div className="min-h-screen bg-gradient-to-b from-red-50 to-white">
             <NotifiMMO />
             <HeaderMMO searchKeyword={searchKeyword} onSearchChange={setSearchKeyword} />
 
-            <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-                <section className="relative overflow-hidden rounded-3xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
-                    <div className="pointer-events-none absolute -right-14 -top-14 h-40 w-40 rounded-full bg-orange-100/70 blur-2xl" />
-                    <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-amber-100/60 blur-2xl" />
-
-                    <div className="relative">
-                        <div className="max-w-3xl">
-                            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
-                                <Sparkles size={14} />
-                                Kết nối việc làm MMO, Digital, Tech
-                            </div>
-                            <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
-                                Tìm việc nhanh, tuyển dụng đúng người
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                                Không gian tuyển dụng dành cho cộng đồng diễn đàn: từ SEO, Ads, Content đến Dev, Design và vận hành.
-                                Lọc theo nhu cầu, ứng tuyển gọn, và theo dõi cơ hội mới mỗi ngày.
-                            </p>
+            <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+                {/* Header */}
+                <div className="mb-6 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-center rounded-lg bg-orange-500 p-3">
+                            <Zap size={24} className="text-white" />
                         </div>
-
-                        <JobSearchBar
-                            keyword={keyword}
-                            onKeywordChange={setKeyword}
-                            activeCategory={activeCategory}
-                            onCategoryChange={setActiveCategory}
-                            activeLocation={activeLocation}
-                            onLocationChange={setActiveLocation}
-                            activeType={activeType}
-                            onTypeChange={setActiveType}
-                            locationOptions={locationOptions}
-                            jobCategoryLabel={jobCategoryLabel}
-                            jobTypeLabel={jobTypeLabel}
-                        />
+                        <div>
+                            <h1 className="text-2xl font-bold text-slate-900">Tìm việc nhanh</h1>
+                            <p className="text-sm text-slate-600">Tìm việc nhanh, tuyển dụng đúng người !</p>
+                        </div>
                     </div>
-                </section>
+                    <button
+                        onClick={() => setIsJobFormOpen(true)}
+                        className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 font-semibold text-white transition hover:bg-orange-600 hover:shadow-lg"
+                        title="Đăng tin tuyển dụng"
+                    >
+                        <Plus size={20} />
+                        <span className="hidden sm:inline">Bạn là nhà tuyển dụng</span>
+                    </button>
+                </div>
 
-                <section className="mt-6 flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[1.5fr_0.5fr]">
-                    <div className="space-y-4">
+                {/* Search Bar */}
+                <div className="mb-6">
+                    <JobSearchBar
+                        keyword={keyword}
+                        onKeywordChange={setKeyword}
+                        activeCategory={activeCategory}
+                        onCategoryChange={setActiveCategory}
+                        activeLocation={activeLocation}
+                        onLocationChange={setActiveLocation}
+                        activeType={activeType}
+                        onTypeChange={setActiveType}
+                        locationOptions={locationOptions}
+                        jobCategoryLabel={jobCategoryLabel}
+                        jobTypeLabel={jobTypeLabel}
+                    />
+                </div>
+
+                {/* Jobs Grid */}
+                <section>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {!isLoading && displayedJobs.map((job) => {
                             const isNewPost = !!job.userId;
                             const isOwner = isNewPost && user?.uid === job.userId;
                             return (
-                                <article
+                                <div
                                     key={job.id}
                                     onClick={() => router.push(`/forum/job/${job.id}`)}
-                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md cursor-pointer"
+                                    className="group relative cursor-pointer rounded-lg border border-orange-200 bg-white p-4 transition hover:border-orange-400 hover:shadow-lg sm:p-6"
                                 >
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div className="flex gap-4 flex-1">
-                                            {job.companyLogo && (
-                                                <div className="shrink-0">
-                                                    <Image
-                                                        src={job.companyLogo}
-                                                        alt={`${job.company} logo`}
-                                                        width={64}
-                                                        height={64}
-                                                        quality={75}
-                                                        loading="lazy"
-                                                        className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
-                                                    />
+                                    {/* Urgent Badge
+                                    <div className="absolute -right-2 -top-2 flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                                        <Zap size={12} />
+                                        CẦN NGAY
+                                    </div> */}
+
+                                    <div className="flex gap-4">
+                                        {job.companyLogo && (
+                                            <div className="relative h-16 w-16 shrink-0">
+                                                <Image
+                                                    src={job.companyLogo}
+                                                    alt={job.company}
+                                                    fill
+                                                    className="rounded-lg object-cover"
+                                                />
+                                            </div>
+                                        )}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="flex-1 min-w-0">
+                                                    <h3 className="font-semibold text-slate-900 group-hover:text-red-600 truncate">
+                                                        {job.title}
+                                                    </h3>
+                                                    <p className="text-sm text-slate-600">{job.company}</p>
                                                 </div>
-                                            )}
-                                            <div>
-                                                <div className="mb-1 flex flex-wrap items-center gap-2">
-                                                    <h2 className="text-lg font-bold text-slate-900">{job.title}</h2>
-                                                    {job.urgent && (
-                                                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">
-                                                            Tuyển gấp
-                                                        </span>
-                                                    )}
-                                                    {appliedJobIds.has(job.id) && (
-                                                        <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-bold text-green-600">
-                                                            ✓ Đã ứng tuyển
-                                                        </span>
-                                                    )}
+                                            </div>
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                                                    {jobCategoryLabel[job.category]}
+                                                </span>
+                                                <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700">
+                                                    {jobTypeLabel[job.type as JobType]}
+                                                </span>
+                                            </div>
+                                            <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-600">
+                                                <div className="flex items-center gap-1">
+                                                    <MapPin size={14} />
+                                                    {job.location}
                                                 </div>
-                                                <p className="text-sm font-medium text-slate-600">{job.company}</p>
+                                                <div className="flex items-center gap-1">
+                                                    <Clock3 size={14} />
+                                                    {job.postedAt}
+                                                </div>
                                             </div>
                                         </div>
+                                        <div className="shrink-0 text-right">
+                                            <p className="font-semibold text-red-600">{job.salary}</p>
+                                        </div>
                                     </div>
-
-                                    <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
-                                        <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
-                                            {jobCategoryLabel[job.category]}
-                                        </span>
-                                        <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> {job.location}</span>
-
-                                        <span className="inline-flex items-center gap-1.5"><Clock3 size={14} /> {job.postedAt}</span>
-                                    </div>
-
-                                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                                        <p className="text-sm font-semibold text-slate-800">Mức lương: <span className="text-orange-600">{job.salary}</span></p>
-                                        <span className="text-sm font-semibold text-slate-600 transition group-hover:text-orange-600">Xem chi tiết →</span>
-                                    </div>
-                                </article>
+                                </div>
                             );
                         })}
 
                         {!isLoading && displayedJobs.length > 0 && displayedJobs.length < filteredJobs.length && (
-                            <button
-                                onClick={() => setDisplayLimit(prev => prev + 20)}
-                                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                            >
-                                Tải thêm ({filteredJobs.length - displayLimit} tin còn lại)
-                            </button>
+                            <div className="col-span-1 md:col-span-2 mt-4 text-center">
+                                <button
+                                    onClick={() => setDisplayLimit(prev => prev + 20)}
+                                    className="rounded-lg bg-red-500 px-6 py-2 font-semibold text-white transition hover:bg-red-600"
+                                >
+                                    Xem thêm
+                                </button>
+                            </div>
                         )}
 
                         {isLoading && (
-                            <div className="space-y-4">
-                                {Array(5).fill(0).map((_, i) => (
-                                    <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse">
-                                        <div className="flex gap-4">
-                                            <div className="h-16 w-16 rounded-lg bg-slate-200" />
-                                            <div className="flex-1 space-y-2">
-                                                <div className="h-4 bg-slate-200 rounded w-48" />
-                                                <div className="h-3 bg-slate-200 rounded w-32" />
-                                            </div>
-                                        </div>
-                                    </div>
+                            <>
+                                {Array(6).fill(0).map((_, i) => (
+                                    <div key={i} className="h-48 animate-pulse rounded-lg bg-slate-200" />
                                 ))}
-                            </div>
+                            </>
                         )}
 
                         {!isLoading && filteredJobs.length === 0 && (
-                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
-                                Không có tin phù hợp với từ khóa hoặc bộ lọc hiện tại.
+                            <div className="col-span-1 md:col-span-2 rounded-lg bg-white p-12 text-center">
+                                <p className="text-slate-600">Không có tin phù hợp với từ khóa hoặc bộ lọc hiện tại.</p>
                             </div>
                         )}
                     </div>
-
-                    <aside className="space-y-4">
-                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                            <h3 className="mb-3 text-base font-bold text-slate-900">Bạn là nhà tuyển dụng</h3>
-                            <p className="text-sm leading-relaxed text-slate-600">
-                                Đăng tin tuyển dụng chất lượng để tiếp cận đúng ứng viên trong cộng đồng MMO và Digital.
-                            </p>
-                            <button
-                                onClick={() => setIsJobFormOpen(true)}
-                                className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-                            >
-                                Đăng tin tuyển dụng
-                            </button>
-                        </div>
-                    </aside>
                 </section>
 
                 <JobPostingForm

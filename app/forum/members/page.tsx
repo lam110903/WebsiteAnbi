@@ -62,13 +62,6 @@ export default function MembersPage() {
     // Initial load
     useEffect(() => {
         loadMembers();
-
-        // Setup polling every 10 seconds to refresh members list
-        const interval = setInterval(() => {
-            loadMembers();
-        }, 10000);
-
-        return () => clearInterval(interval);
     }, []);
 
     // Listen for displayNameUpdated event from account page

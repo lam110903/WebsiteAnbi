@@ -22,6 +22,7 @@ function ProductCategory() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
+    const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         fetchCategoriesAndProducts();
@@ -50,6 +51,16 @@ function ProductCategory() {
 
     const getProductsByCategory = (categoryName: string) => {
         return products.filter(p => p.category === categoryName);
+    };
+
+    const toggleCategory = (categoryId: string) => {
+        const newExpanded = new Set(expandedCategories);
+        if (newExpanded.has(categoryId)) {
+            newExpanded.delete(categoryId);
+        } else {
+            newExpanded.add(categoryId);
+        }
+        setExpandedCategories(newExpanded);
     };
 
     if (loading) {
@@ -96,55 +107,79 @@ function ProductCategory() {
                                     </div>
 
                                     {/* Products Grid */}
-                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-                                        {categoryProducts.map((product) => {
-                                            const mainImage = product.images?.[0] || '/images/placeholder.jpg';
-                                            const discount = product.originalPrice > product.sellingPrice
-                                                ? Math.round(((product.originalPrice - product.sellingPrice) / product.originalPrice) * 100)
-                                                : 0;
+                                    <div className="space-y-6">
+                                        {(() => {
+                                            const isExpanded = expandedCategories.has(category._id);
+                                            const productsToShow = isExpanded ? categoryProducts : categoryProducts.slice(0, 8); // 2 hàng x 4 cột
+                                            const hasMore = categoryProducts.length > 8;
 
                                             return (
-                                                <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
-                                                    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col cursor-pointer">
-                                                        <div className="relative h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 overflow-hidden flex items-center justify-center">
-                                                            <img
-                                                                src={mainImage}
-                                                                alt={product.name}
-                                                                className="w-full h-full object-contain"
-                                                            />
-                                                            {product.inventory === 0 && (
-                                                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                                                                    <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
-                                                                </div>
-                                                            )}
-                                                        </div>
+                                                <>
+                                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                                                        {productsToShow.map((product) => {
+                                                            const mainImage = product.images?.[0] || '/images/placeholder.jpg';
+                                                            const discount = product.originalPrice > product.sellingPrice
+                                                                ? Math.round(((product.originalPrice - product.sellingPrice) / product.originalPrice) * 100)
+                                                                : 0;
 
-                                                        <div className="p-2 sm:p-3 md:p-4 flex flex-col flex-grow">
-                                                            <h3 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
-                                                                {product.name}
-                                                            </h3>
-                                                            <div className="mt-auto">
-                                                                <div className="flex items-baseline gap-1 sm:gap-2 flex-wrap">
-                                                                    <span className="text-sm sm:text-base md:text-lg font-bold text-black">
-                                                                        {product.sellingPrice.toLocaleString('vi-VN')}<span className="text-xs sm:text-sm align-top font-bold">đ</span>
-                                                                    </span>
-                                                                    {discount > 0 && (
-                                                                        <>
-                                                                            <span className="text-gray-400 text-xs sm:text-sm md:text-base line-through align-bottom font-semibold">
-                                                                                {product.originalPrice.toLocaleString('vi-VN')}<span className="text-xs sm:text-sm align-top">đ</span>
-                                                                            </span>
-                                                                            <span className="inline-block bg-[#d32f2f] text-white font-bold px-1.5 sm:px-2 py-0.5 rounded-lg text-xs align-middle" style={{ minWidth: '32px', textAlign: 'center' }}>
-                                                                                -{discount}%
-                                                                            </span>
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
+                                                            return (
+                                                                <Link key={product._id} href={`/product/san-pham-so/${slugify(product.name)}`}>
+                                                                    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col cursor-pointer">
+                                                                        <div className="relative h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 overflow-hidden flex items-center justify-center">
+                                                                            <img
+                                                                                src={mainImage}
+                                                                                alt={product.name}
+                                                                                className="w-full h-full object-contain"
+                                                                            />
+                                                                            {product.inventory === 0 && (
+                                                                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                                                                    <span className="text-white font-bold text-xs uppercase tracking-widest border border-white px-3 py-1">Hết hàng</span>
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+
+                                                                        <div className="p-2 sm:p-3 md:p-4 flex flex-col flex-grow">
+                                                                            <h3 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 mb-3 min-h-[40px]">
+                                                                                {product.name}
+                                                                            </h3>
+                                                                            <div className="mt-auto">
+                                                                                <div className="flex items-baseline gap-1 sm:gap-2 flex-wrap">
+                                                                                    <span className="text-sm sm:text-base md:text-lg font-bold text-black">
+                                                                                        {product.sellingPrice.toLocaleString('vi-VN')}<span className="text-xs sm:text-sm align-top font-bold">đ</span>
+                                                                                    </span>
+                                                                                    {discount > 0 && (
+                                                                                        <>
+                                                                                            <span className="text-gray-400 text-xs sm:text-sm md:text-base line-through align-bottom font-semibold">
+                                                                                                {product.originalPrice.toLocaleString('vi-VN')}<span className="text-xs sm:text-sm align-top">đ</span>
+                                                                                            </span>
+                                                                                            <span className="inline-block bg-[#d32f2f] text-white font-bold px-1.5 sm:px-2 py-0.5 rounded-lg text-xs align-middle" style={{ minWidth: '32px', textAlign: 'center' }}>
+                                                                                                -{discount}%
+                                                                                            </span>
+                                                                                        </>
+                                                                                    )}
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </Link>
+                                                            );
+                                                        })}
                                                     </div>
-                                                </Link>
+
+                                                    {/* Nút Xem thêm */}
+                                                    {hasMore && (
+                                                        <div className="flex justify-center mt-8">
+                                                            <button
+                                                                onClick={() => toggleCategory(category._id)}
+                                                                className="px-8 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors duration-200 uppercase text-sm tracking-wider shadow-lg hover:shadow-xl"
+                                                            >
+                                                                {isExpanded ? 'Thu gọn' : 'Xem thêm'}
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </>
                                             );
-                                        })}
+                                        })()}
                                     </div>
                                 </div>
                             );
