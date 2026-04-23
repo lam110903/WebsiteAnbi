@@ -20,6 +20,7 @@ interface NotificationItem {
     message: string;
     title?: string;
     content?: string;
+    link?: string | null;
     createdAt: string;
     unread?: boolean;
     recipientIds?: string[] | 'all';
@@ -116,6 +117,7 @@ export default function NotificationDropdown({ unreadCount = 0, isBellActive = f
                         const recipientIds = item.recipientIds as string[] | 'all' | undefined;
                         const notifTitle = String(item.title || '');
                         const notifContent = String(item.content || '');
+                        const notifLink = item.link ? String(item.link) : null;
                         return {
                             type: 'system' as const,
                             id: String(item._id || ''),
@@ -129,6 +131,7 @@ export default function NotificationDropdown({ unreadCount = 0, isBellActive = f
                             message: `${notifTitle}: ${notifContent}`,
                             title: notifTitle,
                             content: notifContent,
+                            link: notifLink,
                             createdAt: String(item.createdAt || new Date().toISOString()),
                             unread: unreadStatus,
                             recipientIds,
@@ -235,7 +238,10 @@ export default function NotificationDropdown({ unreadCount = 0, isBellActive = f
         }
 
         // Navigate
-        if (item.postId) {
+        if (item.link) {
+            window.open(item.link, '_blank');
+            setIsOpen(false);
+        } else if (item.postId) {
             router.push(`/forum?postId=${encodeURIComponent(item.postId)}`);
             setIsOpen(false);
         } else if (item.jobId) {
