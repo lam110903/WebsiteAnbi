@@ -20,6 +20,7 @@ type NotificationItem = {
     message: string;
     title?: string;
     content?: string;
+    link?: string | null;
     createdAt: string;
     unread?: boolean;
     recipientIds?: string[] | 'all';
@@ -140,7 +141,9 @@ export default function BellMMOPage() {
         }
 
         // Navigate after marking as read
-        if (item.postId) {
+        if (item.link) {
+            window.open(item.link, '_blank');
+        } else if (item.postId) {
             router.push(`/forum?postId=${encodeURIComponent(item.postId)}`);
         } else if (item.jobId) {
             router.push(`/forum/job/${encodeURIComponent(item.jobId)}`);
@@ -251,7 +254,8 @@ export default function BellMMOPage() {
                         const recipientIds = item.recipientIds as string[] | 'all' | undefined;
                         const notifTitle = String(item.title || '');
                         const notifContent = String(item.content || '');
-                        console.log(`[BellMMO] Notification ${item._id}: isRead=${isReadValue}, unread=${unreadStatus}, recipients=${recipientIds}`);
+                        const notifLink = item.link ? String(item.link) : null;
+                        console.log(`[BellMMO] Notification ${item._id}: isRead=${isReadValue}, unread=${unreadStatus}, recipients=${recipientIds}, link=${notifLink}`);
                         return {
                             type: 'system' as const,
                             id: String(item._id || ''),
@@ -265,6 +269,7 @@ export default function BellMMOPage() {
                             message: `${notifTitle}: ${notifContent}`,
                             title: notifTitle,
                             content: notifContent,
+                            link: notifLink,
                             createdAt: String(item.createdAt || new Date().toISOString()),
                             unread: unreadStatus,
                             recipientIds,
@@ -431,7 +436,7 @@ export default function BellMMOPage() {
                                 {newestNotifications.map((item) => (
                                     <article
                                         key={item.id}
-                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId || item.type === 'system' ? 'cursor-pointer hover:bg-slate-50' : ''} ${item.type === 'system' ? 'bg-blue-50 border border-blue-200' : ''}`}
+                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId || item.link || item.type === 'system' ? 'cursor-pointer hover:bg-slate-50' : ''} ${item.type === 'system' ? 'bg-blue-50 border border-blue-200' : ''}`}
                                         onClick={() => {
                                             handleNotificationClick(item);
                                         }}
@@ -532,7 +537,7 @@ export default function BellMMOPage() {
                                 {oldNotifications.map((item) => (
                                     <article
                                         key={item.id}
-                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId || item.type === 'system' ? 'cursor-pointer hover:bg-slate-50' : ''} ${item.type === 'system' ? 'bg-blue-50 border border-blue-200' : ''}`}
+                                        className={`flex items-start gap-3 rounded-xl p-2 transition ${item.postId || item.jobId || item.link || item.type === 'system' ? 'cursor-pointer hover:bg-slate-50' : ''} ${item.type === 'system' ? 'bg-blue-50 border border-blue-200' : ''}`}
                                         onClick={() => {
                                             handleNotificationClick(item);
                                         }}
