@@ -466,7 +466,7 @@ function Header() {
                     <div className="hidden lg:flex items-center gap-3">
                         <Profile texts={profileTexts} variant="desktop" />
                         <NotificationDropdown
-                            unreadCount={0}
+                            unreadCount={unreadNotificationCount + systemNotificationsUnreadCount}
                             isBellActive={false}
                         />
                         <Link href="/cart" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
@@ -480,7 +480,7 @@ function Header() {
                     {/* MOBILE MENU BUTTON & LANGUAGE TOGGLE (MOBILE) */}
                     <div className="lg:hidden flex items-center gap-2">
                         <NotificationDropdown
-                            unreadCount={0}
+                            unreadCount={unreadNotificationCount + systemNotificationsUnreadCount}
                             isBellActive={false}
                         />
                         <Link href="/cart" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
