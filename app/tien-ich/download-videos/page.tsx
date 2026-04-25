@@ -1,0 +1,215 @@
+'use client';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import HeaderMMO from '@/app/components/ui/forum/HeaderMMO';
+import NotifiMMO from '@/app/components/ui/forum/NotifiMMO';
+import { useState } from 'react';
+import { Download, AlertCircle, CheckCircle, Loader, ArrowLeft } from 'lucide-react';
+
+function DownloadVideos() {
+    const router = useRouter();
+    const [videoUrl, setVideoUrl] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+
+    const supportedPlatforms = [
+        { name: 'Facebook', icon: '/images/facebook_gif.gif', pattern: 'facebook.com|fb.watch' },
+        { name: 'TikTok', icon: '/images/tiktok_gif.gif', pattern: 'tiktok.com|vm.tiktok' },
+        { name: 'Instagram', icon: '/images/ig_gif.gif', pattern: 'instagram.com' },
+        { name: 'YouTube', icon: '/images/youtube_gif.gif', pattern: 'youtube.com|youtu.be' },
+    ];
+
+    const detectPlatform = (url: string) => {
+        for (const platform of supportedPlatforms) {
+            if (new RegExp(platform.pattern).test(url)) {
+                return platform.name;
+            }
+        }
+        return null;
+    };
+
+    const handleDownload = async () => {
+        if (!videoUrl.trim()) {
+            setMessage({ type: 'error', text: 'Vui lòng nhập link video' });
+            return;
+        }
+
+        const platform = detectPlatform(videoUrl);
+        if (!platform) {
+            setMessage({ type: 'error', text: 'Link không được hỗ trợ. Vui lòng sử dụng link từ Facebook, TikTok, Instagram hoặc YouTube' });
+            return;
+        }
+
+        setIsLoading(true);
+        setMessage({ type: 'info', text: 'Đang xử lý...' });
+
+        try {
+            const response = await fetch('/api/download-video', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: videoUrl,
+                    platform: platform,
+                }),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message || 'Lỗi khi tải video');
+            }
+
+            // Get the blob from response
+            const blob = await response.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+
+            // Generate filename based on platform and timestamp
+            const timestamp = new Date().toISOString().slice(0, 10);
+            a.download = `video_${platform.toLowerCase()}_${timestamp}.mp4`;
+
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(downloadUrl);
+            document.body.removeChild(a);
+
+            setMessage({ type: 'success', text: 'Tải video thành công!' });
+            setVideoUrl('');
+        } catch (error) {
+            setMessage({
+                type: 'error',
+                text: error instanceof Error ? error.message : 'Lỗi khi tải video. Vui lòng thử lại.'
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handlePaste = async () => {
+        try {
+            const text = await navigator.clipboard.readText();
+            setVideoUrl(text);
+            setMessage(null);
+        } catch {
+            setMessage({ type: 'error', text: 'Không thể truy cập clipboard' });
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-100">
+            <HeaderMMO />
+            <NotifiMMO />
+            <div className="px-4 pt-4">
+                <button
+                    onClick={() => router.back()}
+                    className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:text-gray-900 bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+                >
+                    <ArrowLeft size={20} />
+                    <span className="font-semibold">Quay lại</span>
+                </button>
+            </div>
+            <div className="container mx-auto px-4 py-8">
+                <div className="max-w-2xl mx-auto">
+                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Tải Video Từ Link</h1>
+                    <p className="text-lg text-gray-700 mb-8">Công cụ tải video nhanh chóng và dễ dàng từ các nền tảng phổ biến</p>
+
+                    {/* Supported Platforms */}
+                    <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Nền tảng được hỗ trợ</h2>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {supportedPlatforms.map((platform) => (
+                                <div key={platform.name} className="bg-linear-to-br from-orange-50 to-orange-100 rounded-lg p-4 text-center border-2 border-orange-200 flex flex-col items-center justify-center">
+                                    <div className="w-12 h-12 mb-2 relative">
+                                        <Image src={platform.icon} alt={platform.name} fill className="object-contain" />
+                                    </div>
+                                    <p className="font-semibold text-gray-900">{platform.name}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Input Form */}
+                    <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <label className="block text-sm font-semibold text-gray-900 mb-3">Dán link video của bạn</label>
+                        <div className="flex flex-col sm:flex-row gap-2 mb-4">
+                            <input
+                                type="text"
+                                value={videoUrl}
+                                onChange={(e) => {
+                                    setVideoUrl(e.target.value);
+                                    setMessage(null);
+                                }}
+                                placeholder="Ví dụ: https://www.facebook.com/video/..."
+                                className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-orange-500 transition"
+                                onKeyPress={(e) => e.key === 'Enter' && handleDownload()}
+                            />
+                            <button
+                                onClick={handlePaste}
+                                className="px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white font-semibold rounded-lg transition whitespace-nowrap"
+                            >
+                                Dán link
+                            </button>
+                        </div>
+
+                        {/* Messages */}
+                        {message && (
+                            <div className={`flex items-center gap-2 p-3 rounded-lg mb-4 ${message.type === 'success' ? 'bg-green-50 border-l-4 border-green-500 text-green-800' :
+                                message.type === 'error' ? 'bg-red-50 border-l-4 border-red-500 text-red-800' :
+                                    'bg-blue-50 border-l-4 border-blue-500 text-blue-800'
+                                }`}>
+                                {message.type === 'success' && <CheckCircle size={20} />}
+                                {message.type === 'error' && <AlertCircle size={20} />}
+                                {message.type === 'info' && <Loader size={20} className="animate-spin" />}
+                                <span>{message.text}</span>
+                            </div>
+                        )}
+
+                        {/* Download Button */}
+                        <button
+                            onClick={handleDownload}
+                            disabled={isLoading || !videoUrl.trim()}
+                            className={`w-full py-3 px-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition ${isLoading || !videoUrl.trim()
+                                ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
+                                : 'bg-linear-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-lg'
+                                }`}
+                        >
+                            {isLoading ? (
+                                <>
+                                    <Loader size={20} className="animate-spin" />
+                                    Đang tải...
+                                </>
+                            ) : (
+                                <>
+                                    <Download size={20} />
+                                    Tải Video
+                                </>
+                            )}
+                        </button>
+                    </div>
+
+                    {/* Instructions */}
+                    <div className="bg-blue-50 border-l-4 border-blue-500 rounded-lg p-6">
+                        <h3 className="font-semibold text-blue-900 mb-3">📌 Hướng dẫn sử dụng</h3>
+                        <ul className="space-y-2 text-blue-800 text-sm">
+                            <li>1. Sao chép link video từ Facebook, TikTok, Instagram hoặc YouTube</li>
+                            <li>2. Dán link vào ô nhập liệu phía trên hoặc click nút &quot;Dán link&quot;</li>
+                            <li>3. Click nút &quot;Tải Video&quot; để bắt đầu tải</li>
+                            <li>4. Video sẽ được tải về máy của bạn</li>
+                        </ul>
+                    </div>
+
+                    {/* Disclaimer */}
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 rounded-lg p-6 mt-6">
+                        <p className="text-yellow-800 text-sm">
+                            <strong>⚠️ Lưu ý:</strong> Công cụ này chỉ dành cho mục đích cá nhân. Vui lòng tôn trọng bản quyền và quyền sở hữu trí tuệ của các nhà sáng tạo.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default DownloadVideos;

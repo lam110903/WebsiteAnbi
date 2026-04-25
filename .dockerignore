@@ -1,0 +1,17 @@
+# Docker ignore file - excludes files from Docker build context
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.local
+.next
+.vercel
+.vscode
+.DS_Store
+*.md
+dist
+build
+coverage
+.turbo
+server.log

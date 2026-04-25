@@ -8,6 +8,7 @@ import Profile from '../../layout/Profile';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
 import NotificationDropdown from './NotificationDropdown';
 
+
 interface NavLink {
     href: string;
     label: string;
@@ -69,6 +70,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                 // { href: '/forum/job/viec-lam-ngay', label: 'Việc làm ngay' },
             ]
         },
+        // { href: '/tien-ich', label: 'Tiện ích' },
         { href: '/ShopMMO', label: 'Cửa hàng' },
     ];
     useEffect(() => {
