@@ -4,6 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Query, DocumentData, CollectionReference } from 'firebase-admin/firestore';
 import connectDB from '@/lib/mongodb';
 import WebUser from '@/lib/models/webUser';
+import { queryCache, getCacheKey } from '@/lib/queryCache';
 
 interface PostData {
   title: string;
@@ -25,23 +26,63 @@ interface LikeRequestBody {
   action?: 'like' | 'unlike' | 'toggle';
 }
 
+interface Author {
+  uid: string;
+  name: string;
+  avatar: string | null;
+  badge: string | null;
+}
+
+interface Post {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  prefix: string;
+  imageUrls: string[];
+  author: Author;
+  createdAt: Date;
+  updatedAt: Date;
+  likes: number;
+  likedBy: string[];
+  commentCount: number;
+}
+
+interface PostsCache {
+  posts: Post[];
+  hasMore: boolean;
+}
+
 /**
  * GET /api/forum/posts
  * Retrieve forum posts with optional filtering
  */
 export async function GET(req: NextRequest) {
   try {
-    const admin = getAdmin();
-    const db = getFirestore(admin);
-    
-    // Connect to MongoDB to fetch user badge data
-    await connectDB();
-    
     // Get query parameters for filtering
     const { searchParams } = new URL(req.url);
     const category = searchParams.get('category');
     const limit = Math.min(Number(searchParams.get('limit')) || 20, 100);
     const offset = Math.max(Number(searchParams.get('offset')) || 0, 0);
+
+    // Check cache first
+    const cacheKey = getCacheKey('forum_posts', { category, limit, offset });
+    const cachedData = queryCache.get<PostsCache>(cacheKey);
+    if (cachedData) {
+      console.log('[API/FORUM/POSTS] Cache hit for category:', category);
+      return NextResponse.json({
+        success: true,
+        data: cachedData.posts,
+        hasMore: cachedData.hasMore,
+        cached: true,
+      });
+    }
+
+    const admin = getAdmin();
+    const db = getFirestore(admin);
+    
+    // Connect to MongoDB to fetch user badge data
+    await connectDB();
 
     let query: Query<DocumentData> | CollectionReference<DocumentData> = db.collection('forumPosts');
 
@@ -49,56 +90,73 @@ export async function GET(req: NextRequest) {
       query = db.collection('forumPosts').where('category', '==', category);
     }
 
-    const snapshot = await (query as Query<DocumentData> | CollectionReference<DocumentData>)
-      .orderBy('createdAt', 'desc')
-      .limit(limit + 1)
-      .offset(offset)
-      .get();
-
-    const posts = await Promise.all(snapshot.docs.map(async (doc) => {
-      const data = doc.data();
-      const storedCommentCount = Number(data.commentCount ?? data.comments ?? 0);
-
-      let commentCount = storedCommentCount;
-      if (commentCount <= 0) {
-        const commentSnapshot = await db
-          .collection('forumComments')
-          .where('postId', '==', doc.id)
-          .get();
-        commentCount = commentSnapshot.size;
+    let snapshot;
+    try {
+      // Query without orderBy to avoid composite index requirement
+      snapshot = await (query as Query<DocumentData> | CollectionReference<DocumentData>)
+        .limit((limit + 1) * 2)
+        .get();
+    } catch (firestoreError: unknown) {
+      // Handle Firestore quota exceeded (error code 8)
+      const error = firestoreError as { code?: number; details?: string };
+      if (error.code === 8) {
+        console.warn('[API/FORUM/POSTS] Firestore quota exhausted for category:', category);
+        // Return empty data when quota exhausted
+        return NextResponse.json({
+          success: true,
+          data: [],
+          hasMore: false,
+          quotaExhausted: true,
+          message: 'Service temporarily limited, please try again later',
+        });
       }
+      throw firestoreError;
+    }
 
-      // Fetch user badge from MongoDB WebUser
-      let badge: string | null = null;
+    // Fetch user badges in batch to avoid N+1 queries
+    const authorUids = [...new Set(snapshot.docs.map(doc => doc.data().authorUid))];
+    const userBadgeMap = new Map<string, string | null>();
+    
+    if (authorUids.length > 0) {
       try {
-        const webUser = await WebUser.findOne({ uid: data.authorUid }).lean();
-        console.log(`[API/FORUM/POSTS] User ${data.authorUid} - group: ${webUser?.group}`);
-        
-        if (webUser?.group) {
-          // Map group to badge - case insensitive
-          const groupLower = webUser.group.toLowerCase();
+        const webUsers = await WebUser.find({ uid: { $in: authorUids } }).lean();
+        authorUids.forEach(uid => {
+          const webUser = webUsers.find(u => u.uid === uid);
+          let badge: string | null = null;
           
-          // Check for multi-word groups first
-          if (groupLower.includes('vip member')) {
-            badge = 'vip_member';
-          } else if (groupLower.includes('member plus')) {
-            badge = 'member_plus';
-          } else {
-            // Single-word group mapping
-            const groupToBadge: Record<string, string> = {
-              'member': 'member',
-              'vip': 'vip',
-              'admin': 'admin',
-              'moderator': 'moderator',
-              'verified': 'verified',
-            };
-            badge = groupToBadge[groupLower] || null;
+          if (webUser?.group) {
+            const groupLower = webUser.group.toLowerCase();
+            if (groupLower.includes('vip member')) {
+              badge = 'vip_member';
+            } else if (groupLower.includes('member plus')) {
+              badge = 'member_plus';
+            } else {
+              const groupToBadge: Record<string, string> = {
+                'member': 'member',
+                'vip': 'vip',
+                'admin': 'admin',
+                'moderator': 'moderator',
+                'verified': 'verified',
+              };
+              badge = groupToBadge[groupLower] || null;
+            }
           }
-          console.log(`[API/FORUM/POSTS] Mapped badge: ${badge}`);
-        }
+          userBadgeMap.set(uid, badge);
+        });
       } catch (err) {
-        console.error(`[API/FORUM/POSTS] Error fetching badge for user ${data.authorUid}:`, err);
+        console.error('[API/FORUM/POSTS] Error fetching badges in batch:', err);
       }
+    }
+
+    // Sort, paginate and map on client side
+    const sortedDocs = snapshot.docs
+      .sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0))
+      .slice(offset, offset + limit + 1);
+
+    const posts = sortedDocs.map((doc) => {
+      const data = doc.data();
+      // Use stored comment count, trust denormalized data
+      const commentCount = Number(data.commentCount ?? data.comments ?? 0);
 
       return {
         id: doc.id,
@@ -111,7 +169,7 @@ export async function GET(req: NextRequest) {
           uid: data.authorUid,
           name: data.authorName || 'Anonymous',
           avatar: data.authorAvatar || null,
-          badge,
+          badge: userBadgeMap.get(data.authorUid) || null,
         },
         createdAt: data.createdAt?.toDate?.() || new Date(),
         updatedAt: data.updatedAt?.toDate?.() || new Date(),
@@ -119,13 +177,29 @@ export async function GET(req: NextRequest) {
         likedBy: data.likedBy || [],
         commentCount,
       };
-    }));
-
-    return NextResponse.json({
-      success: true,
-      data: posts,
-      hasMore: snapshot.docs.length > limit,
     });
+
+    const hasMore = sortedDocs.length > limit;
+    const resultData = { posts: posts.slice(0, limit), hasMore };
+
+    // Cache for 5 minutes to survive quota exhaustion periods
+    queryCache.set(cacheKey, resultData, 300);
+
+    // Only show "no posts" message if we actually have 0 posts and didn't just get them
+    const response = {
+      success: true,
+      data: resultData.posts,
+      hasMore,
+      ...(resultData.posts.length === 0 && { message: `No posts found for category: ${category || 'all'}` }),
+    };
+
+    console.log('[API/FORUM/POSTS] Returning posts:', {
+      category,
+      postsCount: resultData.posts.length,
+      hasMore,
+    });
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error('[API/FORUM/POSTS] GET Error:', error);
     return NextResponse.json(
@@ -388,7 +462,6 @@ export async function DELETE(req: NextRequest) {
     // Nếu là người dùng thường, chỉ cho xóa bài của mình
     let isAdmin = false;
     if (decodedToken && typeof decodedToken === 'object' && 'admin' in decodedToken) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       isAdmin = Boolean((decodedToken as Record<string, unknown>).admin);
     } else if (decodedToken && typeof decodedToken === 'object' && 'uid' in decodedToken) {
       // Nếu dùng Firebase custom claims

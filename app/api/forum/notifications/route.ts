@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdmin } from '@/lib/firebaseAdmin';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { queryCache, getCacheKey } from '@/lib/queryCache';
 
 interface DecodedToken {
   uid: string;
@@ -10,6 +11,22 @@ interface DecodedToken {
 interface MarkReadBody {
   id?: string;
   markAllAsRead?: boolean;
+}
+
+interface Notification {
+  id: string;
+  type: string;
+  actorUid: string;
+  actorName: string;
+  actorAvatar: string | null;
+  postId: string;
+  commentId: string;
+  postTitle: string;
+  jobId: string;
+  jobTitle: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
 }
 
 const verifyUser = async (req: NextRequest): Promise<DecodedToken | null> => {
@@ -39,41 +56,78 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const admin = getAdmin();
     const { searchParams } = new URL(req.url);
     const limit = Math.min(Number(searchParams.get('limit')) || 50, 100);
 
+    // Check cache first
+    const cacheKey = getCacheKey('notifications', { uid: decodedToken.uid, limit });
+    const cachedData = queryCache.get<Notification[]>(cacheKey);
+    if (cachedData) {
+      console.log('[API/FORUM/NOTIFICATIONS] Cache hit for user:', decodedToken.uid);
+      return NextResponse.json({
+        success: true,
+        data: cachedData,
+        cached: true,
+      });
+    }
+
+    const admin = getAdmin();
     const db = getFirestore(admin);
-    const snapshot = await db
-      .collection('forumNotifications')
-      .where('recipientUid', '==', decodedToken.uid)
-      .get();
+    
+    try {
+      // Query without orderBy first to avoid composite index requirement
+      const snapshot = await db
+        .collection('forumNotifications')
+        .where('recipientUid', '==', decodedToken.uid)
+        .limit(limit * 2)
+        .get();
 
-    const notifications = snapshot.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        type: data.type || 'post_like',
-        actorUid: data.actorUid || '',
-        actorName: data.actorName || 'Một người dùng',
-        actorAvatar: data.actorAvatar || null,
-        postId: data.postId || '',
-        commentId: data.commentId || '',
-        postTitle: data.postTitle || 'bài viết của bạn',
-        jobId: data.jobId || '',
-        jobTitle: data.jobTitle || 'công việc',
-        message: data.message || '',
-        isRead: Boolean(data.isRead),
-        createdAt: data.createdAt?.toDate?.()?.toISOString() || new Date().toISOString(),
-      };
-    })
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, limit);
+      const notifications = snapshot.docs
+        .map((doc) => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            type: data.type || 'post_like',
+            actorUid: data.actorUid || '',
+            actorName: data.actorName || 'Một người dùng',
+            actorAvatar: data.actorAvatar || null,
+            postId: data.postId || '',
+            commentId: data.commentId || '',
+            postTitle: data.postTitle || 'bài viết của bạn',
+            jobId: data.jobId || '',
+            jobTitle: data.jobTitle || 'công việc',
+            message: data.message || '',
+            isRead: Boolean(data.isRead),
+            createdAt: data.createdAt?.toDate?.()?.toISOString() || new Date().toISOString(),
+          };
+        })
+        // Sort and limit on client side (less data = smaller quota impact)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, limit);
 
-    return NextResponse.json({
-      success: true,
-      data: notifications,
-    });
+      // Cache for 5 minutes to survive quota exhaustion periods
+      queryCache.set(cacheKey, notifications, 300);
+
+      return NextResponse.json({
+        success: true,
+        data: notifications,
+        message: notifications.length === 0 ? 'No new notifications' : undefined,
+      });
+    } catch (firestoreError: unknown) {
+      // Handle Firestore quota exceeded (error code 8)
+      const error = firestoreError as { code?: number; details?: string };
+      if (error.code === 8) {
+        console.warn('[API/FORUM/NOTIFICATIONS] Firestore quota exhausted, returning empty data');
+        // Return empty array when quota exhausted (better than 500 error)
+        return NextResponse.json({
+          success: true,
+          data: [],
+          quotaExhausted: true,
+          message: 'Service temporarily limited, please try again later',
+        });
+      }
+      throw firestoreError;
+    }
   } catch (error) {
     console.error('[API/FORUM/NOTIFICATIONS] GET Error:', error);
     return NextResponse.json(
@@ -104,6 +158,7 @@ export async function PATCH(req: NextRequest) {
         .collection('forumNotifications')
         .where('recipientUid', '==', decodedToken.uid)
         .where('isRead', '==', false)
+        .limit(500)
         .get();
 
       const batch = db.batch();

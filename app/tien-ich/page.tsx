@@ -1,9 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { ThumbsUp, FileText, Download, ShoppingCart, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare } from 'lucide-react';
+import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare } from 'lucide-react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
-import { title } from 'process';
 
 interface Utility {
     id: number;
@@ -55,14 +53,14 @@ function Utilities() {
             icon: <QrCode size={36} className="text-orange-500" />,
             title: 'TẠO QR CODE',
             description: 'Tạo mã QR chuyên nghiệp cho liên kết, văn bản và thông tin liên hệ',
-            link: '/tien-ich/qr-code-generator',
+            link: '/tien-ich/qr-code-create',
         },
         {
             id: 7,
             icon: <Gamepad2 size={36} className="text-orange-500" />,
             title: 'MUA THẺ GAME VÀ DỊCH VỤ',
             description: 'Mua thẻ game và dịch vụ trực tuyến với giá cả cạnh tranh và giao hàng nhanh chóng',
-            link: '/tien-ich/other',
+            link: 'https://www.anbi.vn/product/san-pham-so/category/Th%E1%BA%BB%20Game',
         },
         {
             id: 8,
@@ -132,7 +130,7 @@ function Utilities() {
                 </div>
 
                 {/* Divider */}
-                <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent mb-12"></div>
+                <div className="h-px bg-linear-to-r from-transparent via-gray-200 to-transparent mb-12"></div>
             </div>
         </div>
     );

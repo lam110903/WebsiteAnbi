@@ -108,8 +108,19 @@ function Header() {
 
         fetchUnreadCount();
 
-        // Poll every 10 seconds
-        const interval = window.setInterval(fetchUnreadCount, 10_000);
+        // Poll every 60 seconds (giảm từ 10s xuống 60s để tiết kiệm Firestore quota)
+        const interval = window.setInterval(fetchUnreadCount, 60_000);
+
+        // Stop polling when tab is not visible (tiết kiệm thêm khi user không xem)
+        const handleVisibilityChange = () => {
+            if (document.hidden) {
+                clearInterval(interval);
+            } else {
+                // Resume polling khi tab active lại
+                fetchUnreadCount();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
         // Listen for notification read event
         const handleNotificationRead = () => {
@@ -123,6 +134,7 @@ function Header() {
         return () => {
             cancelled = true;
             window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('bellNotificationRead', handleNotificationRead);
             window.removeEventListener('focus', handleFocus);
         };

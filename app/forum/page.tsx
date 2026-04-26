@@ -54,6 +54,7 @@ function ForumPage() {
     const [selectedPrefix, setSelectedPrefix] = useState<string | null>(null);
     const [isSearchMode, setIsSearchMode] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [quotaExhausted, setQuotaExhausted] = useState(false);
 
     const targetPostId = searchParams?.get('postId');
     const tab = searchParams?.get('tab');
@@ -96,6 +97,15 @@ function ForumPage() {
                         throw new Error('Failed to search posts');
                     }
                     const data = await response.json();
+
+                    // Check if quota is exhausted
+                    if (data.quotaExhausted) {
+                        setQuotaExhausted(true);
+                        console.warn('[ForumPage] Firestore quota exhausted during search');
+                    } else {
+                        setQuotaExhausted(false);
+                    }
+
                     const fetchedPosts = data.data.map((post: Record<string, unknown>) => ({
                         id: post.id,
                         title: post.title,
@@ -126,7 +136,21 @@ function ForumPage() {
                         throw new Error('Failed to fetch posts');
                     }
                     const data = await response.json();
-                    console.log('[ForumPage] API Response - Posts count:', data.data?.length);
+
+                    // Check if quota is exhausted
+                    if (data.quotaExhausted) {
+                        setQuotaExhausted(true);
+                        console.warn('[ForumPage] Firestore quota exhausted - service temporarily limited');
+                    } else {
+                        setQuotaExhausted(false);
+                    }
+
+                    console.log('[ForumPage] API Response:', {
+                        postsCount: data.data?.length,
+                        quotaExhausted: data.quotaExhausted,
+                        message: data.message,
+                    });
+
                     data.data?.forEach((post: Record<string, unknown>, idx: number) => {
                         console.log(`[ForumPage] Post ${idx + 1}:`, {
                             id: post.id,
@@ -500,6 +524,17 @@ function ForumPage() {
                 {isLoading ? (
                     <div className="mx-auto max-w-3xl px-4 py-6 text-center">
                         <p className="text-gray-500">Đang tải bài viết...</p>
+                    </div>
+                ) : quotaExhausted ? (
+                    <div className="mx-auto max-w-3xl px-4 py-10">
+                        <div className="rounded-2xl border border-dashed border-yellow-200 bg-yellow-50/40 p-8 text-center">
+                            <p className="text-sm font-medium text-yellow-700">
+                                ⚠️ Dịch vụ tạm thời bị hạn chế do quá tải
+                            </p>
+                            <p className="mt-2 text-xs text-yellow-600">
+                                Vui lòng thử lại sau vài phút
+                            </p>
+                        </div>
                     </div>
                 ) : filteredPosts.length === 0 ? (
                     <div className="mx-auto max-w-3xl px-4 py-10">

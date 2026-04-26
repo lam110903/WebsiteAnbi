@@ -3,14 +3,24 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import HeaderMMO from '@/app/components/ui/forum/HeaderMMO';
 import NotifiMMO from '@/app/components/ui/forum/NotifiMMO';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, AlertCircle, CheckCircle, Loader, ArrowLeft } from 'lucide-react';
+import LoginModal from '@/app/components/ui/LoginModal';
+import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 
 function DownloadVideos() {
     const router = useRouter();
+    const { user, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
     const [videoUrl, setVideoUrl] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [showLoginModal, setShowLoginModal] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+
+    useEffect(() => {
+        if (user) {
+            setShowLoginModal(false);
+        }
+    }, [user]);
 
     const supportedPlatforms = [
         { name: 'Facebook', icon: '/images/facebook_gif.gif', pattern: 'facebook.com|fb.watch' },
@@ -29,6 +39,12 @@ function DownloadVideos() {
     };
 
     const handleDownload = async () => {
+        if (!user) {
+            setShowLoginModal(true);
+            setMessage({ type: 'info', text: 'Vui lòng đăng nhập để tải video.' });
+            return;
+        }
+
         if (!videoUrl.trim()) {
             setMessage({ type: 'error', text: 'Vui lòng nhập link video' });
             return;
@@ -41,7 +57,7 @@ function DownloadVideos() {
         }
 
         setIsLoading(true);
-        setMessage({ type: 'info', text: 'Đang xử lý...' });
+        setMessage({ type: 'info', text: 'Đang xử lý, vui lòng chờ trong ít phút...' });
 
         try {
             const response = await fetch('/api/download-video', {
@@ -52,6 +68,7 @@ function DownloadVideos() {
                 body: JSON.stringify({
                     url: videoUrl,
                     platform: platform,
+                    mode: 'proxy',
                 }),
             });
 
@@ -60,13 +77,12 @@ function DownloadVideos() {
                 throw new Error(error.message || 'Lỗi khi tải video');
             }
 
-            // Get the blob from response
+            // Proxy mode returns the real video file from our server, so the browser saves it correctly.
             const blob = await response.blob();
             const downloadUrl = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = downloadUrl;
 
-            // Generate filename based on platform and timestamp
             const timestamp = new Date().toISOString().slice(0, 10);
             a.download = `video_${platform.toLowerCase()}_${timestamp}.mp4`;
 
@@ -94,6 +110,16 @@ function DownloadVideos() {
             setMessage(null);
         } catch {
             setMessage({ type: 'error', text: 'Không thể truy cập clipboard' });
+        }
+    };
+
+    const handleGoogleSignIn = async () => {
+        try {
+            await signInWithGoogle();
+            setShowLoginModal(false);
+        } catch (err) {
+            console.error('Google sign-in failed', err);
+            throw err;
         }
     };
 
@@ -194,9 +220,10 @@ function DownloadVideos() {
                         <h3 className="font-semibold text-blue-900 mb-3">📌 Hướng dẫn sử dụng</h3>
                         <ul className="space-y-2 text-blue-800 text-sm">
                             <li>1. Sao chép link video từ Facebook, TikTok, Instagram hoặc YouTube</li>
-                            <li>2. Dán link vào ô nhập liệu phía trên hoặc click nút &quot;Dán link&quot;</li>
-                            <li>3. Click nút &quot;Tải Video&quot; để bắt đầu tải</li>
-                            <li>4. Video sẽ được tải về máy của bạn</li>
+                            <li>2. Trước khi dán link vui lòng tùy chỉnh âm lượng của video sẽ tải xuống</li>
+                            <li>3. Dán link vào ô nhập liệu phía trên hoặc click nút &quot;Dán link&quot;</li>
+                            <li>4. Click nút &quot;Tải Video&quot; để bắt đầu tải</li>
+                            <li>5. Video sẽ được tải về máy của bạn</li>
                         </ul>
                     </div>
 
@@ -208,6 +235,12 @@ function DownloadVideos() {
                     </div>
                 </div>
             </div>
+            <LoginModal
+                open={showLoginModal}
+                onClose={() => setShowLoginModal(false)}
+                onGoogleSignIn={handleGoogleSignIn}
+                onGoogleSignInRedirect={signInWithGoogleRedirect}
+            />
         </div>
     );
 }
