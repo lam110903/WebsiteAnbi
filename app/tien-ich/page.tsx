@@ -9,6 +9,7 @@ interface Utility {
     title: string;
     description: string;
     link: string;
+    isMaintenance?: boolean;
 }
 
 function Utilities() {
@@ -19,6 +20,7 @@ function Utilities() {
             title: 'ĐÁNH GIÁ CV TỪ CHUYÊN GIA',
             description: 'Đánh giá và cải thiện CV của bạn với chuyên gia hàng đầu trong ngành',
             link: '/tien-ich/cv-review',
+            isMaintenance: true,
         },
         {
             id: 2,
@@ -26,6 +28,7 @@ function Utilities() {
             title: 'PHÂN TÍCH JD (JOB DESCRIPTION)',
             description: 'Phân tích và đánh giá mô tả công việc để hiểu rõ yêu cầu và cơ hội',
             link: '/tien-ich/jd-analysis',
+            isMaintenance: true,
         },
         {
             id: 3,
@@ -40,6 +43,7 @@ function Utilities() {
             title: 'TẢI AUDIO TỪ VIDEO',
             description: 'Trích xuất audio chất lượng cao từ video một cách dễ dàng và nhanh chóng',
             link: '/tien-ich/audio-extraction',
+            isMaintenance: true,
         },
         {
             id: 5,
@@ -47,6 +51,7 @@ function Utilities() {
             title: 'TẠO TRANSCRIPT TỪ AUDIO',
             description: 'Chuyển đổi audio thành văn bản với độ chính xác cao bằng công nghệ AI',
             link: '/tien-ich/transcript-generator',
+            isMaintenance: true,
         },
         {
             id: 6,
@@ -68,6 +73,7 @@ function Utilities() {
             title: 'TIỆN ÍCH TỪ AI',
             description: 'Khám phá các công cụ AI tiên tiến để nâng cao năng suất và sáng tạo của bạn',
             link: '/tien-ich/ai-tools',
+            isMaintenance: true,
         },
     ];
 
@@ -92,15 +98,33 @@ function Utilities() {
                         <a
                             key={utility.id}
                             href={utility.link}
-                            className="group relative bg-white border border-orange-400 rounded-xl p-6 transition-all duration-300 hover:border-orange-500 hover:shadow-md"
+                            onClick={(e) => {
+                                if (utility.isMaintenance) {
+                                    e.preventDefault();
+                                }
+                            }}
+                            aria-disabled={utility.isMaintenance ? true : undefined}
+                            className={`group relative rounded-xl border p-6 transition-all duration-300 ${utility.isMaintenance
+                                ? 'cursor-not-allowed border-gray-300 bg-gray-100 opacity-80'
+                                : 'border-orange-400 bg-white hover:border-orange-500 hover:shadow-md'
+                                }`}
                         >
                             {/* Number Badge */}
                             <div className="absolute top-4 right-4 text-lg font-semibold text-gray-400 group-hover:text-orange-400 transition-colors duration-300">
                                 {String(utility.id).padStart(2, '0')}
                             </div>
 
+                            {utility.isMaintenance && (
+                                <div className="absolute left-4 top-4 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                                    Đang bảo trì
+                                </div>
+                            )}
+
                             {/* Icon Container */}
-                            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-orange-50 border border-orange-100 group-hover:bg-orange-100 transition-colors duration-300">
+                            <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-lg border transition-colors duration-300 ${utility.isMaintenance
+                                ? 'border-gray-300 bg-gray-200'
+                                : 'border-orange-100 bg-orange-50 group-hover:bg-orange-100'
+                                }`}>
                                 {utility.icon}
                             </div>
 
