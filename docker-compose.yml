@@ -10,8 +10,9 @@ services:
     environment:
       - NODE_ENV=production
       - MONGODB_URI=${MONGODB_URI}
-      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - RAPID_API_KEY=${RAPID_API_KEY}
       # Add other env vars from .env.local here
     volumes:
       - /tmp:/tmp
