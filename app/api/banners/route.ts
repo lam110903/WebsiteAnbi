@@ -30,6 +30,15 @@ export async function DELETE(req: Request) {
       if (banner && banner.url) {
         await deleteFromCloudinary(banner.url);
       }
+
+      const remainingBanners = await banners.find({}).sort({ order: 1, createdAt: 1 }).toArray();
+      for (let i = 0; i < remainingBanners.length; i += 1) {
+        await banners.updateOne(
+          { _id: remainingBanners[i]._id },
+          { $set: { order: i } }
+        );
+      }
+
       return NextResponse.json({ success: true });
     } else {
       return NextResponse.json({ error: 'Banner not found or already deleted' }, { status: 404 });
@@ -47,7 +56,14 @@ export async function POST(req: Request) {
     const mongoose = await connectDB();
     if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
     const banners = mongoose.connection.db.collection('banners');
-    const result = await banners.insertOne({ url, alt, link });
+    const count = await banners.countDocuments();
+    const result = await banners.insertOne({
+      url,
+      alt,
+      link,
+      order: count,
+      createdAt: new Date(),
+    });
     return NextResponse.json({ success: true, id: result.insertedId });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
@@ -60,7 +76,7 @@ export async function GET() {
     const mongoose = await connectDB();
     if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
     const banners = mongoose.connection.db.collection('banners');
-    const list = await banners.find({}).toArray();
+    const list = await banners.find({}).sort({ order: 1, createdAt: 1 }).toArray();
     const normalized = list.map((item) => {
       const url = typeof item.url === 'string' ? item.url : '';
       return {
@@ -88,22 +104,55 @@ export async function GET() {
 export async function PATCH(req: Request) {
   try {
     await connectDB();
-    const { id, alt, link } = await req.json();
+    const { id, alt, link, order } = await req.json();
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
     
     const mongoose = await connectDB();
     if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
     const banners = mongoose.connection.db.collection('banners');
+
+    const updateData: Record<string, string | number> = {};
+    if (alt !== undefined) updateData.alt = alt || '';
+    if (link !== undefined) updateData.link = link || '';
+    if (order !== undefined) updateData.order = order;
     
     const result = await banners.updateOne(
       { _id: new mongoose.mongo.ObjectId(id) },
-      { $set: { alt, link } }
+      { $set: updateData }
     );
     
     if (result.matchedCount === 0) {
       return NextResponse.json({ error: 'Banner not found' }, { status: 404 });
     }
     
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}
+
+export async function PUT(req: Request) {
+  try {
+    await connectDB();
+    const { banners: bannerList } = await req.json();
+    if (!Array.isArray(bannerList)) {
+      return NextResponse.json({ error: 'Invalid banner list' }, { status: 400 });
+    }
+
+    const mongoose = await connectDB();
+    if (!mongoose.connection.db) throw new Error('MongoDB connection is not ready');
+    const banners = mongoose.connection.db.collection('banners');
+
+    for (let i = 0; i < bannerList.length; i += 1) {
+      const item = bannerList[i];
+      if (!item?._id) continue;
+
+      await banners.updateOne(
+        { _id: new mongoose.mongo.ObjectId(item._id) },
+        { $set: { order: item.order ?? i } }
+      );
+    }
+
     return NextResponse.json({ success: true });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });

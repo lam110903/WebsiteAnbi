@@ -21,9 +21,12 @@ interface DownloadRequest {
 
 const API_HOST = 'social-media-video-downloader.p.rapidapi.com';
 const API_BASE_URL = `https://${API_HOST}`;
-const RAPID_API_TIMEOUT_MS = 30000;
+// TikTok requires longer timeout (120s) due to WS endpoint initialization
+const RAPID_API_TIMEOUT_MS = 120000;
+const TIKTOK_TIMEOUT_MS = 120000;
 const DOWNLOAD_TIMEOUT_MS = 60000;
 const DOWNLOAD_URL_CACHE_TTL_MS = 90 * 1000;
+const MAX_RETRIES = 2;
 
 type PlatformKey = 'tiktok' | 'facebook' | 'instagram' | 'youtube';
 
@@ -84,21 +87,50 @@ function extractYouTubeVideoId(url: string): string {
     throw new Error(`Could not extract videoId from YouTube URL: ${url}`);
 }
 
-async function callRapidApi(path: string, params: Record<string, string>): Promise<unknown> {
+async function callRapidApi(path: string, params: Record<string, string>, platform?: string): Promise<unknown> {
     const apiKey = process.env.RAPID_API_KEY;
     if (!apiKey) throw new Error('RAPID_API_KEY not configured');
 
-    const response = await axios.get(`${API_BASE_URL}${path}`, {
-        params,
-        headers: {
-            'x-rapidapi-key': apiKey,
-            'x-rapidapi-host': API_HOST,
-            'Content-Type': 'application/json',
-        },
-        timeout: RAPID_API_TIMEOUT_MS,
-    });
+    // Use longer timeout for TikTok due to WS endpoint initialization
+    const timeoutMs = platform?.toLowerCase() === 'tiktok' ? TIKTOK_TIMEOUT_MS : RAPID_API_TIMEOUT_MS;
 
-    return response.data;
+    let lastError: Error | null = null;
+
+    // Retry logic for TikTok with exponential backoff
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        try {
+            const response = await axios.get(`${API_BASE_URL}${path}`, {
+                params,
+                headers: {
+                    'x-rapidapi-key': apiKey,
+                    'x-rapidapi-host': API_HOST,
+                    'Content-Type': 'application/json',
+                },
+                timeout: timeoutMs,
+            });
+
+            return response.data;
+        } catch (error) {
+            lastError = error as Error;
+            
+            // Don't retry if it's an auth error
+            if (lastError.message.includes('401') || lastError.message.includes('403')) {
+                throw lastError;
+            }
+
+            // For TikTok timeouts, retry with exponential backoff
+            if (platform?.toLowerCase() === 'tiktok' && attempt < MAX_RETRIES) {
+                const delayMs = Math.pow(2, attempt) * 1000; // 1s, 2s
+                console.warn(`[Download] TikTok retry ${attempt + 1}/${MAX_RETRIES} after ${delayMs}ms - ${lastError.message}`);
+                await new Promise(resolve => setTimeout(resolve, delayMs));
+                continue;
+            }
+
+            throw lastError;
+        }
+    }
+
+    throw lastError || new Error('Failed to call RapidAPI after retries');
 }
 
 function extractUpstreamErrorMessage(data: unknown): string | null {
@@ -148,7 +180,7 @@ async function fetchFacebookMetadataWithFallback(url: string): Promise<unknown> 
 
     for (const attempt of attempts) {
         try {
-            const response = await callRapidApi(attempt.path, attempt.params);
+            const response = await callRapidApi(attempt.path, attempt.params, 'facebook');
             const upstreamError = extractUpstreamErrorMessage(response);
 
             if (upstreamError) {
@@ -170,14 +202,14 @@ async function fetchFacebookMetadataWithFallback(url: string): Promise<unknown> 
 async function fetchVideoMetadata(platformKey: PlatformKey, url: string): Promise<unknown> {
     switch (platformKey) {
         case 'tiktok':
-            return callRapidApi('/tiktok/v3/post/details', { url });
+            return callRapidApi('/tiktok/v3/post/details', { url }, 'tiktok');
         case 'facebook':
             return fetchFacebookMetadataWithFallback(url);
         case 'instagram':
             return callRapidApi('/instagram/v3/media/post/details', {
                 url,
                 renderableFormats: '720p,highres',
-            });
+            }, 'instagram');
         case 'youtube': {
             const videoId = extractYouTubeVideoId(url);
             return callRapidApi('/youtube/v3/video/details', {
@@ -185,7 +217,7 @@ async function fetchVideoMetadata(platformKey: PlatformKey, url: string): Promis
                 urlAccess: 'normal',
                 renderableFormats: '720p,highres',
                 getTranscript: 'false',
-            });
+            }, 'youtube');
         }
         default:
             throw new Error(`Platform ${platformKey} not supported. Supported: TikTok, Facebook, Instagram, YouTube`);
@@ -619,7 +651,7 @@ export async function POST(request: NextRequest) {
         let statusCode = 500;
 
         if (errorMessage.includes('RAPID_API_KEY')) {
-            userMessage = 'Máy chủ chưa được cấu hình. Liên hệ quản trị viên để thiết lập khóa API.';
+            userMessage = 'Máy chủ chưa được cấu hình. Vui lòng:\n1. Đăng ký tại https://rapidapi.com/\n2. Tìm "Social Media Video Downloader" API\n3. Sao chép API key vào .env.local (RAPID_API_KEY)\n4. Khởi động lại server';
             statusCode = 503;
         } else if (errorMessage.includes('not supported')) {
             userMessage = 'Platform không được hỗ trợ. Vui lòng dùng: TikTok, Facebook, Instagram hoặc YouTube.';
@@ -631,13 +663,13 @@ export async function POST(request: NextRequest) {
             userMessage = 'Không thể tải video. Video có thể:\n- Là video riêng tư\n- Đã bị xóa\n- Link không hợp lệ\n\nVui lòng kiểm tra lại URL.';
             statusCode = 400;
         } else if (errorMessage.includes('403') || errorMessage.includes('Forbidden')) {
-            userMessage = 'API key không hợp lệ hoặc đã hết quota. Vui lòng kiểm tra RapidAPI dashboard.';
+            userMessage = 'API key không hợp lệ hoặc đã hết quota. Vui lòng:\n1. Kiểm tra RapidAPI dashboard\n2. Đảm bảo API key được dán vào .env.local\n3. Kiểm tra xem free tier có còn hạn không';
             statusCode = 403;
         } else if (errorMessage.includes('404') || errorMessage.includes('Not Found')) {
             userMessage = 'Không thể lấy video. Link có thể không hợp lệ hoặc video không tồn tại.';
             statusCode = 404;
         } else if (errorMessage.includes('timeout') || errorMessage.includes('timed out')) {
-            userMessage = 'Video quá lớn hoặc máy chủ bận. Vui lòng thử lại sau.';
+            userMessage = 'Quá hạn thời gian. Video quá lớn hoặc máy chủ RapidAPI bận. Vui lòng:\n1. Thử lại sau vài phút\n2. Thử với video khác\n3. Kiểm tra kết nối internet';
             statusCode = 504;
         } else if (errorMessage.includes('Cannot extract video URL')) {
             userMessage = 'Không thể trích xuất video từ response. API format có thể đã thay đổi hoặc video không khả dụng.';

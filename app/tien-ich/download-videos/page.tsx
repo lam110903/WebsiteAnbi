@@ -8,6 +8,13 @@ import { Download, AlertCircle, CheckCircle, Loader, ArrowLeft } from 'lucide-re
 import LoginModal from '@/app/components/ui/LoginModal';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 
+type DownloadApiSuccess = {
+    success?: boolean;
+    mode?: 'direct' | 'proxy';
+    downloadUrl?: string;
+    fileName?: string;
+};
+
 function DownloadVideos() {
     const router = useRouter();
     const { user, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
@@ -60,7 +67,42 @@ function DownloadVideos() {
         setMessage({ type: 'info', text: 'Đang xử lý, vui lòng chờ trong ít phút...' });
 
         try {
-            const response = await fetch('/api/download-video', {
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const fallbackFileName = `video_${platform.toLowerCase()}_${timestamp}.mp4`;
+
+            // Prefer direct mode on production to avoid proxy stream interruptions (ERR_FAILED 200).
+            const directResponse = await fetch('/api/download-video', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: videoUrl,
+                    platform: platform,
+                    mode: 'direct',
+                }),
+            });
+
+            if (directResponse.ok) {
+                const directPayload = (await directResponse.json()) as DownloadApiSuccess;
+                if (directPayload.downloadUrl) {
+                    const a = document.createElement('a');
+                    a.href = directPayload.downloadUrl;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.download = directPayload.fileName || fallbackFileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+
+                    setMessage({ type: 'success', text: 'Đã lấy link tải thành công!' });
+                    setVideoUrl('');
+                    return;
+                }
+            }
+
+            // Fallback to proxy mode if direct link is unavailable.
+            const proxyResponse = await fetch('/api/download-video', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -72,19 +114,23 @@ function DownloadVideos() {
                 }),
             });
 
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.message || 'Lỗi khi tải video');
+            if (!proxyResponse.ok) {
+                let errorMessage = 'Lỗi khi tải video';
+                try {
+                    const error = (await proxyResponse.json()) as { message?: string };
+                    if (error?.message) errorMessage = error.message;
+                } catch {
+                    // Keep default message if response body is not JSON.
+                }
+                throw new Error(errorMessage);
             }
 
             // Proxy mode returns the real video file from our server, so the browser saves it correctly.
-            const blob = await response.blob();
+            const blob = await proxyResponse.blob();
             const downloadUrl = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = downloadUrl;
-
-            const timestamp = new Date().toISOString().slice(0, 10);
-            a.download = `video_${platform.toLowerCase()}_${timestamp}.mp4`;
+            a.download = fallbackFileName;
 
             document.body.appendChild(a);
             a.click();
@@ -94,9 +140,13 @@ function DownloadVideos() {
             setMessage({ type: 'success', text: 'Tải video thành công!' });
             setVideoUrl('');
         } catch (error) {
+            const errorText = error instanceof Error ? error.message : String(error);
+            const isNetworkError = errorText.toLowerCase().includes('failed to fetch') || errorText.toLowerCase().includes('networkerror');
             setMessage({
                 type: 'error',
-                text: error instanceof Error ? error.message : 'Lỗi khi tải video. Vui lòng thử lại.'
+                text: isNetworkError
+                    ? 'Kết nối tải video bị gián đoạn (ERR_FAILED). Vui lòng thử lại, tắt VPN/extension chặn quảng cáo, hoặc tải lại trang.'
+                    : errorText || 'Lỗi khi tải video. Vui lòng thử lại.'
             });
         } finally {
             setIsLoading(false);

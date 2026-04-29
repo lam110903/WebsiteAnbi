@@ -9,6 +9,7 @@ export interface BannerItem {
     urlTablet?: string;
     alt?: string;
     link?: string;
+    order?: number;
 }
 
 const FALLBACK_BANNERS: BannerItem[] = [
@@ -18,6 +19,14 @@ const FALLBACK_BANNERS: BannerItem[] = [
         link: "/services/design-web",
     },
 ];
+
+function sortBanners(items: BannerItem[]) {
+    return [...items].sort((left, right) => {
+        const leftOrder = typeof left.order === 'number' ? left.order : Number.MAX_SAFE_INTEGER;
+        const rightOrder = typeof right.order === 'number' ? right.order : Number.MAX_SAFE_INTEGER;
+        return leftOrder - rightOrder;
+    });
+}
 
 export default function Banner() {
     const [banners, setBanners] = useState<BannerItem[]>(FALLBACK_BANNERS);
@@ -35,7 +44,7 @@ export default function Banner() {
                 if (!res.ok) return;
                 const data = await res.json();
                 if (Array.isArray(data.banners) && data.banners.length > 0) {
-                    setBanners(data.banners);
+                    setBanners(sortBanners(data.banners));
                 }
             } catch {
                 // Keep fallback banners on network failure
@@ -52,6 +61,12 @@ export default function Banner() {
         }, 5000);
         return () => clearInterval(timer);
     }, [banners]);
+
+    useEffect(() => {
+        if (index >= banners.length) {
+            setIndex(0);
+        }
+    }, [index, banners.length]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -90,7 +105,7 @@ export default function Banner() {
         });
     }, [banners]);
 
-    const currentBanner = banners[index] ?? FALLBACK_BANNERS[0];
+    const currentBanner = banners[index] ?? banners[0] ?? FALLBACK_BANNERS[0];
     const currentSrc = viewport === 'mobile'
         ? (currentBanner.urlMobile || currentBanner.url)
         : viewport === 'tablet'
@@ -112,7 +127,7 @@ export default function Banner() {
     );
 
     return (
-        <div className="relative w-full h-80 md:h-[530px] overflow-hidden flex items-center justify-center -mt-6">
+        <div className="relative w-full h-80 md:h-132.5 overflow-hidden flex items-center justify-center -mt-6">
             <div className="absolute top-0 left-0 w-full h-full z-10">
                 {currentBanner.link ? (
                     <Link href={currentBanner.link} className="block w-full h-full" aria-label={currentBanner.alt || "Banner"}>

@@ -9,6 +9,7 @@ interface Banner {
     url: string;
     alt?: string;
     link?: string;
+    order?: number;
 }
 
 interface SliderImage {
@@ -212,10 +213,63 @@ function InterfaceManagementPage() {
         }
     };
 
-    // Thêm hàm xử lý lưu toàn bộ cấu hình banner (nếu cần)
-    const handleSaveBanners = () => {
-        console.log('Dữ liệu Banners sẽ gửi đi:', banners);
-        showModal('CHỨC NĂNG (MOCK): Đã gửi dữ liệu Banners lên Backend để lưu.');
+    const persistBannerOrder = async (bannerList: Banner[]) => {
+        const res = await fetch('/api/banners', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                banners: bannerList.map((banner, index) => ({
+                    _id: banner._id,
+                    order: index,
+                })),
+            }),
+        });
+        return res.json();
+    };
+
+    const handleReorderBanner = async (bannerId: string, direction: 'up' | 'down') => {
+        const currentIndex = banners.findIndex((banner) => banner._id === bannerId);
+        if (currentIndex === -1) return;
+
+        const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+        if (targetIndex < 0 || targetIndex >= banners.length) return;
+
+        const nextBanners = [...banners];
+        const [movedBanner] = nextBanners.splice(currentIndex, 1);
+        nextBanners.splice(targetIndex, 0, movedBanner);
+
+        setBanners(nextBanners.map((banner, index) => ({ ...banner, order: index })));
+
+        try {
+            const data = await persistBannerOrder(nextBanners);
+            if (data.success) {
+                const listRes = await fetch('/api/banners');
+                const listData = await listRes.json();
+                if (listData.banners) setBanners(listData.banners);
+                showModal('Đã cập nhật thứ tự banner thành công!');
+            } else {
+                showModal('Cập nhật thứ tự banner thất bại: ' + (data.error || 'Không rõ lý do'));
+            }
+        } catch (err) {
+            showModal('Lỗi cập nhật thứ tự banner: ' + String(err));
+        }
+    };
+
+    // Lưu cấu hình banner
+    const handleSaveBanners = async () => {
+        try {
+            const data = await persistBannerOrder(banners);
+            if (data.success) {
+                const listRes = await fetch('/api/banners');
+                const listData = await listRes.json();
+                if (listData.banners) setBanners(listData.banners);
+                showModal('Đã lưu cấu hình banner thành công!');
+            } else {
+                showModal('Lưu cấu hình banner thất bại: ' + (data.error || 'Không rõ lý do'));
+            }
+        } catch (err) {
+            showModal('Lỗi lưu cấu hình banner: ' + String(err));
+        }
     }
 
     // Cập nhật thông tin banner (tên và link)
@@ -507,11 +561,33 @@ function InterfaceManagementPage() {
                                 <p>Chưa có banner nào được tải lên. Nhấn **Thêm Ảnh Banner** để bắt đầu.</p>
                             </div>
                         ) : (
-                            banners.map((banner) => (
+                            banners.map((banner, index) => (
                                 <div
                                     key={banner._id}
                                     className="relative bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group"
                                 >
+                                    <div className="absolute top-3 left-3 z-10 flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-xs font-semibold text-white">
+                                        <span>#{(banner.order ?? index) + 1}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleReorderBanner(banner._id, 'up')}
+                                            disabled={index === 0}
+                                            className="rounded-full bg-white/10 px-1.5 py-0.5 text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+                                            title="Đưa banner lên"
+                                        >
+                                            ↑
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleReorderBanner(banner._id, 'down')}
+                                            disabled={index === banners.length - 1}
+                                            className="rounded-full bg-white/10 px-1.5 py-0.5 text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+                                            title="Đưa banner xuống"
+                                        >
+                                            ↓
+                                        </button>
+                                    </div>
+
                                     {/* Image Preview */}
                                     <div className="w-full h-32 bg-gray-200 flex items-center justify-center text-gray-600 font-medium text-sm">
                                         <img src={banner.url} alt={banner.alt || 'Banner'} style={{ maxWidth: '100%', maxHeight: '120px', objectFit: 'cover' }} />
