@@ -153,7 +153,7 @@ function Header() {
 
     const currentLangText: {
         home: string;
-        about: string;
+
         product: string;
         forum: string;
         contact: string;
@@ -170,7 +170,7 @@ function Header() {
         confirmLogoutConfirm: string;
     } = {
         home: "Trang chủ",
-        about: "Về AnBi",
+
         contact: "Liên hệ",
         product: "Sản phẩm",
         forum: "Diễn đàn",
@@ -469,7 +469,7 @@ function Header() {
                             {/* 💡 CẬP NHẬT: ÁP DỤNG commonLinkClass */}
                             <li><Link href="/forum" className={commonLinkClass(isActivePath('/forum'))}>{currentLangText.forum}</Link></li>
                             <li><Link href="/news" className={commonLinkClass(isActivePath('/news'))}>{currentLangText.news}</Link></li>
-                            <li><Link href="/about" className={commonLinkClass(isActivePath('/about'))}>{currentLangText.about}</Link></li>
+
                             <li><Link href="/contact" className={commonLinkClass(isActivePath('/contact'))}>{currentLangText.contact}</Link></li>
                         </ul>
                     </nav>
@@ -551,12 +551,12 @@ function Header() {
                             >
                                 {currentLangText.news}
                             </Link>
-                            <Link href="/about"
+                            {/* <Link href="/about"
                                 className={mobilePrimaryLinkClass(isActivePath('/about'))}
                                 onClick={() => setOpen(false)}
                             >
                                 {currentLangText.about}
-                            </Link>
+                            </Link> */}
                             <Link href="/contact"
                                 className={mobilePrimaryLinkClass(isActivePath('/contact'))}
                                 onClick={() => setOpen(false)}
