@@ -175,8 +175,8 @@ function DownloadVideos() {
 
     return (
         <div className="min-h-screen bg-gray-100">
-            <HeaderMMO />
             <NotifiMMO />
+            <HeaderMMO />
             <div className="px-4 pt-4">
                 <button
                     onClick={() => router.back()}
