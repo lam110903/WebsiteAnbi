@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from 'next/navigation';
 import HeaderMMO from "../components/ui/forum/HeaderMMO";
 import NotifiMMO from "../components/ui/forum/NotifiMMO";
-import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 
 type RawProduct = Record<string, unknown>;
 
@@ -38,7 +37,6 @@ function formatPrice(v: number) {
 
 function ShopMMOPage() {
     const [products, setProducts] = useState<UIProduct[]>([]);
-    const [rawProducts, setRawProducts] = useState<RawProduct[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState("");
@@ -53,13 +51,7 @@ function ShopMMOPage() {
     // toggle to hide/show products on this page (public view)
     const showProducts = true;
 
-    // user-owned products
-    const { user } = useFirebaseAuth();
     const router = useRouter();
-    const [userProducts, setUserProducts] = useState<UIProduct[]>([]);
-    const [userLoading, setUserLoading] = useState(false);
-    const [userError, setUserError] = useState<string | null>(null);
-    const [debugMode, setDebugMode] = useState(false);
 
     useEffect(() => {
         // fetch public/active products
@@ -72,7 +64,6 @@ function ShopMMOPage() {
                 if (!mounted) return;
                 const raw = b.data || [];
                 console.log('📦 Total fetched from API:', raw.length);
-                setRawProducts(raw);
 
                 const mapped: UIProduct[] = (Array.isArray(raw) ? raw : [])
                     .filter((p: RawProduct) => {
@@ -104,47 +95,12 @@ function ShopMMOPage() {
         return () => { mounted = false; };
     }, []);
 
-    useEffect(() => {
-        if (!user?.uid) {
-            setUserProducts([]);
-            return;
-        }
-        let mounted = true;
-        setUserLoading(true);
-        setUserError(null);
-        fetch(`/api/shopmmo/products?userId=${user.uid}&limit=100`, { cache: 'no-store' })
-            .then((r) => r.json())
-            .then((b) => {
-                if (!mounted) return;
-                const raw = b.data || [];
-                const mapped: UIProduct[] = (Array.isArray(raw) ? raw : []).map((p: RawProduct) => ({
-                    id: asString(p._id ?? p.id ?? Math.random()),
-                    name: asString(p.name ?? ''),
-                    price: asNumber(p.sellingPrice ?? p.price ?? 0),
-                    oldPrice: asNumber(p.originalPrice ?? 0),
-                    image: firstImage(p),
-                    badge: (p.isBestSelling === true || p.isBestSelling === 'true') ? 'Best Seller' : undefined,
-                    type: asString(p.category ?? ''),
-                    desc: asString(p.description ?? ''),
-                }));
-                setUserProducts(mapped);
-            })
-            .catch((e) => {
-                if (!mounted) return;
-                setUserError(e instanceof Error ? e.message : String(e));
-            })
-            .finally(() => { if (mounted) setUserLoading(false); });
-
-        return () => { mounted = false; };
-    }, [user?.uid]);
-
     return (
-        <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white pb-10">
+        <div className="min-h-screen bg-linear-to-br from-orange-50 to-white pb-10">
             <NotifiMMO />
             <HeaderMMO />
             <div className="max-w-6xl mx-auto px-4">
-                <h1 className="text-3xl md:text-4xl font-extrabold text-orange-600 mb-2 mt-6 text-center drop-shadow">Shop MMO</h1>
-                <p className="text-orange-500 text-center mb-8">Nơi cung cấp các sản phẩm số, phần mềm, tool, tài khoản, dịch vụ chất lượng!</p>
+                <h1 className="text-3xl md:text-4xl font-extrabold text-orange-600 mb-6 mt-6 text-center drop-shadow">Shop MMO</h1>
                 <div className="bg-white rounded-xl shadow p-4 mb-8 flex flex-col md:flex-row gap-4 items-center justify-between border border-orange-100">
                     <input
                         type="text"
@@ -180,22 +136,23 @@ function ShopMMOPage() {
                             filtered.map((prod) => (
                                 <div
                                     key={prod.id}
-                                    className="bg-white rounded-2xl shadow-lg border border-orange-100 group relative overflow-hidden flex flex-col cursor-pointer hover:shadow-xl transition-shadow"
+                                    className="group relative flex flex-col overflow-hidden rounded-3xl border border-orange-100/80 bg-white shadow-[0_18px_50px_rgba(249,115,22,0.08)] cursor-pointer"
                                     onClick={() => router.push(`/ShopMMO/product/${prod.id}`)}
                                 >
-                                    <div className="relative h-48 w-full overflow-hidden flex items-center justify-center bg-gradient-to-t from-orange-100 to-white">
+                                    <div className="relative h-52 w-full overflow-hidden bg-linear-to-br from-orange-100 via-orange-50 to-white flex items-center justify-center">
+                                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,146,60,0.18),transparent_40%)]" />
                                         {prod.image ? (
                                             <>
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
                                                     src={prod.image}
                                                     alt={prod.name}
-                                                    className="object-contain h-40"
-                                                    style={{ maxWidth: "90%" }}
+                                                    className="relative z-10 h-40 w-auto object-contain px-4"
+                                                    style={{ maxWidth: '90%' }}
                                                 />
                                             </>
                                         ) : (
-                                            <div className="flex flex-col items-center justify-center h-40">
+                                            <div className="relative z-10 flex flex-col items-center justify-center h-40 text-center">
                                                 <svg className="w-16 h-16 text-orange-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                 </svg>
@@ -203,24 +160,23 @@ function ShopMMOPage() {
                                             </div>
                                         )}
                                         {prod.badge && (
-                                            <span className="absolute top-2 left-2 bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+                                            <span className="absolute left-3 top-3 z-10 rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
                                                 {prod.badge}
                                             </span>
                                         )}
-
                                     </div>
-                                    <div className="flex-1 flex flex-col p-4">
-                                        <div className="flex items-start justify-between mb-2">
-                                            <h2 className="font-semibold text-sm text-gray-900 flex-1 break-words">{prod.name}</h2>
+                                    <div className="flex flex-1 flex-col p-4 sm:p-5">
+                                        <div className="flex items-start justify-between gap-2 mb-2">
+                                            <h2 className="flex-1 wrap-break-word text-sm font-semibold leading-5 text-slate-900">{prod.name}</h2>
                                             {prod.type && (
-                                                <span className="ml-2 flex-shrink-0 text-xs text-orange-600 bg-orange-50 border border-orange-100 px-2 py-1 rounded-full whitespace-nowrap">#{prod.type}</span>
+                                                <span className="shrink-0 whitespace-nowrap rounded-full border border-orange-100 bg-orange-50 px-2 py-1 text-[11px] font-medium text-orange-700">#{prod.type}</span>
                                             )}
                                         </div>
-                                        <p className="text-gray-500 text-xs mb-4 line-clamp-2">{prod.desc}</p>
-                                        <div className="flex items-center justify-between mt-auto">
-                                            <span className="text-lg font-extrabold text-orange-600">{formatPrice(prod.price)}</span>
+                                        <p className="mb-4 line-clamp-2 text-xs leading-5 text-slate-500">{prod.desc}</p>
+                                        <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                                            <span className="text-lg font-extrabold tracking-tight text-orange-600">{formatPrice(prod.price)}</span>
                                             <button
-                                                className="text-orange-600 hover:text-orange-700 text-sm font-medium underline hover:no-underline transition-colors"
+                                                className="inline-flex items-center justify-center rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(249,115,22,0.22)]"
                                                 onClick={() => router.push(`/ShopMMO/product/${prod.id}`)}
                                             >
                                                 Chi tiết

@@ -71,7 +71,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
             ]
         },
         { href: '/tien-ich', label: 'Tiện ích' },
-        { href: '/ShopMMO', label: 'Cửa hàng' },
+        { href: '/ShopMMO', label: 'ShopMMO' },
     ];
     useEffect(() => {
         let cancelled = false;

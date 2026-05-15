@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Users, ArrowRight, User, Star, Crown, Award, Zap, BookOpen } from 'lucide-react';
+import { Search, Users, ArrowRight, User, Crown, Award, Zap, BookOpen, Package } from 'lucide-react';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
@@ -18,6 +18,7 @@ interface Member {
     trustLevel?: number;
     createdAt?: string;
     postCount?: number;
+    productCount?: number;
 }
 
 export default function MembersPage() {
@@ -49,7 +50,9 @@ export default function MembersPage() {
                 }
 
                 const data = await fallbackRes.json();
-                const userList: Member[] = Array.isArray(data.users) ? data.users.map((u: Member) => ({ ...u, postCount: 0 })) : [];
+                const userList: Member[] = Array.isArray(data.users)
+                    ? data.users.map((u: Member) => ({ ...u, postCount: 0, productCount: 0 }))
+                    : [];
                 setMembers(userList);
             }
         } catch (fetchError) {
@@ -269,7 +272,12 @@ export default function MembersPage() {
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 w-fit">
                                                     {member.group || 'Thành viên'}
                                                 </span>
-                                                <span className="flex items-center gap-1 text-sm text-slate-600"><BookOpen size={14} /> {member.postCount || 0} bài viết</span>
+                                                <span className="flex items-center gap-1 text-sm text-slate-600">
+                                                    <BookOpen size={14} /> {member.postCount || 0} bài viết
+                                                </span>
+                                                <span className="flex items-center gap-1 text-sm text-slate-600">
+                                                    <Package size={14} /> {member.productCount || 0} sản phẩm
+                                                </span>
                                             </div>
                                             <div className="mt-2">
                                                 <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
