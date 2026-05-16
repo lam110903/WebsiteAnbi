@@ -1,7 +1,7 @@
 'use client';
 import React, { useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Send, ChevronLeft } from 'lucide-react';
+import { Send, ChevronLeft, Smile } from 'lucide-react';
 import Image from 'next/image';
 import type { ChatUser, Message } from '../types';
 import type { RefObject } from 'react';
@@ -91,13 +91,6 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
         Symbols: ['✨', '🔥', '💯', '✔️', '❌', '❗', '❓', '🔔', '🔒', '🔓']
     };
     const [emojiCategory, setEmojiCategory] = React.useState<string>('Smileys');
-
-    const insertEmoji = (emoji: string) => {
-        // default behavior: insert into input
-        onChangeInput((input || '') + emoji);
-        setShowEmoji(false);
-        setTimeout(() => inputRef.current?.focus(), 50);
-    };
 
     const sendEmoji = async (emoji: string) => {
         // send emoji directly as its own message (renders larger)
@@ -220,7 +213,9 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
                         ) : null}
                         <div className="flex items-end gap-3">
                             <div className="flex items-center gap-2">
-                                <button data-emoji-trigger type="button" aria-label="Emoji" onClick={() => setShowEmoji(v => !v)} className="p-2 rounded-md hover:bg-slate-100 text-2xl">😀</button>
+                                <button data-emoji-trigger type="button" aria-label="Emoji" onClick={() => setShowEmoji(v => !v)} className="rounded-md p-2 text-slate-600 hover:bg-slate-100 hover:text-orange-500">
+                                    <Smile size={22} />
+                                </button>
                                 <button type="button" aria-label="GIF" onClick={() => setShowGifModal(true)} className="p-2 rounded-md hover:bg-slate-100">GIF</button>
                             </div>
                             <textarea
@@ -266,7 +261,9 @@ export default function ChatWindow({ selectedUser, messages, loadingMessages, in
                         <form onSubmit={onSend}>
                             <div className="flex items-end gap-3">
                                 <div className="flex items-center gap-2">
-                                    <button data-emoji-trigger type="button" aria-label="Emoji" onClick={() => setShowEmoji(v => !v)} className="p-2 rounded-md hover:bg-slate-100 text-2xl">😀</button>
+                                    <button data-emoji-trigger type="button" aria-label="Emoji" onClick={() => setShowEmoji(v => !v)} className="rounded-md p-2 text-slate-600 hover:bg-slate-100 hover:text-orange-500">
+                                        <Smile size={22} />
+                                    </button>
                                     <button type="button" aria-label="GIF" onClick={() => setShowGifModal(true)} className="p-2 rounded-md hover:bg-slate-100">GIF</button>
                                 </div>
                                 <textarea
