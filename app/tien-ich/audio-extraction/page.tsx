@@ -4,6 +4,7 @@ import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import { Upload, Link as LinkIcon, Music, Download, RotateCcw, CheckCircle, AlertCircle, Loader, ArrowLeft } from 'lucide-react';
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 
 function AudioExtraction() {
     const router = useRouter();
@@ -16,6 +17,7 @@ function AudioExtraction() {
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
     const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
     const previewUrlRef = React.useRef<string | null>(null);
+    const { user, signInWithGoogle } = useFirebaseAuth();
 
     const reset = () => {
         setStatus(null);
@@ -278,14 +280,24 @@ function AudioExtraction() {
                                         src={audioUrl}
                                         className="w-full rounded-lg focus:outline-none"
                                     />
-                                    <a
-                                        href={audioUrl}
-                                        download={(file?.name ?? 'extracted').replace(/\.[^/.]+$/, '') + '.mp3'}
-                                        className="inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all shadow-md hover:shadow-lg w-full justify-center"
-                                    >
-                                        <Download className="w-5 h-5" />
-                                        Tải file MP3
-                                    </a>
+                                    {user ? (
+                                        <a
+                                            href={audioUrl}
+                                            download={(file?.name ?? 'extracted').replace(/\.[^/.]+$/, '') + '.mp3'}
+                                            className="inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all shadow-md hover:shadow-lg w-full justify-center"
+                                        >
+                                            <Download className="w-5 h-5" />
+                                            Tải file MP3
+                                        </a>
+                                    ) : (
+                                        <button
+                                            onClick={async () => { try { await signInWithGoogle(); } catch (e) { console.error(e); } }}
+                                            className="inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all shadow-md hover:shadow-lg w-full justify-center"
+                                        >
+                                            <Download className="w-5 h-5" />
+                                            Đăng nhập để tải
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         )}

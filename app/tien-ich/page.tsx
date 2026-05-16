@@ -1,10 +1,11 @@
 'use client';
-import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare } from 'lucide-react';
+import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid } from 'lucide-react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 
 interface Utility {
     id: number;
+    category: string;
     icon: React.ReactNode;
     title: string;
     description: string;
@@ -12,10 +13,18 @@ interface Utility {
     isMaintenance?: boolean;
 }
 
+const utilitySections = [
+    'Hồ sơ & phân tích',
+    'Tải xuống & nội dung',
+    'Mua thẻ & dịch vụ',
+    'Công cụ nhanh',
+];
+
 function Utilities() {
     const utilities: Utility[] = [
         {
             id: 1,
+            category: 'Hồ sơ & phân tích',
             icon: <FileText size={36} className="text-orange-500" />,
             title: 'ĐÁNH GIÁ CV TỪ CHUYÊN GIA',
             description: 'Đánh giá và cải thiện CV của bạn với chuyên gia hàng đầu trong ngành',
@@ -24,6 +33,7 @@ function Utilities() {
         },
         {
             id: 2,
+            category: 'Hồ sơ & phân tích',
             icon: <BarChart3 size={36} className="text-orange-500" />,
             title: 'PHÂN TÍCH JD (JOB DESCRIPTION)',
             description: 'Phân tích và đánh giá mô tả công việc để hiểu rõ yêu cầu và cơ hội',
@@ -32,6 +42,7 @@ function Utilities() {
         },
         {
             id: 3,
+            category: 'Tải xuống & nội dung',
             icon: <Download size={36} className="text-orange-500" />,
             title: 'TẢI VIDEO TỪ LINK',
             description: 'Công cụ tải video nhanh chóng và dễ dàng từ các nền tảng phổ biến như Facebook, TikTok...',
@@ -39,6 +50,7 @@ function Utilities() {
         },
         {
             id: 4,
+            category: 'Tải xuống & nội dung',
             icon: <Music size={36} className="text-orange-500" />,
             title: 'TẢI AUDIO TỪ VIDEO',
             description: 'Trích xuất audio chất lượng cao từ video một cách dễ dàng và nhanh chóng',
@@ -47,6 +59,7 @@ function Utilities() {
         },
         {
             id: 5,
+            category: 'Tải xuống & nội dung',
             icon: <Subtitles size={36} className="text-orange-500" />,
             title: 'TẠO TRANSCRIPT TỪ AUDIO',
             description: 'Chuyển đổi audio thành văn bản với độ chính xác cao bằng công nghệ AI',
@@ -55,6 +68,7 @@ function Utilities() {
         },
         {
             id: 6,
+            category: 'Công cụ nhanh',
             icon: <QrCode size={36} className="text-orange-500" />,
             title: 'TẠO QR CODE',
             description: 'Tạo mã QR chuyên nghiệp cho liên kết, văn bản và thông tin liên hệ',
@@ -62,6 +76,7 @@ function Utilities() {
         },
         {
             id: 7,
+            category: 'Mua thẻ & dịch vụ',
             icon: <Gamepad2 size={36} className="text-orange-500" />,
             title: 'MUA THẺ GAME VÀ DỊCH VỤ',
             description: 'Mua thẻ game và dịch vụ trực tuyến với giá cả cạnh tranh và giao hàng nhanh chóng',
@@ -69,13 +84,27 @@ function Utilities() {
         },
         {
             id: 8,
+            category: 'Công cụ nhanh',
             icon: <BotMessageSquare size={36} className="text-orange-500" />,
             title: 'TIỆN ÍCH TỪ AI',
             description: 'Khám phá các công cụ AI tiên tiến để nâng cao năng suất và sáng tạo của bạn',
             link: '/tien-ich/ai-tools',
             isMaintenance: true,
         },
+        {
+            id: 9,
+            category: 'Công cụ nhanh',
+            icon: <LayoutGrid size={36} className="text-orange-500" />,
+            title: 'MULTI TAB',
+            description: 'Mở và quản lý nhiều tab trong cùng một giao diện để xem nội dung song song',
+            link: '/tien-ich/multi-tab',
+        },
     ];
+
+    const utilitiesBySection = utilitySections.map((section) => ({
+        section,
+        items: utilities.filter((utility) => utility.category === section),
+    }));
 
     return (
         <div className="min-h-screen bg-white">
@@ -92,64 +121,74 @@ function Utilities() {
                     </p>
                 </div>
 
-                {/* Utilities Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-16">
-                    {utilities.map((utility) => (
-                        <a
-                            key={utility.id}
-                            href={utility.link}
-                            onClick={(e) => {
-                                if (utility.isMaintenance) {
-                                    e.preventDefault();
-                                }
-                            }}
-                            aria-disabled={utility.isMaintenance ? true : undefined}
-                            className={`group relative rounded-xl border p-6 transition-all duration-300 ${utility.isMaintenance
-                                ? 'cursor-not-allowed border-gray-300 bg-gray-100 opacity-80'
-                                : 'border-orange-400 bg-white hover:border-orange-500 hover:shadow-md'
-                                }`}
-                        >
-                            {/* Number Badge */}
-                            <div className="absolute top-4 right-4 text-lg font-semibold text-gray-400 group-hover:text-orange-400 transition-colors duration-300">
-                                {String(utility.id).padStart(2, '0')}
-                            </div>
-
-                            {utility.isMaintenance && (
-                                <div className="absolute left-4 top-4 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-                                    Đang bảo trì
+                {/* Utilities Sections */}
+                <div className="space-y-12 mb-16">
+                    {utilitiesBySection.map(({ section, items }) => (
+                        <section key={section} className="space-y-4">
+                            <div className="flex items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="text-lg font-semibold text-gray-900 sm:text-xl">{section}</h2>
+                                    <p className="text-sm text-gray-500">{items.length} tiện ích</p>
                                 </div>
-                            )}
-
-                            {/* Icon Container */}
-                            <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-lg border transition-colors duration-300 ${utility.isMaintenance
-                                ? 'border-gray-300 bg-gray-200'
-                                : 'border-orange-100 bg-orange-50 group-hover:bg-orange-100'
-                                }`}>
-                                {utility.icon}
+                                <div className="h-px flex-1 bg-linear-to-r from-orange-200 to-transparent" />
                             </div>
 
-                            {/* Content */}
-                            <div>
-                                <h3 className="text-base font-semibold text-gray-900 mb-2 group-hover:text-orange-600 transition-colors duration-300">
-                                    {utility.title}
-                                </h3>
-                                <p className="text-gray-600 text-sm leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-                                    {utility.description}
-                                </p>
-                            </div>
+                            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+                                {items.map((utility) => (
+                                    <a
+                                        key={utility.id}
+                                        href={utility.link}
+                                        onClick={(e) => {
+                                            if (utility.isMaintenance) {
+                                                e.preventDefault();
+                                            }
+                                        }}
+                                        aria-disabled={utility.isMaintenance ? true : undefined}
+                                        className={`group relative rounded-xl border p-6 transition-all duration-300 ${utility.isMaintenance
+                                            ? 'cursor-not-allowed border-gray-300 bg-gray-100 opacity-80'
+                                            : 'border-orange-400 bg-white hover:border-orange-500 hover:shadow-md'
+                                            }`}
+                                    >
+                                        <div className="absolute top-4 right-4 text-lg font-semibold text-gray-400 group-hover:text-orange-400 transition-colors duration-300">
+                                            {String(utility.id).padStart(2, '0')}
+                                        </div>
 
-                            {/* Arrow indicator */}
-                            <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <svg
-                                    className="w-4 h-4 text-orange-500 group-hover:translate-x-0.5 transition-transform"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                                </svg>
+                                        {utility.isMaintenance && (
+                                            <div className="absolute left-4 top-4 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                                                Đang bảo trì
+                                            </div>
+                                        )}
+
+                                        <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-lg border transition-colors duration-300 ${utility.isMaintenance
+                                            ? 'border-gray-300 bg-gray-200'
+                                            : 'border-orange-100 bg-orange-50 group-hover:bg-orange-100'
+                                            }`}>
+                                            {utility.icon}
+                                        </div>
+
+                                        <div>
+                                            <h3 className="mb-2 text-base font-semibold text-gray-900 transition-colors duration-300 group-hover:text-orange-600">
+                                                {utility.title}
+                                            </h3>
+                                            <p className="text-sm leading-relaxed text-gray-600 transition-colors duration-300 group-hover:text-gray-700">
+                                                {utility.description}
+                                            </p>
+                                        </div>
+
+                                        <div className="absolute bottom-4 right-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                                            <svg
+                                                className="h-4 w-4 text-orange-500 transition-transform group-hover:translate-x-0.5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </div>
+                                    </a>
+                                ))}
                             </div>
-                        </a>
+                        </section>
                     ))}
                 </div>
 

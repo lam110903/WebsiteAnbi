@@ -9,20 +9,54 @@ export function convertVideoUrl(url: string): string {
 
   const trimmed = url.trim();
 
+  const buildYouTubeEmbedUrl = (videoId: string) =>
+    `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
+
+  const extractYouTubeVideoId = (input: string) => {
+    try {
+      const parsed = new URL(input);
+      const pathname = parsed.pathname;
+      const searchId = parsed.searchParams.get('v');
+
+      if (searchId && /^[a-zA-Z0-9_-]{11}$/.test(searchId)) {
+        return searchId;
+      }
+
+      const embedMatch = pathname.match(/\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+      if (embedMatch?.[1]) {
+        return embedMatch[1];
+      }
+
+      const shortMatch = pathname.match(/^\/([a-zA-Z0-9_-]{11})$/);
+      if (shortMatch?.[1] && /youtu\.be$/i.test(parsed.hostname)) {
+        return shortMatch[1];
+      }
+
+      return '';
+    } catch {
+      const watchMatch = input.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/.*[?&]v=)([a-zA-Z0-9_-]{11})/);
+      if (watchMatch?.[1]) return watchMatch[1];
+
+      const shortMatch = input.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+      if (shortMatch?.[1]) return shortMatch[1];
+
+      const embedMatch = input.match(/(?:youtube\.com\/(?:embed|shorts|live|v)\/)([a-zA-Z0-9_-]{11})/);
+      if (embedMatch?.[1]) return embedMatch[1];
+
+      if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
+      return '';
+    }
+  };
+
   // YouTube & Youtu.be
   if (trimmed.includes('youtube.com') || trimmed.includes('youtu.be')) {
-    if (trimmed.includes('youtube.com/embed/')) return trimmed;
-    
-    let videoId = '';
-    const watchMatch = trimmed.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/.*[?&]v=)([a-zA-Z0-9_-]{11})/);
-    if (watchMatch && watchMatch[1]) videoId = watchMatch[1];
-    
-    const shortMatch = trimmed.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
-    if (shortMatch && shortMatch[1]) videoId = shortMatch[1];
-    
-    if (!videoId && /^[a-zA-Z0-9_-]{11}$/.test(trimmed)) videoId = trimmed;
-    
-    if (videoId) return `https://www.youtube.com/embed/${videoId}`;
+    const videoId = extractYouTubeVideoId(trimmed);
+
+    if (videoId) return buildYouTubeEmbedUrl(videoId);
+
+    if (trimmed.includes('youtube.com/embed/')) {
+      return trimmed.replace('https://www.youtube.com/embed/', 'https://www.youtube-nocookie.com/embed/');
+    }
   }
 
   // TikTok
