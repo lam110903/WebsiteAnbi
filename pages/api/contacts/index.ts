@@ -91,11 +91,11 @@ async function sendConfirmationEmail(to: string, name: string, service: string, 
                     <h3 style="color: #374151; margin: 0 0 15px 0; font-size: 18px;">
                         Cần hỗ trợ gấp?
                     </h3>
-                    <a href="tel:0847755599" style="background-color: #c81d4e; color: #ffffff; padding: 12px 25px; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px;">
-                        📞 Gọi Hotline: 084.77555.99
+                    <a href="tel:0363801821" style="background-color: #c81d4e; color: #ffffff; padding: 12px 25px; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px;">
+                        📞 Gọi Hotline: 0363801821
                     </a>
                     <p style="margin: 15px 0 0 0; color: #6b7280; font-size: 14px;">
-                        Hoặc gửi email đến: <a href="mailto:cskh@websiteviet.vn" style="color: #3b82f6; text-decoration: underline;">cskh@websiteviet.vn</a>
+                        Hoặc gửi email đến: <a href="mailto:contact@anbi.vn" style="color: #3b82f6; text-decoration: underline;">contact@anbi.vn</a>
                     </p>
                 </div>
                 

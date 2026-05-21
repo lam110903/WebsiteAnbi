@@ -61,10 +61,9 @@ function Utilities() {
             id: 5,
             category: 'Tải xuống & nội dung',
             icon: <Subtitles size={36} className="text-orange-500" />,
-            title: 'TẠO TRANSCRIPT TỪ AUDIO',
-            description: 'Chuyển đổi audio thành văn bản với độ chính xác cao bằng công nghệ AI',
-            link: '/tien-ich/transcript-generator',
-            isMaintenance: true,
+            title: 'TẠO SCRIPT TỪ VIDEO',
+            description: 'Dán link video để tự động tải audio và chuyển lời thoại thành văn bản',
+            link: '/tien-ich/clipScript',
         },
         {
             id: 6,

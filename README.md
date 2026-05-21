@@ -6,6 +6,25 @@ Thêm vào file `.env.local`:
 TELEGRAM_BOT_TOKEN_CONTACT_FORM=8587421585:AAHXA_Vz9VMAeBAF_1ou5po40qH-cJX9kKA
 TELEGRAM_CHAT_ID_CONTACT_FORM=6272296083
 ```
+
+## Clip Script Online Transcription
+
+The `Clip Script` tool at `/tien-ich/clipScript` downloads the video audio locally and sends it to OpenAI for transcription. You do not need a local Whisper model file.
+
+Add these to `.env.local`:
+
+```bash
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_TRANSCRIBE_MODEL=whisper-1
+OPENAI_TRANSCRIBE_LANGUAGE=vi
+```
+
+Notes:
+
+- `youtube-dl-exec` is used to fetch the audio from the video link.
+- The transcript step runs online through OpenAI.
+- If your server cannot run video downloads, you will need a separate hosted downloader.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

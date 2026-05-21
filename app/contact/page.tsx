@@ -386,7 +386,7 @@ function ContactPage() {
                                         </div>
                                         <div>
                                             <p className="font-bold text-gray-800">Điện thoại</p>
-                                            <a href={`tel:${settings?.support?.[0]?.value || '0847755599'}`} className="text-blue-600 hover:text-blue-700 font-semibold text-lg mt-1 block">{settings?.support?.[0]?.value || '084.77555.99'}</a>
+                                            <a href={`tel:${settings?.support?.[0]?.value || '0363801821'}`} className="text-blue-600 hover:text-blue-700 font-semibold text-lg mt-1 block">{settings?.support?.[0]?.value || '0363801821'}</a>
                                         </div>
                                     </div>
 
@@ -396,7 +396,7 @@ function ContactPage() {
                                         </div>
                                         <div>
                                             <p className="font-bold text-gray-800">Email</p>
-                                            <a href={`mailto:${settings?.support?.[1]?.value || 'cskh@websiteviet.vn'}`} className="text-green-600 hover:text-green-700 font-semibold mt-1 block">{settings?.support?.[1]?.value || 'cskh@websiteviet.vn'}</a>
+                                            <a href={`mailto:${settings?.support?.[1]?.value || 'contact@anbi.vn'}`} className="text-green-600 hover:text-green-700 font-semibold mt-1 block">{settings?.support?.[1]?.value || 'contact@anbi.vn'}</a>
                                         </div>
                                     </div>
 
@@ -406,7 +406,7 @@ function ContactPage() {
                                         </div>
                                         <div>
                                             <p className="font-bold text-gray-800">Website</p>
-                                            <a href={(settings?.socials?.website) ? settings.socials.website : 'https://websiteviet.vn'} target="_blank" rel="noopener noreferrer" className="text-purple-600 hover:text-purple-700 font-semibold mt-1 block">{settings?.socials?.website ? settings.socials.website.replace(/^https?:\/\//, '') : 'websiteviet.vn'}</a>
+                                            <a href={(settings?.socials?.website) ? settings.socials.website : 'https://anbi.vn'} target="_blank" rel="noopener noreferrer" className="text-purple-600 hover:text-purple-700 font-semibold mt-1 block">{settings?.socials?.website ? settings.socials.website.replace(/^https?:\/\//, '') : 'websiteviet.vn'}</a>
                                         </div>
                                     </div>
                                 </div>
