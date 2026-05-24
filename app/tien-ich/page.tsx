@@ -1,5 +1,5 @@
 'use client';
-import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid } from 'lucide-react';
+import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Facebook } from 'lucide-react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 
@@ -16,6 +16,7 @@ interface Utility {
 const utilitySections = [
     'Hồ sơ & phân tích',
     'Tải xuống & nội dung',
+    'Dịch vụ mạng xã hội',
     'Mua thẻ & dịch vụ',
     'Công cụ nhanh',
 ];
@@ -67,6 +68,14 @@ function Utilities() {
         },
         {
             id: 6,
+            category: 'Dịch vụ mạng xã hội',
+            icon: <Facebook size={36} className="text-orange-500" />,
+            title: 'FACEBOOK',
+            description: 'Dịch vụ tăng tương tác và quản lý nội dung cho Facebook',
+            link: '/tien-ich/facebook',
+        },
+        {
+            id: 7,
             category: 'Công cụ nhanh',
             icon: <QrCode size={36} className="text-orange-500" />,
             title: 'TẠO QR CODE',
@@ -74,7 +83,7 @@ function Utilities() {
             link: '/tien-ich/qr-code-create',
         },
         {
-            id: 7,
+            id: 8,
             category: 'Mua thẻ & dịch vụ',
             icon: <Gamepad2 size={36} className="text-orange-500" />,
             title: 'MUA THẺ GAME VÀ DỊCH VỤ',
@@ -82,7 +91,7 @@ function Utilities() {
             link: 'https://www.anbi.vn/product/san-pham-so/category/Th%E1%BA%BB%20Game',
         },
         {
-            id: 8,
+            id: 9,
             category: 'Công cụ nhanh',
             icon: <BotMessageSquare size={36} className="text-orange-500" />,
             title: 'TIỆN ÍCH TỪ AI',
@@ -91,7 +100,7 @@ function Utilities() {
             isMaintenance: true,
         },
         {
-            id: 9,
+            id: 10,
             category: 'Công cụ nhanh',
             icon: <LayoutGrid size={36} className="text-orange-500" />,
             title: 'MULTI TAB',
