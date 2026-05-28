@@ -1,5 +1,5 @@
 'use client';
-import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Facebook } from 'lucide-react';
+import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Link2 } from 'lucide-react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 
@@ -16,7 +16,6 @@ interface Utility {
 const utilitySections = [
     'Hồ sơ & phân tích',
     'Tải xuống & nội dung',
-    'Dịch vụ mạng xã hội',
     'Mua thẻ & dịch vụ',
     'Công cụ nhanh',
 ];
@@ -68,11 +67,11 @@ function Utilities() {
         },
         {
             id: 6,
-            category: 'Dịch vụ mạng xã hội',
-            icon: <Facebook size={36} className="text-orange-500" />,
-            title: 'FACEBOOK',
-            description: 'Dịch vụ tăng tương tác và quản lý nội dung cho Facebook',
-            link: '/tien-ich/facebook',
+            category: 'Công cụ nhanh',
+            icon: <Link2 size={36} className="text-orange-500" />,
+            title: 'RÚT GỌN LINK',
+            description: 'Rút gọn đường dẫn dài thành liên kết ngắn gọn, dễ chia sẻ và dễ nhớ',
+            link: '/tien-ich/short-link',
         },
         {
             id: 7,
@@ -114,6 +113,8 @@ function Utilities() {
         items: utilities.filter((utility) => utility.category === section),
     }));
 
+    let displayNumber = 0;
+
     return (
         <div className="min-h-screen bg-white">
             <NotifiMMO />
@@ -142,59 +143,63 @@ function Utilities() {
                             </div>
 
                             <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-                                {items.map((utility) => (
-                                    <a
-                                        key={utility.id}
-                                        href={utility.link}
-                                        onClick={(e) => {
-                                            if (utility.isMaintenance) {
-                                                e.preventDefault();
-                                            }
-                                        }}
-                                        aria-disabled={utility.isMaintenance ? true : undefined}
-                                        className={`group relative rounded-xl border p-6 transition-all duration-300 ${utility.isMaintenance
-                                            ? 'cursor-not-allowed border-gray-300 bg-gray-100 opacity-80'
-                                            : 'border-orange-400 bg-white hover:border-orange-500 hover:shadow-md'
-                                            }`}
-                                    >
-                                        <div className="absolute top-4 right-4 text-lg font-semibold text-gray-400 group-hover:text-orange-400 transition-colors duration-300">
-                                            {String(utility.id).padStart(2, '0')}
-                                        </div>
+                                {items.map((utility) => {
+                                    displayNumber += 1;
 
-                                        {utility.isMaintenance && (
-                                            <div className="absolute left-4 top-4 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-                                                Đang bảo trì
+                                    return (
+                                        <a
+                                            key={utility.id}
+                                            href={utility.link}
+                                            onClick={(e) => {
+                                                if (utility.isMaintenance) {
+                                                    e.preventDefault();
+                                                }
+                                            }}
+                                            aria-disabled={utility.isMaintenance ? true : undefined}
+                                            className={`group relative rounded-xl border p-6 transition-all duration-300 ${utility.isMaintenance
+                                                ? 'cursor-not-allowed border-gray-300 bg-gray-100 opacity-80'
+                                                : 'border-orange-400 bg-white hover:border-orange-500 hover:shadow-md'
+                                                }`}
+                                        >
+                                            <div className="absolute top-4 right-4 text-lg font-semibold text-gray-400 group-hover:text-orange-400 transition-colors duration-300">
+                                                {String(displayNumber).padStart(2, '0')}
                                             </div>
-                                        )}
 
-                                        <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-lg border transition-colors duration-300 ${utility.isMaintenance
-                                            ? 'border-gray-300 bg-gray-200'
-                                            : 'border-orange-100 bg-orange-50 group-hover:bg-orange-100'
-                                            }`}>
-                                            {utility.icon}
-                                        </div>
+                                            {utility.isMaintenance && (
+                                                <div className="absolute left-4 top-4 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                                                    Đang bảo trì
+                                                </div>
+                                            )}
 
-                                        <div>
-                                            <h3 className="mb-2 text-base font-semibold text-gray-900 transition-colors duration-300 group-hover:text-orange-600">
-                                                {utility.title}
-                                            </h3>
-                                            <p className="text-sm leading-relaxed text-gray-600 transition-colors duration-300 group-hover:text-gray-700">
-                                                {utility.description}
-                                            </p>
-                                        </div>
+                                            <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-lg border transition-colors duration-300 ${utility.isMaintenance
+                                                ? 'border-gray-300 bg-gray-200'
+                                                : 'border-orange-100 bg-orange-50 group-hover:bg-orange-100'
+                                                }`}>
+                                                {utility.icon}
+                                            </div>
 
-                                        <div className="absolute bottom-4 right-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                                            <svg
-                                                className="h-4 w-4 text-orange-500 transition-transform group-hover:translate-x-0.5"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                                            </svg>
-                                        </div>
-                                    </a>
-                                ))}
+                                            <div>
+                                                <h3 className="mb-2 text-base font-semibold text-gray-900 transition-colors duration-300 group-hover:text-orange-600">
+                                                    {utility.title}
+                                                </h3>
+                                                <p className="text-sm leading-relaxed text-gray-600 transition-colors duration-300 group-hover:text-gray-700">
+                                                    {utility.description}
+                                                </p>
+                                            </div>
+
+                                            <div className="absolute bottom-4 right-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                                                <svg
+                                                    className="h-4 w-4 text-orange-500 transition-transform group-hover:translate-x-0.5"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                                                </svg>
+                                            </div>
+                                        </a>
+                                    );
+                                })}
                             </div>
                         </section>
                     ))}
