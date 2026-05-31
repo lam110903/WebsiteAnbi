@@ -34,7 +34,7 @@ export default function Home() {
 
                 <PriceQuote />
 
-                <LogoTicker />
+                {/* <LogoTicker /> */}
 
                 <SideWebsite />
 
