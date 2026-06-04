@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 
 type BannerItem = {
     _id: string;
@@ -58,7 +59,7 @@ export default function BannerSps() {
         } else if (currentIndex >= images.length) {
             setCurrentIndex(0);
         }
-    }, [images.length]);
+    }, [images.length, currentIndex]);
 
     // Only render when we have banners
     if (banners.length === 0) return null;
@@ -66,21 +67,29 @@ export default function BannerSps() {
     const currentBanner = banners[currentIndex] || banners[0];
 
     return (
-        <div className="relative w-full h-80 md:h-96 bg-gray-200 rounded-lg overflow-hidden mb-8">
+        <div className="relative w-full h-88 md:h-96 bg-gray-200 rounded-lg overflow-hidden mb-8 py-2 md:py-0">
             {currentBanner.link ? (
-                <a href={currentBanner.link} target="_blank" rel="noopener noreferrer">
-                    <img
+                <a href={currentBanner.link} target="_blank" rel="noopener noreferrer" className="block relative w-full h-full">
+                    <Image
                         src={currentBanner.imageUrl}
                         alt={currentBanner.title || `Banner ${currentIndex + 1}`}
-                        className="w-full h-full object-cover transition-opacity duration-500"
+                        fill
+                        sizes="100vw"
+                        className="object-contain md:object-cover transition-opacity duration-500"
+                        priority={currentIndex === 0}
                     />
                 </a>
             ) : (
-                <img
-                    src={currentBanner.imageUrl}
-                    alt={currentBanner.title || `Banner ${currentIndex + 1}`}
-                    className="w-full h-full object-cover transition-opacity duration-500"
-                />
+                <div className="relative w-full h-full">
+                    <Image
+                        src={currentBanner.imageUrl}
+                        alt={currentBanner.title || `Banner ${currentIndex + 1}`}
+                        fill
+                        sizes="100vw"
+                        className="object-contain md:object-cover transition-opacity duration-500"
+                        priority={currentIndex === 0}
+                    />
+                </div>
             )}
 
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">

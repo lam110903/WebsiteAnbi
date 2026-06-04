@@ -67,7 +67,7 @@ function SanPhamSo() {
                 } else {
                     setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
                 }
-            } catch (e) {
+            } catch {
                 setWebUserMeta({ balance: 0, totalRecharged: 0, group: 'Member', points: 0 });
             }
         })();
@@ -147,7 +147,7 @@ function SanPhamSo() {
                             >
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
-                                    className="h-4 w-4 text-blue-400 flex-shrink-0"
+                                    className="h-4 w-4 text-blue-400 shrink-0"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -250,7 +250,7 @@ function SanPhamSo() {
                                                     >
                                                         {p.images?.[0] && (
                                                             // eslint-disable-next-line @next/next/no-img-element
-                                                            <img src={p.images[0]} alt={p.name} className="w-8 h-8 object-cover rounded flex-shrink-0" />
+                                                            <img src={p.images[0]} alt={p.name} className="w-8 h-8 object-cover rounded shrink-0" />
                                                         )}
                                                         <span className="line-clamp-1">{p.name}</span>
                                                     </Link>
@@ -261,7 +261,7 @@ function SanPhamSo() {
                                 )}
                             </div>
                             {/* Số dư tài khoản - responsive */}
-                            <div className="flex items-center gap-1 px-2 py-1 bg-white border border-blue-100 rounded-full shadow-sm w-auto min-w-[80px] max-w-[120px] md:min-w-[110px] md:max-w-xs mr-0 md:mr-4 mt-0 md:mt-0">
+                            <div className="flex items-center gap-1 px-2 py-1 bg-white border border-blue-100 rounded-full shadow-sm w-auto min-w-20 max-w-30 md:min-w-27.5 md:max-w-xs mr-0 md:mr-4 mt-0 md:mt-0">
                                 <Wallet size={16} className="text-blue-500" />
                                 <span className="text-xs text-gray-500 font-medium hidden sm:inline">Số dư: </span>
                                 <span className="text-sm font-bold text-blue-700 whitespace-nowrap">
@@ -298,6 +298,9 @@ function SanPhamSo() {
                     </div>
                 </div>
             </div>
+
+            <div className="h-16 md:h-20" />
+
             <BannerSps />
             <ImageMMO />
             <Notification />
