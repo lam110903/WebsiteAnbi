@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import slugify from '@/lib/slugify';
 
 interface Product {
@@ -36,8 +37,6 @@ function Discount() {
         const timer = setInterval(() => {
             const now = new Date();
             const currentHour = now.getHours();
-            const currentMinutes = now.getMinutes();
-            const currentSeconds = now.getSeconds();
 
             // Calculate next 4-hour boundary: 0, 4, 8, 12, 16, 20
             const boundaries = [0, 4, 8, 12, 16, 20];
@@ -97,19 +96,14 @@ function Discount() {
         return Math.round(((originalPrice - sellingPrice) / originalPrice) * 100);
     };
 
-    const formatDate = (dateString?: string): string => {
-        if (!dateString) return '';
-        return new Date(dateString).toLocaleDateString('vi-VN');
-    };
-
     return (
-        <div className="w-full py-12 bg-gradient-to-b from-red-50 to-white">
+        <div className="w-full py-12 bg-linear-to-b from-red-50 to-white">
             <div className="max-w-7xl mx-auto px-4">
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
                     <div>
                         <div className="flex items-center gap-2 mb-2">
-                            <span className="w-8 h-[2px] bg-red-600"></span>
+                            <span className="w-8 h-0.5 bg-red-600"></span>
                             <span className="text-red-600 font-bold uppercase tracking-wider text-sm">Flash Sale</span>
                         </div>
                         <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900">Sản phẩm khuyến mãi</h2>
@@ -139,11 +133,12 @@ function Discount() {
                                         <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
                                             {/* Image Container */}
                                             <div className="relative w-full h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 overflow-hidden group flex items-center justify-center">
-                                                <img
+                                                <Image
                                                     src={mainImage}
                                                     alt={product.name}
-                                                    className={`w-full h-full object-contain transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''
-                                                        }`}
+                                                    fill
+                                                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                                                    className={`object-contain transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''}`}
                                                 />
                                                 {product.inventory === 0 && (
                                                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
@@ -162,7 +157,7 @@ function Discount() {
 
                                             {/* Product Info */}
                                             <div className="p-4">
-                                                <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-[3rem]">
+                                                <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 min-h-12">
                                                     {product.name}
                                                 </h3>
 
@@ -202,8 +197,18 @@ function Discount() {
                             <div className="flex justify-center mt-8">
                                 <button
                                     onClick={() => setExpanded(!expanded)}
-                                    className="px-6 py-3 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors"
+                                    className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-red-600 to-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-red-600/20 ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-red-600/30 active:translate-y-0"
                                 >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        className={`h-4 w-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
                                     {expanded ? 'Thu gọn' : 'Xem thêm'}
                                 </button>
                             </div>

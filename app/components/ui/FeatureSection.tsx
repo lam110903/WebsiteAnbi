@@ -221,7 +221,7 @@ export default function FeatureSection() {
                     )}
 
                     {/* 💡 1. TABS MENU: Modern Pill Style - Full Content Display */}
-                    <div className="relative p-2 sm:p-2.5 md:p-3 bg-gradient-to-r from-gray-100 to-gray-50 rounded-xl sm:rounded-2xl md:rounded-3xl mb-8 sm:mb-10 md:mb-12 overflow-x-auto md:overflow-visible scrollbar-hide z-10 [-webkit-overflow-scrolling:touch]">
+                    <div className="relative -ml-3 sm:-ml-4 md:-ml-6 lg:-ml-8 p-2 sm:p-2.5 md:p-3 bg-gradient-to-r from-gray-100 to-gray-50 rounded-xl sm:rounded-2xl md:rounded-3xl mb-8 sm:mb-10 md:mb-12 overflow-x-auto md:overflow-visible scrollbar-hide z-10 [-webkit-overflow-scrolling:touch]">
                         <div className="flex flex-wrap md:flex-nowrap gap-2 sm:gap-2.5 md:gap-3 justify-start">
                             {tabsData.map((t) => (
                                 <button
