@@ -73,6 +73,9 @@ const ManageSidebar = lazy(() => import("../../manageSidebar/page"));
 //Footer (page component)
 const FooterPage = lazy(() => import("../../footer/page"));
 
+// shoppe
+const PageShoppe = lazy(() => import("../../shoppe/page"));
+
 export default function Sidebar() {
     const router = useRouter();
 
@@ -324,6 +327,12 @@ export default function Sidebar() {
             label: "Thông báo Chuông",
         },
         {
+            key: "shoppe",
+            icon: Bell,
+            label: "Quản lý Shoppe",
+        },
+
+        {
             key: "footer",
             icon: Key,
             label: "Quản lý Footer",
@@ -548,6 +557,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <BellPage />
+                    </Suspense>
+                );
+            case "shoppe":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <PageShoppe />
                     </Suspense>
                 );
             case "footer":

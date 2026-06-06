@@ -14,7 +14,7 @@ interface Utility {
 }
 
 const utilitySections = [
-    'Hồ sơ & phân tích',
+    'Hồ sơ & phân tích - AI',
     'Tải xuống & nội dung',
     'Mua thẻ & dịch vụ',
     'Công cụ nhanh',
@@ -24,24 +24,32 @@ function Utilities() {
     const utilities: Utility[] = [
         {
             id: 1,
-            category: 'Hồ sơ & phân tích',
+            category: 'Hồ sơ & phân tích - AI',
             icon: <FileText size={36} className="text-orange-500" />,
-            title: 'ĐÁNH GIÁ CV TỪ CHUYÊN GIA',
+            title: 'ĐÁNH GIÁ CV TỪ CHUYÊN GIA và AI',
             description: 'Đánh giá và cải thiện CV của bạn với chuyên gia hàng đầu trong ngành',
             link: '/tien-ich/cv-review',
             isMaintenance: true,
         },
         {
             id: 2,
-            category: 'Hồ sơ & phân tích',
+            category: 'Hồ sơ & phân tích - AI',
             icon: <BarChart3 size={36} className="text-orange-500" />,
-            title: 'PHÂN TÍCH JD (JOB DESCRIPTION)',
+            title: 'PHÂN TÍCH JD (JOB DESCRIPTION) - AI',
             description: 'Phân tích và đánh giá mô tả công việc để hiểu rõ yêu cầu và cơ hội',
             link: '/tien-ich/jd-analysis',
             isMaintenance: true,
         },
         {
             id: 3,
+            category: 'Hồ sơ & phân tích - AI',
+            icon: <Link2 size={36} className="text-orange-500" />,
+            title: 'TỰ ĐỘNG RẢI LINK SHOPEE AFFILIATE - AI',
+            description: 'Dán link affiliate Shopee, hệ thống sẽ tự động rải link trên nhiều nền tảng giúp tăng lượt click',
+            link: '/tien-ich/auto-link',
+        },
+        {
+            id: 4,
             category: 'Tải xuống & nội dung',
             icon: <Download size={36} className="text-orange-500" />,
             title: 'TẢI VIDEO TỪ LINK',
@@ -49,7 +57,7 @@ function Utilities() {
             link: '/tien-ich/download-videos',
         },
         {
-            id: 4,
+            id: 5,
             category: 'Tải xuống & nội dung',
             icon: <Music size={36} className="text-orange-500" />,
             title: 'TẢI AUDIO TỪ VIDEO',
@@ -58,7 +66,7 @@ function Utilities() {
 
         },
         {
-            id: 5,
+            id: 6,
             category: 'Tải xuống & nội dung',
             icon: <Subtitles size={36} className="text-orange-500" />,
             title: 'TẠO SCRIPT TỪ VIDEO',
@@ -66,7 +74,7 @@ function Utilities() {
             link: '/tien-ich/clipScript',
         },
         {
-            id: 6,
+            id: 7,
             category: 'Công cụ nhanh',
             icon: <Link2 size={36} className="text-orange-500" />,
             title: 'RÚT GỌN LINK',
@@ -74,7 +82,7 @@ function Utilities() {
             link: '/tien-ich/short-link',
         },
         {
-            id: 7,
+            id: 8,
             category: 'Công cụ nhanh',
             icon: <QrCode size={36} className="text-orange-500" />,
             title: 'TẠO QR CODE',
@@ -82,21 +90,12 @@ function Utilities() {
             link: '/tien-ich/qr-code-create',
         },
         {
-            id: 8,
+            id: 9,
             category: 'Mua thẻ & dịch vụ',
             icon: <Gamepad2 size={36} className="text-orange-500" />,
             title: 'MUA THẺ GAME VÀ DỊCH VỤ',
             description: 'Mua thẻ game và dịch vụ trực tuyến với giá cả cạnh tranh và giao hàng nhanh chóng',
             link: 'https://www.anbi.vn/product/san-pham-so/category/Th%E1%BA%BB%20Game',
-        },
-        {
-            id: 9,
-            category: 'Công cụ nhanh',
-            icon: <BotMessageSquare size={36} className="text-orange-500" />,
-            title: 'TIỆN ÍCH TỪ AI',
-            description: 'Khám phá các công cụ AI tiên tiến để nâng cao năng suất và sáng tạo của bạn',
-            link: '/tien-ich/ai-tools',
-            isMaintenance: true,
         },
         {
             id: 10,

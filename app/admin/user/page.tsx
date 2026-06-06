@@ -9,6 +9,10 @@ type User = {
     name: string;
     email: string;
     lastLogin: string; // Giả sử là chuỗi ngày/giờ
+    createdAt?: string; // thời điểm đăng ký (ISO string)
+    firstLogin?: string; // thời điểm lần đầu đăng nhập (ISO string)
+    firstLoginAt?: string;
+    registeredAt?: string;
     balance?: number; // Số dư hiện tại
     totalRecharged?: number; // Tổng đã nạp
     group?: string; // Nhóm khách hàng
@@ -37,6 +41,8 @@ export default function UserPage() {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState(""); // State cho ô tìm kiếm
     const [currentPage, setCurrentPage] = useState(1); // State cho trang hiện tại
+    const [sortByRecent, setSortByRecent] = useState(false);
+    const [sortByNewRegistered, setSortByNewRegistered] = useState(false);
 
     // 2. FETCH DỮ LIỆU
     useEffect(() => {
@@ -64,11 +70,33 @@ export default function UserPage() {
     const filteredUsers = useMemo(() => {
         const lowerCaseSearch = searchTerm.toLowerCase();
 
-        return allUsers.filter(user =>
+        let list = allUsers.filter(user =>
             user.name.toLowerCase().includes(lowerCaseSearch) ||
             user.email.toLowerCase().includes(lowerCaseSearch)
         );
-    }, [allUsers, searchTerm]);
+
+        if (sortByRecent) {
+            list = list.slice().sort((a, b) => {
+                const ta = a.lastLogin ? new Date(a.lastLogin).getTime() : 0;
+                const tb = b.lastLogin ? new Date(b.lastLogin).getTime() : 0;
+                return tb - ta;
+            });
+        }
+
+        if (sortByNewRegistered) {
+            list = list.slice().sort((a, b) => {
+                const getFirst = (u: User) => {
+                    const v = u.firstLogin ?? u.firstLoginAt ?? u.createdAt ?? u.registeredAt;
+                    return v ? new Date(v).getTime() : 0;
+                };
+                const ta = getFirst(a);
+                const tb = getFirst(b);
+                return tb - ta;
+            });
+        }
+
+        return list;
+    }, [allUsers, searchTerm, sortByRecent, sortByNewRegistered]);
 
     // Tính toán tổng số trang
     const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
@@ -89,6 +117,31 @@ export default function UserPage() {
     const goToPage = (page: number) => {
         if (page >= 1 && page <= totalPages) {
             setCurrentPage(page);
+        }
+    };
+
+    const exportEmails = () => {
+        try {
+            const emails = filteredUsers.map(u => u.email).filter(Boolean);
+            if (emails.length === 0) {
+                alert('Không có email để xuất');
+                return;
+            }
+
+            // top-down (first entry -> first line)
+            const content = emails.join('\n');
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `emails_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error('Export emails failed', err);
+            alert('Xuất email thất bại');
         }
     };
 
@@ -294,6 +347,28 @@ export default function UserPage() {
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full py-3 pl-10 pr-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200 shadow-sm"
                         />
+                    </div>
+                    <div className="mt-3 sm:mt-0 sm:ml-4 flex items-center gap-3">
+                        <label className="text-sm text-gray-600">Sắp xếp:</label>
+                        <button
+                            onClick={() => { setSortByRecent(s => !s); if (sortByNewRegistered) setSortByNewRegistered(false); }}
+                            className={`px-3 py-1 rounded-lg text-sm font-medium transition ${sortByRecent ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-700'}`}
+                        >
+                            Mới đăng nhập
+                        </button>
+                        <button
+                            onClick={() => { setSortByNewRegistered(s => !s); if (sortByRecent) setSortByRecent(false); }}
+                            className={`px-3 py-1 rounded-lg text-sm font-medium transition ${sortByNewRegistered ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-700'}`}
+                        >
+                            Mới đăng ký
+                        </button>
+                        <button
+                            onClick={() => exportEmails()}
+                            className="px-3 py-1 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+                            title="Tải danh sách email người dùng hiện tại xuống file .txt"
+                        >
+                            Export emails
+                        </button>
                     </div>
                 </div>
 
