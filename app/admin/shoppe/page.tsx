@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 
@@ -17,6 +17,16 @@ type AutoLinkRecord = {
     createdAt: string;
 };
 
+type AffiliateMetrics = {
+    clicks?: number;
+    orders?: number;
+    successfulOrders?: number;
+    cancelledOrders?: number;
+    videos?: number;
+    images?: number;
+    estimatedCommission?: number;
+};
+
 export default function PageShoppe() {
     const [records, setRecords] = useState<AutoLinkRecord[]>([]);
     const [loading, setLoading] = useState(false);
@@ -26,6 +36,8 @@ export default function PageShoppe() {
     const [query, setQuery] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const [progressModal, setProgressModal] = useState<{ open: boolean; id?: string; steps: { title: string; link: string }[] }>({ open: false, id: undefined, steps: [] });
+    const [detailsModal, setDetailsModal] = useState<{ open: boolean; id?: string; metrics: { clicks: number; orders: number; successfulOrders: number; cancelledOrders: number; videos: number; images: number; estimatedCommission: number } }>({ open: false, id: undefined, metrics: { clicks: 0, orders: 0, successfulOrders: 0, cancelledOrders: 0, videos: 0, images: 0, estimatedCommission: 0 } });
+    const scrollRef = useRef<HTMLDivElement | null>(null);
 
     const fetchWithAuth = useCallback(async function fetchWithAuth(input: RequestInfo, init?: RequestInit) {
         const headers = new Headers(init?.headers || {});
@@ -75,6 +87,36 @@ export default function PageShoppe() {
             setLoading(false);
         }
     }, [fetchWithAuth]);
+
+    const handleSaveDetails = async () => {
+        if (!detailsModal.id) return;
+        try {
+            const res = await fetchWithAuth('/api/auto-link/admin/update-metrics', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: detailsModal.id, metrics: detailsModal.metrics }),
+            });
+            if (!res.ok) {
+                // try parse structured JSON error first
+                try {
+                    const errJson = await res.clone().json();
+                    throw new Error(errJson?.error || JSON.stringify(errJson));
+                } catch {
+                    const txt = await res.clone().text().catch(() => '');
+                    throw new Error(txt || `Request failed ${res.status}`);
+                }
+            }
+            setDetailsModal({ open: false, id: undefined, metrics: detailsModal.metrics });
+            await fetchRecords();
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Cập nhật thất bại';
+            // If server returned full HTML, shorten and strip tags for alert
+            const stripTags = (s: string) => s.replace(/<[^>]*>/g, '');
+            const short = msg.length > 300 ? `${stripTags(msg).slice(0, 300)}...` : stripTags(msg);
+            alert(`Cập nhật thất bại: ${short}`);
+            console.error('handleSaveDetails error (full):', err);
+        }
+    };
 
     // fetchWithAuth is declared above (memoized)
 
@@ -264,12 +306,28 @@ export default function PageShoppe() {
                                 <td className="px-4 py-3">{r.platforms?.join(', ') || 'Chưa có'}</td>
                                 <td className="px-4 py-3"><span className={`px-2 py-1 rounded text-xs ${r.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : r.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>{r.status}</span></td>
                                 <td className="px-4 py-3">
-                                    <div className="flex gap-2">
+                                    <div className="relative z-20 flex gap-2">
+                                        <button onClick={() => handleDelete(r._id)} className="px-2 py-1 rounded bg-red-100 text-red-700 text-xs">Xóa</button>
                                         <button onClick={() => navigator.clipboard.writeText(r.affiliateLink)} className="px-2 py-1 rounded bg-slate-100 text-xs">Sao chép</button>
                                         <button onClick={() => handleConfirm(r._id)} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Hoàn thành</button>
                                         <button onClick={() => handleCancel(r._id)} className="px-2 py-1 rounded bg-yellow-100 text-yellow-700 text-xs">Hủy</button>
                                         <button onClick={() => openProgressModal(r._id, r.adminProgress || '')} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs">Tiến trình</button>
-                                        <button onClick={() => handleDelete(r._id)} className="px-2 py-1 rounded bg-red-100 text-red-700 text-xs">Xóa</button>
+                                        <button onClick={() => {
+                                            const m = (r as unknown as { affiliateMetrics?: AffiliateMetrics }).affiliateMetrics || null;
+                                            setDetailsModal({
+                                                open: true,
+                                                id: r._id,
+                                                metrics: {
+                                                    clicks: Number(m?.clicks ?? 0),
+                                                    orders: Number(m?.orders ?? 0),
+                                                    successfulOrders: Number(m?.successfulOrders ?? 0),
+                                                    cancelledOrders: Number(m?.cancelledOrders ?? 0),
+                                                    videos: Number(m?.videos ?? 0),
+                                                    images: Number(m?.images ?? 0),
+                                                    estimatedCommission: Number(m?.estimatedCommission ?? 0),
+                                                }
+                                            });
+                                        }} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-xs">Chi tiết</button>
                                     </div>
                                 </td>
                             </tr>
@@ -316,6 +374,47 @@ export default function PageShoppe() {
                             <div className="flex-1" />
                             <button onClick={closeProgressModal} className="px-3 py-2 rounded border">Hủy</button>
                             <button onClick={submitProgressModal} className="px-3 py-2 rounded bg-blue-600 text-white">Lưu</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {detailsModal.open && (
+                <div className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 px-4">
+                    <div className="bg-white rounded-md p-6 w-full max-w-2xl">
+                        <h3 className="text-xl font-semibold mb-4">Chỉnh sửa Chi tiết đơn</h3>
+                        <div className="relative">
+                            <div className="absolute -left-2 top-1/2 -translate-y-1/2 z-20">
+                                <button onClick={() => { if (scrollRef.current) scrollRef.current.scrollBy({ left: -300, behavior: 'smooth' }); }} className="bg-white p-2 rounded-full shadow">◀</button>
+                            </div>
+                            <div className="absolute -right-2 top-1/2 -translate-y-1/2 z-20">
+                                <button onClick={() => { if (scrollRef.current) scrollRef.current.scrollBy({ left: 300, behavior: 'smooth' }); }} className="bg-white p-2 rounded-full shadow">▶</button>
+                            </div>
+                            <div ref={scrollRef} className="flex gap-4 overflow-x-auto px-2 py-2 snap-x snap-mandatory scrollbar-hide" style={{ scrollSnapType: 'x mandatory' }}>
+                                {[
+                                    { key: 'clicks', label: 'Lượt Click', value: detailsModal.metrics.clicks, field: 'clicks' },
+                                    { key: 'orders', label: 'Đơn hàng', value: detailsModal.metrics.orders, field: 'orders' },
+                                    { key: 'success', label: 'Đã bán thành công', value: detailsModal.metrics.successfulOrders, field: 'successfulOrders' },
+                                    { key: 'cancel', label: 'Đơn bị hủy', value: detailsModal.metrics.cancelledOrders, field: 'cancelledOrders' },
+                                    { key: 'videos', label: 'Video bán hàng', value: detailsModal.metrics.videos, field: 'videos' },
+                                    { key: 'images', label: 'Ảnh quảng cáo', value: detailsModal.metrics.images, field: 'images' },
+                                    { key: 'commission', label: 'Hoa hồng ước tính (đ)', value: detailsModal.metrics.estimatedCommission, field: 'estimatedCommission' },
+                                ].map(item => (
+                                    <div key={item.key} className="min-w-[260px] snap-center bg-slate-50 rounded-lg p-4">
+                                        <div className="text-xs text-slate-400">{item.label}</div>
+                                        <input
+                                            type="number"
+                                            value={(item.value ?? 0) as number}
+                                            onChange={(e) => setDetailsModal(d => ({ ...d, metrics: { ...d.metrics, [item.field]: Number(e.target.value) } }))}
+                                            className="mt-2 w-full border px-3 py-2 rounded text-lg font-semibold"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 mt-4">
+                            <div className="flex-1" />
+                            <button onClick={() => setDetailsModal({ open: false, id: undefined, metrics: detailsModal.metrics })} className="px-3 py-2 rounded border">Hủy</button>
+                            <button onClick={handleSaveDetails} className="px-3 py-2 rounded bg-blue-600 text-white">Lưu</button>
                         </div>
                     </div>
                 </div>

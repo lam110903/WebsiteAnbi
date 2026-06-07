@@ -9,6 +9,7 @@ export interface IAutoLink extends Document {
   service: string;
   status: 'Đang tiến hành' | 'completed' | 'failed';
   adminProgress?: string;
+  affiliateMetrics?: Record<string, unknown> | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +24,7 @@ const AutoLinkSchema = new Schema<IAutoLink>(
     service: { type: String, default: 'auto-link' },
     status: { type: String, enum: ['Đang tiến hành', 'completed', 'failed'], default: 'Đang tiến hành' },
     adminProgress: { type: String, default: '' },
+    affiliateMetrics: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true }
 );
