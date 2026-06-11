@@ -72,6 +72,7 @@ function Utilities() {
             title: 'TẠO SCRIPT TỪ VIDEO',
             description: 'Dán link video để tự động tải audio và chuyển lời thoại thành văn bản',
             link: '/tien-ich/clipScript',
+            isMaintenance: true,
         },
         {
             id: 7,

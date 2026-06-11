@@ -1,5 +1,6 @@
-'use client';
+"use client";
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { Clipboard, CheckCircle, XCircle, Link2, Info, Trash2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 
@@ -262,83 +263,90 @@ export default function PageShoppe() {
 
     return (
         <div className="p-6">
-            <div className="flex items-center justify-between mb-6 gap-4">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold">Quản lý Shoppe</h1>
+                    <h1 className="text-2xl md:text-3xl font-bold">Quản lý Shoppe</h1>
                     <div className="text-sm text-slate-600">Tổng: {records.length} đơn</div>
                 </div>
-                <div className="flex items-center gap-2">
-                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm kiếm link hoặc email" className="px-3 py-2 border rounded-md w-64 text-sm" />
-                    <button onClick={() => { setRefreshing(true); fetchRecords().finally(() => setRefreshing(false)); }} className="px-3 py-2 bg-slate-800 text-white rounded-md text-sm">{refreshing ? 'Đang...' : 'Làm mới'}</button>
+                <div className="flex w-full md:w-auto items-center gap-2">
+                    <div className="relative flex-1 md:flex-none">
+                        <input
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Tìm kiếm link hoặc email"
+                            className="w-full pl-10 pr-3 py-2 border rounded-md shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</div>
+                    </div>
+                    <button
+                        onClick={() => { setRefreshing(true); fetchRecords().finally(() => setRefreshing(false)); }}
+                        className="px-3 py-2 bg-slate-800 text-white rounded-md text-sm shadow-sm hover:bg-slate-700"
+                    >{refreshing ? 'Đang...' : 'Làm mới'}</button>
                 </div>
             </div>
 
             {loading && <div className="mb-4">Đang tải...</div>}
             {error && <div className="mb-4 text-red-600">{error}</div>}
 
-            <div className="bg-white shadow-sm rounded-lg overflow-hidden">
-                <table className="w-full text-sm">
-                    <thead className="bg-gray-50">
-                        <tr className="text-left text-xs text-gray-600">
-                            <th className="px-4 py-3">Link</th>
-                            <th className="px-4 py-3">Người dùng</th>
-                            <th className="px-4 py-3">Gói / Số tiền</th>
-                            <th className="px-4 py-3">Nền tảng</th>
-                            <th className="px-4 py-3">Trạng thái</th>
-                            <th className="px-4 py-3">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {paged.filter(r => {
-                            if (!query) return true;
-                            const q = query.toLowerCase();
-                            return (r.affiliateLink || '').toLowerCase().includes(q) || (r.userEmail || r.userId || '').toLowerCase().includes(q);
-                        }).map((r) => (
-                            <tr key={r._id} className="border-t hover:bg-gray-50 align-top">
-                                <td className="px-4 py-3 max-w-md wrap-break-word">
-                                    <div className="font-medium">{r.affiliateLink}</div>
-                                    {r.adminProgress && <div className="text-xs text-gray-500 mt-1">Tiến trình: <a className="text-blue-600" href={r.adminProgress} target="_blank" rel="noreferrer">{r.adminProgress}</a></div>}
-                                </td>
-                                <td className="px-4 py-3">
-                                    <div className="text-slate-700">{r.userEmail || r.userId}</div>
-                                </td>
-                                <td className="px-4 py-3">{r.planType} <div className="text-xs text-gray-500">{r.amount?.toLocaleString?.()} đ</div></td>
-                                <td className="px-4 py-3">{r.platforms?.join(', ') || 'Chưa có'}</td>
-                                <td className="px-4 py-3"><span className={`px-2 py-1 rounded text-xs ${r.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : r.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>{r.status}</span></td>
-                                <td className="px-4 py-3">
-                                    <div className="relative z-20 flex gap-2">
-                                        <button onClick={() => handleDelete(r._id)} className="px-2 py-1 rounded bg-red-100 text-red-700 text-xs">Xóa</button>
-                                        <button onClick={() => navigator.clipboard.writeText(r.affiliateLink)} className="px-2 py-1 rounded bg-slate-100 text-xs">Sao chép</button>
-                                        <button onClick={() => handleConfirm(r._id)} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Hoàn thành</button>
-                                        <button onClick={() => handleCancel(r._id)} className="px-2 py-1 rounded bg-yellow-100 text-yellow-700 text-xs">Hủy</button>
-                                        <button onClick={() => openProgressModal(r._id, r.adminProgress || '')} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs">Tiến trình</button>
-                                        <button onClick={() => {
-                                            const m = (r as unknown as { affiliateMetrics?: AffiliateMetrics }).affiliateMetrics || null;
-                                            setDetailsModal({
-                                                open: true,
-                                                id: r._id,
-                                                metrics: {
-                                                    clicks: Number(m?.clicks ?? 0),
-                                                    orders: Number(m?.orders ?? 0),
-                                                    successfulOrders: Number(m?.successfulOrders ?? 0),
-                                                    cancelledOrders: Number(m?.cancelledOrders ?? 0),
-                                                    videos: Number(m?.videos ?? 0),
-                                                    images: Number(m?.images ?? 0),
-                                                    estimatedCommission: Number(m?.estimatedCommission ?? 0),
-                                                }
-                                            });
-                                        }} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-xs">Chi tiết</button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                        {paged.length === 0 && (
-                            <tr>
-                                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">Không có đơn nào</td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+            <div className="grid grid-cols-1 gap-4">
+                {paged.filter(r => {
+                    if (!query) return true;
+                    const q = query.toLowerCase();
+                    return (r.affiliateLink || '').toLowerCase().includes(q) || (r.userEmail || r.userId || '').toLowerCase().includes(q);
+                }).map((r) => (
+                    <div key={r._id} className="bg-white shadow rounded-lg p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                            <div className="text-sm text-slate-500">Link</div>
+                            <div className="font-medium break-words">{r.affiliateLink}</div>
+                            {r.adminProgress && <div className="text-xs text-gray-500 mt-1">Tiến trình: <a className="text-blue-600" href={r.adminProgress} target="_blank" rel="noreferrer">{r.adminProgress}</a></div>}
+                            <div className="mt-2 text-sm text-slate-700">{r.userEmail || r.userId} · <span className="text-gray-500">{r.planType} · {r.amount?.toLocaleString?.()} đ</span></div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <div className="flex flex-col items-end text-sm">
+                                <div className={`px-2 py-1 rounded text-xs ${r.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : r.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>{r.status}</div>
+                                <div className="text-xs text-gray-500 mt-1">{r.platforms?.join(', ') || 'Chưa có'}</div>
+                            </div>
+                            <div className="flex gap-2">
+                                <button onClick={() => navigator.clipboard.writeText(r.affiliateLink)} title="Sao chép" className="px-3 py-2 rounded bg-slate-50 text-slate-700 hover:bg-slate-100 flex items-center gap-2">
+                                    <Clipboard size={16} /> <span className="text-xs">Sao chép</span>
+                                </button>
+                                <button onClick={() => handleConfirm(r._id)} title="Hoàn thành" className="px-3 py-2 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center gap-2">
+                                    <CheckCircle size={16} /> <span className="text-xs">Hoàn</span>
+                                </button>
+                                <button onClick={() => handleCancel(r._id)} title="Hủy" className="px-3 py-2 rounded bg-yellow-50 text-yellow-700 hover:bg-yellow-100 flex items-center gap-2">
+                                    <XCircle size={16} /> <span className="text-xs">Hủy</span>
+                                </button>
+                                <button onClick={() => openProgressModal(r._id, r.adminProgress || '')} title="Tiến trình" className="px-3 py-2 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 flex items-center gap-2">
+                                    <Link2 size={16} /> <span className="text-xs">Tiến trình</span>
+                                </button>
+                                <button onClick={() => {
+                                    const m = (r as unknown as { affiliateMetrics?: AffiliateMetrics }).affiliateMetrics || null;
+                                    setDetailsModal({
+                                        open: true,
+                                        id: r._id,
+                                        metrics: {
+                                            clicks: Number(m?.clicks ?? 0),
+                                            orders: Number(m?.orders ?? 0),
+                                            successfulOrders: Number(m?.successfulOrders ?? 0),
+                                            cancelledOrders: Number(m?.cancelledOrders ?? 0),
+                                            videos: Number(m?.videos ?? 0),
+                                            images: Number(m?.images ?? 0),
+                                            estimatedCommission: Number(m?.estimatedCommission ?? 0),
+                                        }
+                                    });
+                                }} title="Chi tiết" className="px-3 py-2 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 flex items-center gap-2">
+                                    <Info size={16} /> <span className="text-xs">Chi tiết</span>
+                                </button>
+                                <button onClick={() => handleDelete(r._id)} title="Xóa" className="px-3 py-2 rounded bg-red-50 text-red-700 hover:bg-red-100 flex items-center gap-2">
+                                    <Trash2 size={16} /> <span className="text-xs">Xóa</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+                {paged.length === 0 && (
+                    <div className="bg-white shadow rounded-lg p-6 text-center text-gray-500">Không có đơn nào</div>
+                )}
             </div>
 
             <div className="flex items-center justify-between mt-4">
