@@ -21,8 +21,10 @@ import Prize from '../components/ui/lucky/prize';
 import Winner from '../components/ui/lucky/list of winners';
 import LoginModal from '../components/ui/LoginModal';
 import NotificationModal from '../components/ui/lucky/notification';
+import PrizesModal from '../components/ui/lucky/prizes-modal';
+import RulesModal from '../components/ui/lucky/rules-modal';
 import ResultModal from '../components/ui/lucky/result-modal';
-import { X, Trophy, Settings, Star, User, Menu, LogOut } from 'lucide-react';
+import { X, Trophy, User, Menu, LogOut } from 'lucide-react';
 
 function LuckyWheel() {
     const { user, signInWithGoogle, signOut } = useFirebaseAuth();
@@ -40,11 +42,6 @@ function LuckyWheel() {
     const [userBalance, setUserBalance] = useState(0);
     const spinAudioRef = useRef<HTMLAudioElement | null>(null);
     const [isMobileView, setIsMobileView] = useState(false);
-    const [expandedDescriptions, setExpandedDescriptions] = useState<Record<number, boolean>>({});
-
-    const toggleExpand = (id: number) => {
-        setExpandedDescriptions(prev => ({ ...prev, [id]: !prev[id] }));
-    };
 
     // Trạng thái đăng nhập từ Firebase
     const isLoggedIn = !!user;
@@ -336,9 +333,18 @@ function LuckyWheel() {
     };
 
     return (
-        <div className="min-h-screen bg-[#fbfcff] text-slate-800 font-sans selection:bg-orange-500/20">
+        <div
+            className="min-h-screen text-slate-800 font-sans selection:bg-orange-500/20 bg-cover bg-center bg-fixed"
+            style={{
+                backgroundImage: 'url(images/lucky1.png)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundAttachment: 'fixed',
+                filter: 'brightness(1.1) contrast(1.05)'
+            }}
+        >
             {/* Header với menu đầy đủ */}
-            <header className="fixed top-0 w-full z-50 backdrop-blur-md bg-white/70 border-b border-slate-100">
+            <header className="fixed top-0 w-full z-50 backdrop-blur-sm bg-white/85 border-b border-slate-100">
                 <div className="container mx-auto px-4 md:px-6 py-3 md:py-4">
                     <div className="flex items-center justify-between">
                         {/* Logo */}
@@ -469,7 +475,7 @@ function LuckyWheel() {
                 </div>
             </header>
 
-            <main className="relative pt-16 md:pt-20 pb-6 md:pb-8 overflow-hidden bg-gradient-to-b from-orange-50/30 via-white to-orange-50/20">
+            <main className="relative pt-16 md:pt-20 pb-6 md:pb-8 overflow-hidden">
                 <div className="container mx-auto px-4 max-w-6xl">
                     {/* Tiêu đề và mô tả */}
                     <div className="text-center mb-3 md:mb-4">
@@ -598,218 +604,20 @@ function LuckyWheel() {
             <Winner />
             <Footer />
 
+            {/* Prizes Modal - Using Portal */}
+            <PrizesModal
+                isOpen={showPrizesModal}
+                onClose={() => setShowPrizesModal(false)}
+                products={products}
+                loading={loading}
+                isMobileView={isMobileView}
+            />
 
-            {/* Prizes Modal */}
-            {showPrizesModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setShowPrizesModal(false)} />
-
-                    <div className="relative bg-white rounded-2xl md:rounded-[24px] shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-100">
-                        <div className="p-6 md:p-8">
-                            {/* Header */}
-                            <div className="flex justify-between items-center mb-6 pb-4 border-b border-slate-100">
-                                <div>
-                                    <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Danh Sách Giải Thưởng</h2>
-                                    <div className="h-1 w-12 bg-gradient-to-r from-orange-500 to-yellow-500 mt-2 rounded-full" />
-                                </div>
-                                <button onClick={() => setShowPrizesModal(false)} className="text-slate-400 hover:text-slate-900 transition-colors">
-                                    <X size={24} />
-                                </button>
-                            </div>
-
-                            {/* Content */}
-                            <div className="space-y-3 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
-                                {loading ? (
-                                    <div className="text-center py-8">
-                                        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-orange-500 border-t-transparent"></div>
-                                    </div>
-                                ) : products.length === 0 ? (
-                                    <div className="text-center py-8">
-                                        <p className="text-slate-500">Chưa có giải thưởng nào</p>
-                                    </div>
-                                ) : (
-                                    [...products]
-                                        .sort((a, b) => b.price - a.price)
-                                        .map((product, index) => {
-                                            const getRankBadge = (rank: string) => {
-                                                switch (rank) {
-                                                    case 'first': return { label: '🏆 Giải Đặc Biệt', color: 'from-yellow-500 to-orange-500' };
-                                                    case 'second': return { label: '🥇 Giải Nhất', color: 'from-orange-500 to-red-500' };
-                                                    case 'third': return { label: '🥈 Giải Nhì', color: 'from-gray-400 to-gray-500' };
-                                                    // case 'none': return { label: 'Giải thưởng', color: '' };
-                                                    default: return {};
-                                                }
-                                            };
-
-                                            const badge = getRankBadge(product.rank);
-
-                                            return (
-                                                <div
-                                                    key={product.id}
-                                                    className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-br from-slate-50 to-white border border-slate-200 hover:shadow-lg transition-all hover:scale-[1.02]"
-                                                >
-                                                    {/* Rank Number */}
-                                                    <div className="flex-none flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-red-600 text-white font-black text-lg shadow-lg">
-                                                        {index + 1}
-                                                    </div>
-
-                                                    {/* Product Image */}
-                                                    <div className={`${isMobileView ? 'flex-none relative w-20 h-20 md:w-24 md:h-24 rounded-lg overflow-hidden bg-white border-2 border-slate-100 shadow-sm' : 'flex-none relative w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden bg-white border-2 border-slate-100 shadow-sm'}`}>
-                                                        {product.image ? (
-                                                            <Image
-                                                                src={product.image}
-                                                                alt={product.name}
-                                                                fill
-                                                                className="object-contain p-1"
-                                                            />
-                                                        ) : (
-                                                            <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                                                <Trophy size={32} />
-                                                            </div>
-                                                        )}
-                                                    </div>
-
-                                                    {/* Product Info */}
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className={`inline-block px-3 py-1 rounded-full text-xs font-bold text-white bg-gradient-to-r ${badge.color} mb-2 shadow-sm`}>
-                                                            {badge.label}
-                                                        </div>
-                                                        <h3 className={`${isMobileView ? 'text-lg md:text-xl' : 'text-base md:text-lg'} font-bold text-slate-900 mb-1 truncate`}>
-                                                            {product.name}
-                                                        </h3>
-                                                        {product.description && (
-                                                            <div>
-                                                                <p className={`text-xs md:text-sm text-slate-600 mb-2 ${expandedDescriptions[product.id] ? '' : 'line-clamp-2'}`}>
-                                                                    {product.description}
-                                                                </p>
-                                                                {product.description && product.description.length > 150 && (
-                                                                    <button
-                                                                        onClick={() => toggleExpand(product.id)}
-                                                                        className="text-sm text-orange-500 font-semibold"
-                                                                    >
-                                                                        {expandedDescriptions[product.id] ? 'Thu gọn' : 'Xem thêm'}
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                        <p className="text-sm md:text-base font-bold text-orange-600">
-                                                            {product.price > 0
-                                                                ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)
-                                                                : 'Giá trị đặc biệt'
-                                                            }
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                )}
-                            </div>
-
-                            {/* Footer */}
-                            <div className="mt-6 pt-4 border-t border-slate-100">
-                                <button
-                                    onClick={() => setShowPrizesModal(false)}
-                                    className="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white py-3 rounded-xl font-bold text-sm tracking-wide hover:shadow-lg hover:shadow-orange-300 transition-all active:scale-95"
-                                >
-                                    Đóng
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {showRulesModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setShowRulesModal(false)} />
-
-                    <div className="relative bg-white rounded-2xl md:rounded-[24px] shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100">
-                        <div className="p-6 md:p-8 lg:p-10">
-                            {/* Header */}
-                            <div className="flex justify-between items-center mb-6 md:mb-10 pb-3 md:pb-4 border-b border-slate-50">
-                                <div>
-                                    <h2 className="text-lg md:text-xl font-black text-slate-900 tracking-tight uppercase">Thể lệ quay thưởng</h2>
-                                    <div className="h-1 w-8 bg-orange-500 mt-1 rounded-full" />
-                                </div>
-                                <button onClick={() => setShowRulesModal(false)} className="text-slate-300 hover:text-slate-900 transition-colors">
-                                    <X size={24} />
-                                </button>
-                            </div>
-
-                            <div className="space-y-6 md:space-y-10 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
-
-                                {/* Mục 01 */}
-                                <div className="space-y-3 md:space-y-4">
-                                    <div className="flex items-center gap-2 md:gap-3">
-                                        <span className="flex-none flex items-center justify-center w-5 h-5 md:w-6 md:h-6 rounded-md bg-orange-500 text-[10px] md:text-[11px] font-black text-white">01</span>
-                                        <h3 className="text-xs md:text-[13px] font-black text-slate-800 uppercase tracking-widest">Điều kiện tham gia</h3>
-                                    </div>
-                                    <ul className="ml-7 md:ml-9 space-y-2 md:space-y-3 text-sm md:text-[15px] text-slate-600">
-                                        <li className="flex gap-2 underline-offset-4 decoration-orange-100">
-                                            <span className="text-orange-500 font-bold">—</span>
-                                            <span>Phải đăng nhập tài khoản chính thức.</span>
-                                        </li>
-                                        <li className="flex gap-2">
-                                            <span className="text-orange-500 font-bold">—</span>
-                                            <span>Phí mỗi lượt quay: <strong className="text-slate-900">50,000 đ</strong>.</span>
-                                        </li>
-                                    </ul>
-                                </div>
-
-                                {/* Mục 02 */}
-                                <div className="space-y-3 md:space-y-4">
-                                    <div className="flex items-center gap-2 md:gap-3">
-                                        <span className="flex-none flex items-center justify-center w-5 h-5 md:w-6 md:h-6 rounded-md bg-orange-500 text-[10px] md:text-[11px] font-black text-white">02</span>
-                                        <h3 className="text-xs md:text-[13px] font-black text-slate-800 uppercase tracking-widest">Cam kết minh bạch</h3>
-                                    </div>
-                                    <ul className="ml-7 md:ml-9 space-y-2 md:space-y-3 text-sm md:text-[15px] text-slate-600">
-                                        <li className="flex gap-2">
-                                            <span className="text-orange-500 font-bold">—</span>
-                                            <span>Tỷ lệ phần trăm giải thưởng chia đều <strong className="text-slate-900">10% cho mỗi ô</strong>.</span>
-                                        </li>
-                                    </ul>
-                                </div>
-
-                                {/* Mục 03 */}
-                                <div className="space-y-3 md:space-y-4">
-                                    <div className="flex items-center gap-2 md:gap-3">
-                                        <span className="flex-none flex items-center justify-center w-5 h-5 md:w-6 md:h-6 rounded-md bg-orange-500 text-[10px] md:text-[11px] font-black text-white">03</span>
-                                        <h3 className="text-xs md:text-[13px] font-black text-slate-800 uppercase tracking-widest">Thời gian trao thưởng</h3>
-                                    </div>
-                                    <ul className="ml-7 md:ml-9 space-y-3 md:space-y-4 text-sm md:text-[15px] text-slate-600 font-medium">
-                                        <li className="flex flex-col gap-1 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                                            <span className="text-slate-900 text-sm font-bold">Voucher, Xu, Tiền thưởng:</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Tiền mặt: Nhận ngay sau khi trúng từ 5-7 phút</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Xu: Nhận ngay sau khi trúng</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Khi quay vào 1 Voucher trên 1 lần sẽ đc + 20 xu quay</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Voucher dùng 1 lần vào 1 sản phẩm nhất định</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Mã Voucher sẽ được cấp khi quay vào (vui lòng sao chép mã Voucher để sử dụng)</span>
-                                        </li>
-                                        <li className="flex flex-col gap-1 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                                            <span className="text-slate-900 text-sm font-bold">Giải thưởng hiện vật:</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Gửi trong vòng 3 ngày làm việc, kể từ khi trúng giải.</span>
-                                            <span className="text-slate-500 text-sm font-normal">- Vui lòng chủ động liên hệ với bộ phận CSKH để được kiểm tra và nhận giải.</span>
-                                        </li>
-                                        <li className="flex gap-2 text-sm italic text-slate-400 pl-1">
-                                            <span>* Voucher có hạn dùng 30 ngày kể từ lúc trúng.</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            {/* Footer Button */}
-                            <div className="mt-6 md:mt-10 pt-4 md:pt-6">
-                                <button
-                                    onClick={() => setShowRulesModal(false)}
-                                    className="w-full bg-slate-900 text-white py-3 md:py-4 rounded-lg md:rounded-xl font-black text-xs md:text-sm tracking-widest hover:bg-orange-600 transition-all shadow-xl active:scale-95 uppercase"
-                                >
-                                    Tôi đã hiểu
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Rules Modal - Using Portal */}
+            <RulesModal
+                isOpen={showRulesModal}
+                onClose={() => setShowRulesModal(false)}
+            />
 
             {/* Audio element for spin sound */}
             <audio ref={spinAudioRef} src="/sounds/spin.mp3" preload="auto" />

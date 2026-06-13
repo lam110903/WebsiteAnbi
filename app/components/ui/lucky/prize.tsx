@@ -72,7 +72,16 @@ function Prize() {
     if (loading) return <PrizeSkeleton />;
 
     return (
-        <div className="w-full py-20 bg-slate-50 relative overflow-hidden">
+        <div
+            className="w-full py-20 relative overflow-hidden bg-cover bg-center bg-fixed"
+            style={{
+                backgroundImage: 'url(images/lucky1.png)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundAttachment: 'fixed',
+                filter: 'brightness(1.1) contrast(1.05)'
+            }}
+        >
             {/* Background Decorative Rays */}
             <div className="absolute inset-0 flex justify-center opacity-30 pointer-events-none">
                 <div className="w-full h-full bg-[radial-gradient(circle_at_50%_-20%,_#fef3c7_0%,_transparent_50%)]"></div>
@@ -80,15 +89,15 @@ function Prize() {
 
             <div className="container mx-auto px-4 max-w-6xl relative z-10">
                 {/* Header */}
-                <div className="text-center mb-16">
-                    <span className="px-4 py-1 rounded-full bg-orange-500 text-white text-xs font-bold uppercase mb-4 inline-block">
+                <div className="text-center mb-16 bg-white/50 backdrop-blur-md rounded-3xl py-8 px-6">
+                    <span className="px-4 py-1 rounded-full bg-orange-500 text-white text-xs font-bold uppercase mb-4 inline-block shadow-lg">
                         Lucky Rewards
                     </span>
-                    <h2 className="text-4xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight">
+                    <h2 className="text-4xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight drop-shadow-lg">
                         Cơ Cấu <span className="text-orange-600">Giải Thưởng</span>
                     </h2>
-                    <div className="h-1.5 w-32 bg-orange-600 mx-auto rounded-full mb-6"></div>
-                    <p className="text-slate-600 max-w-lg mx-auto">
+                    <div className="h-1.5 w-32 bg-orange-600 mx-auto rounded-full mb-6 shadow-lg"></div>
+                    <p className="text-slate-700 max-w-lg mx-auto font-medium drop-shadow-md">
                         Tham gia ngay để có cơ hội sở hữu những phần quà cực phẩm.
                     </p>
                 </div>
@@ -193,11 +202,11 @@ function Prize() {
                                 </div>
 
                                 {/* Info Card Under Podium */}
-                                <div className="mt-8 bg-white p-4 rounded-xl shadow-lg border border-slate-100 w-full text-center group-hover:shadow-2xl transition-shadow duration-300">
-                                    <h3 className="font-extrabold text-slate-800 text-sm md:text-base line-clamp-1 mb-1 uppercase tracking-tight">
+                                <div className="mt-8 bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-xl border border-white w-full text-center group-hover:shadow-2xl transition-shadow duration-300">
+                                    <h3 className="font-extrabold text-slate-800 text-sm md:text-base line-clamp-1 mb-1 uppercase tracking-tight drop-shadow-sm">
                                         {prize.title}
                                     </h3>
-                                    <p className="text-slate-500 text-xs font-medium mb-1 line-clamp-1">{prize.product}</p>
+                                    <p className="text-slate-600 text-xs font-semibold mb-1 line-clamp-1">{prize.product}</p>
                                     <p className="text-orange-600 font-bold text-[10px] md:text-xs">
                                         {prize.value}
                                     </p>

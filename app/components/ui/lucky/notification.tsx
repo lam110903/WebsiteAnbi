@@ -1,5 +1,6 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
@@ -10,17 +11,25 @@ interface NotificationModalProps {
 }
 
 const NotificationModal = ({ isOpen, onClose, onAction }: NotificationModalProps) => {
-    return (
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    if (!mounted) return null;
+
+    return createPortal(
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none">
                     {/* Backdrop mờ phía sau */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                        className="absolute inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto"
                     />
 
                     {/* Nội dung Modal */}
@@ -28,7 +37,7 @@ const NotificationModal = ({ isOpen, onClose, onAction }: NotificationModalProps
                         initial={{ scale: 0.9, opacity: 0, y: 20 }}
                         animate={{ scale: 1, opacity: 1, y: 0 }}
                         exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                        className="relative w-full max-w-[400px] overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-[#f3d698] via-[#d7a342] to-[#b37d2e] p-[2px] shadow-[0_0_50px_rgba(0,0,0,0.5)]"
+                        className="relative w-full max-w-[400px] overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-[#f3d698] via-[#d7a342] to-[#b37d2e] p-[2px] shadow-[0_0_50px_rgba(0,0,0,0.5)] pointer-events-auto"
                     >
                         {/* Inner Background (Phần thân modal) */}
                         <div className="relative h-full w-full rounded-[2.4rem] bg-gradient-to-b from-[#fceabb] to-[#f8b500] px-6 py-10 shadow-inner">
@@ -86,7 +95,8 @@ const NotificationModal = ({ isOpen, onClose, onAction }: NotificationModalProps
                     </motion.div>
                 </div>
             )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 };
 
