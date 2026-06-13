@@ -58,7 +58,7 @@ export default function Banner() {
         if (banners.length === 0) return;
         const timer = setInterval(() => {
             setIndex(i => (i + 1) % banners.length);
-        }, 150);
+        }, 3000);
         return () => clearInterval(timer);
     }, [banners]);
 
