@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import connectDB from '@/lib/mongodb';
+import type { Metadata } from 'next';
 import ShortLink from '@/lib/models/shortLink';
 
 type ShortLinkPageProps = {
@@ -8,6 +9,35 @@ type ShortLinkPageProps = {
         code: string;
     }>;
 };
+
+export async function generateMetadata({ params }: ShortLinkPageProps): Promise<Metadata> {
+    const { code } = await params;
+
+    const previewTitle = `Anbi - Link rút gọn ${code}`;
+    const previewDescription = 'Bấm vào để mở đường dẫn gốc được rút gọn bởi Anbi.';
+
+    return {
+        title: previewTitle,
+        description: previewDescription,
+        robots: {
+            index: false,
+            follow: true,
+            nocache: true,
+        },
+        openGraph: {
+            title: previewTitle,
+            description: previewDescription,
+            type: 'website',
+            siteName: 'Anbi',
+        },
+        twitter: {
+            card: 'summary',
+            title: previewTitle,
+            description: previewDescription,
+            site: '@anbi',
+        },
+    };
+}
 
 export default async function ShortLinkRedirectPage({ params }: ShortLinkPageProps) {
     const { code } = await params;

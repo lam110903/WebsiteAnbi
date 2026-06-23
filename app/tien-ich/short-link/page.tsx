@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, Copy, ExternalLink, Link2, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Copy, ExternalLink, Loader2, RotateCcw } from 'lucide-react';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 
@@ -43,6 +43,7 @@ function isValidHttpUrl(value: string): boolean {
 
 function ShortLink() {
     const [inputUrl, setInputUrl] = useState('');
+    const [customCode, setCustomCode] = useState('');
     const [generated, setGenerated] = useState<ShortLinkRecord | null>(null);
     const [recentLinks, setRecentLinks] = useState<ShortLinkRecord[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -93,7 +94,10 @@ function ShortLink() {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ url: normalizedUrl }),
+                body: JSON.stringify({
+                    url: normalizedUrl,
+                    customCode: customCode.trim() || undefined,
+                })
             });
 
             const payload = (await response.json()) as Partial<CreateShortLinkResponse> & { error?: string };
@@ -155,6 +159,40 @@ function ShortLink() {
                             placeholder="https://example.com/duong-dan-rat-dai?utm_source=..."
                             className="min-h-28 w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
                         />
+                        <div className="mt-4">
+                            <label
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                                htmlFor="customCode"
+                            >
+                                Mã rút gọn (không bắt buộc)
+                            </label>
+
+                            <div className="flex items-center rounded-2xl border border-gray-300 focus-within:border-orange-400 focus-within:ring-4 focus-within:ring-orange-100">
+                                <span className="px-4 text-sm text-gray-500 whitespace-nowrap">
+                                    anbi.vn/s/
+                                </span>
+
+                                <input
+                                    id="customCode"
+                                    type="text"
+                                    value={customCode}
+                                    onChange={(e) =>
+                                        setCustomCode(
+                                            e.target.value
+                                                .toLowerCase()
+                                                .replace(/[^a-z0-9-]/g, '')
+                                        )
+                                    }
+                                    placeholder="kling-ai-pro"
+                                    className="w-full rounded-r-2xl border-0 px-2 py-3 text-sm text-gray-900 outline-none focus:ring-0"
+                                />
+                            </div>
+
+                            <p className="mt-2 text-xs text-gray-500">
+                                Để trống nếu muốn hệ thống tự tạo mã ngẫu nhiên.
+                                Chỉ hỗ trợ chữ thường, số và dấu -.
+                            </p>
+                        </div>
 
                         {message && (
                             <div
