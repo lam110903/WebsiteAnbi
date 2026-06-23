@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, Copy, ExternalLink, Loader2, RotateCcw } from 'lucide-react';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
+import LoginModal from '../../components/ui/LoginModal';
+import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 
 type ShortLinkRecord = {
     code: string;
@@ -49,7 +51,9 @@ function ShortLink() {
     const [isLoading, setIsLoading] = useState(false);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+    const [showLoginModal, setShowLoginModal] = useState(false);
 
+    const { user, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
     const canSubmit = useMemo(() => inputUrl.trim().length > 0 && !isLoading, [inputUrl, isLoading]);
 
     useEffect(() => {
@@ -77,8 +81,24 @@ function ShortLink() {
         return () => window.clearTimeout(timeout);
     }, [copiedCode]);
 
+    const handleGoogleSignIn = async () => {
+        try {
+            await signInWithGoogle();
+            setShowLoginModal(false);
+        } catch (error) {
+            console.error('Google sign-in failed', error);
+            throw error;
+        }
+    };
+
     const handleSubmit = async () => {
         setMessage(null);
+
+        if (!user) {
+            setShowLoginModal(true);
+            setMessage({ type: 'info', text: 'Vui lòng đăng nhập để tạo link rút gọn.' });
+            return;
+        }
 
         const normalizedUrl = normalizeUrl(inputUrl);
         if (!isValidHttpUrl(normalizedUrl)) {
@@ -330,6 +350,16 @@ function ShortLink() {
                     </aside>
                 </div>
             </div>
+
+            <LoginModal
+                open={showLoginModal}
+                onClose={() => setShowLoginModal(false)}
+                onGoogleSignIn={handleGoogleSignIn}
+                onGoogleSignInRedirect={async () => {
+                    await signInWithGoogleRedirect();
+                    setShowLoginModal(false);
+                }}
+            />
         </div>
     );
 }

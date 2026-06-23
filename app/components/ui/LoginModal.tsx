@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
+import Link from 'next/link';
 import EmailOtpModal from './EmailOtpModal';
 // Import icons nếu bạn sử dụng thư viện như react-icons
 import { FcGoogle } from 'react-icons/fc';
@@ -165,7 +166,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
 
                         {/* Điều khoản và Chính sách */}
                         <p className="pt-4 text-xs text-center text-gray-400 dark:text-gray-500">
-                            Bằng cách tiếp tục, bạn đồng ý với <a href="/terms" className="underline hover:text-orange-600 dark:hover:text-orange-400">Điều khoản Dịch vụ</a> và <a href="/tos" className="underline hover:text-orange-600 dark:hover:text-orange-400">Chính sách Quyền riêng tư</a> của chúng tôi.
+                            Bằng cách tiếp tục, bạn đồng ý với <Link href="/terms" className="underline hover:text-orange-600 dark:hover:text-orange-400">Điều khoản Dịch vụ</Link> và <Link href="/tos" className="underline hover:text-orange-600 dark:hover:text-orange-400">Chính sách Quyền riêng tư</Link> của chúng tôi.
                         </p>
                     </div>
                 </div>
