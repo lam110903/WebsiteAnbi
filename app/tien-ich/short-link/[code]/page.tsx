@@ -13,7 +13,7 @@ type ShortLinkPageProps = {
 export async function generateMetadata({ params }: ShortLinkPageProps): Promise<Metadata> {
     const { code } = await params;
 
-    const previewTitle = `Anbi - Link rút gọn ${code}`;
+    const previewTitle = `Anbi - ${code}`;
     const previewDescription = 'Bấm vào để mở đường dẫn gốc được rút gọn bởi Anbi.';
 
     return {
