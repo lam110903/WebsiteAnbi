@@ -475,6 +475,7 @@ function AutoLink() {
                                         <li>- Tự động rải 8 lần link</li>
                                         <li>- Trên 6 nền tảng khác nhau</li>
                                         <li>- Tạo 5 bài viết quảng cáo</li>
+                                        <li>- Được KOL có tầm ảnh hưởng gắn link sản phẩm</li>
                                         <li>- Tạo thêm 2 video quảng cáo về sản phẩm</li>
                                         <li>- Đảm bảo 100% có click vào Link và ít nhất 5 đơn thành công</li>
                                         <li>- Thời gian: Khi có đơn hàng thành công</li>
