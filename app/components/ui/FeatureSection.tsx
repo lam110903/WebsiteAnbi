@@ -2,7 +2,7 @@
 import React from "react";
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import { Code, Settings, HardDrive, Zap, CheckCircle, BarChart3 } from 'lucide-react'; // 💡 Import Lucide Icons
+import { Code, Settings, HardDrive, CheckCircle, BarChart3 } from 'lucide-react'; // 💡 Import Lucide Icons
 
 // 1. ĐỊNH NGHĨA INTERFACE CHO TAB
 interface ITab {
@@ -87,22 +87,6 @@ const tabsData: ITab[] = [
         imageAlt: "Thiết bị phần cứng máy tính và phụ kiện"
     },
     {
-        id: 5,
-        title: "Tối ưu Marketing",
-        icon: <Zap size={24} />, // 💡 Thay thế SVG bằng Lucide Icon
-        headline: "Công cụ Marketing hiệu quả, tăng tỷ lệ chuyển đổi bán hàng",
-        content: [
-            "Tối ưu hóa cho SEO, giúp nội dung của bạn lên top tìm kiếm Google.",
-            "Tích hợp các công cụ Email Marketing tự động hóa và Chatbot hỗ trợ khách hàng.",
-            "Quản lý và đo lường các chiến dịch quảng cáo đa kênh (Google Ads, Facebook Ads).",
-            "Các dịch vụ mạng xã hội như: Tiktok, Facebook, Instagram, YouTube, Zalo..."
-        ],
-        ctaText: "Khám phá công cụ Marketing",
-        ctaLink: "/services/dich-vu-seo",
-        imageSrc: { phone: "/images/mockup/phone-marketing.png", tablet: "https://i.pinimg.com/736x/1b/c2/da/1bc2da17ca5fdf25ff407c1ffe60c8d7.jpg" },
-        imageAlt: "Biểu đồ marketing và công cụ quảng cáo trên thiết bị"
-    },
-    {
         id: 6,
         title: "Sản phẩm số",
         icon: <Code size={24} />, // digital products
@@ -134,8 +118,7 @@ export default function FeatureSection() {
         "Phần mềm quản trị doanh nghiệp",
         "Phần mềm AI",
         "Sản phẩm số",
-        "Phần cứng",
-        "Marketing"
+        "Phần cứng"
     ], []);
     const [typedIndex, setTypedIndex] = useState(0);
     const [typedText, setTypedText] = useState("");
