@@ -62,14 +62,14 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
     const links: NavLink[] = [
         { href: '/forum', label: 'Trang chủ' },
         { href: '/forum/members', label: 'Thành viên' },
-        {
-            href: '/forum/job',
-            label: 'Việc làm',
-            sublinks: [
-                { href: '/forum/job', label: 'Việc làm tốt' },
-                // { href: '/forum/job/viec-lam-ngay', label: 'Việc làm ngay' },
-            ]
-        },
+        // {
+        //     href: '/forum/job',
+        //     label: 'Việc làm',
+        //     sublinks: [
+        //         { href: '/forum/job', label: 'Việc làm tốt' },
+        //         // { href: '/forum/job/viec-lam-ngay', label: 'Việc làm ngay' },
+        //     ]
+        // },
         { href: '/tien-ich', label: 'Tiện ích' },
         { href: '/ShopMMO', label: 'ShopMMO' },
     ];

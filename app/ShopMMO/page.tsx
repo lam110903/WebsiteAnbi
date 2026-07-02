@@ -100,7 +100,7 @@ function ShopMMOPage() {
             <NotifiMMO />
             <HeaderMMO />
             <div className="max-w-6xl mx-auto px-4">
-                <h1 className="text-3xl md:text-4xl font-extrabold text-orange-600 mb-6 mt-6 text-center drop-shadow">Shop MMO</h1>
+
                 <div className="bg-white rounded-xl shadow p-4 mb-8 flex flex-col md:flex-row gap-4 items-center justify-between border border-orange-100">
                     <input
                         type="text"

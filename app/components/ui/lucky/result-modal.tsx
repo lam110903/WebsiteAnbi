@@ -7,6 +7,7 @@ import Image from "next/image";
 interface ResultModalProps {
     isOpen: boolean;
     onClose: () => void;
+    placement?: 'screen' | 'wheel';
     prize: {
         name: string;
         image: string;
@@ -18,7 +19,7 @@ interface ResultModalProps {
     } | null;
 }
 
-const ResultModal = ({ isOpen, onClose, prize }: ResultModalProps) => {
+const ResultModal = ({ isOpen, onClose, prize, placement = 'screen' }: ResultModalProps) => {
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
     useEffect(() => {
@@ -94,14 +95,14 @@ const ResultModal = ({ isOpen, onClose, prize }: ResultModalProps) => {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+                <div className={`${placement === 'wheel' ? 'absolute inset-0' : 'fixed inset-0'} z-[200] flex items-center justify-center p-4`}>
                     {/* Backdrop với hiệu ứng */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="absolute inset-0 bg-black/80 backdrop-blur-md"
+                        className="absolute inset-0 bg-transparent"
                     />
 
                     {/* Modal Content */}

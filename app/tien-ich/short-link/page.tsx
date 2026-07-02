@@ -203,7 +203,7 @@ function ShortLink() {
                                                 .replace(/[^a-z0-9-]/g, '')
                                         )
                                     }
-                                    placeholder="kling-ai-pro"
+                                    placeholder="duong-dan-truy-cap"
                                     className="w-full rounded-r-2xl border-0 px-2 py-3 text-sm text-gray-900 outline-none focus:ring-0"
                                 />
                             </div>

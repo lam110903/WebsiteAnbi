@@ -587,6 +587,17 @@ function LuckyWheel() {
                                     </div>
                                 </button>
                             </div>
+
+                            {/* Result Modal - Hiển thị giữa vòng quay */}
+                            <ResultModal
+                                isOpen={showResultModal}
+                                onClose={() => {
+                                    setShowResultModal(false);
+                                    setSelectedPrize(null);
+                                }}
+                                prize={selectedPrize}
+                                placement="wheel"
+                            />
                         </div>
 
                         {/* Kim chỉ phía trên */}
@@ -643,16 +654,6 @@ function LuckyWheel() {
                     // Điều hướng đến trang nạp tiền hoặc hành động khác
                     window.location.href = '/topup';
                 }}
-            />
-
-            {/* Result Modal - Hiển thị giải thưởng */}
-            <ResultModal
-                isOpen={showResultModal}
-                onClose={() => {
-                    setShowResultModal(false);
-                    setSelectedPrize(null);
-                }}
-                prize={selectedPrize}
             />
 
             <style jsx global>{`

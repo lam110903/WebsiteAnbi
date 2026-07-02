@@ -54,7 +54,7 @@ interface ShopProduct {
 function ManagePage() {
     const router = useRouter();
     const { user } = useFirebaseAuth();
-    const [activeTab, setActiveTab] = useState<'jobs' | 'shop'>('jobs');
+    const [activeTab, setActiveTab] = useState<'jobs' | 'shop'>('shop');
     const [shopProducts, setShopProducts] = useState<ShopProduct[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -145,7 +145,7 @@ function ManagePage() {
 
                 {/* Tabs */}
                 <div className="mb-6 flex gap-4 border-b border-slate-200">
-                    <button
+                    {/* <button
                         onClick={() => setActiveTab('jobs')}
                         className={`flex items-center gap-2 px-4 py-3 font-semibold transition ${activeTab === 'jobs'
                             ? 'border-b-2 border-orange-500 text-orange-600'
@@ -156,7 +156,7 @@ function ManagePage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15a23.931 23.931 0 01-9-1.745M12 21h9m-9 0a9 9 0 01-9-9m9 0a9 9 0 019-9m0 0h-9" />
                         </svg>
                         Bài đăng tuyển dụng
-                    </button>
+                    </button> */}
                     <button
                         onClick={() => setActiveTab('shop')}
                         className={`flex items-center gap-2 px-4 py-3 font-semibold transition ${activeTab === 'shop'
@@ -182,7 +182,7 @@ function ManagePage() {
                 ) : (
                     <>
                         {/* Jobs Tab */}
-                        {activeTab === 'jobs' && (
+                        {/* {activeTab === 'jobs' && (
                             <>
                                 <ManageJobPostings
                                     userId={user.uid}
@@ -303,7 +303,7 @@ function ManagePage() {
                                     }}
                                 />
                             </>
-                        )}
+                        )} */}
 
                         {/* Shop Tab */}
                         {activeTab === 'shop' && (
