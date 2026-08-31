@@ -1,5 +1,5 @@
 'use client';
-import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Link2 } from 'lucide-react';
+import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Link2, Images } from 'lucide-react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 
@@ -90,8 +90,16 @@ function Utilities() {
             description: 'Tạo mã QR chuyên nghiệp cho liên kết, văn bản và thông tin liên hệ',
             link: '/tien-ich/qr-code-create',
         },
+        // {
+        //     id: 9,
+        //     category: 'Công cụ nhanh',
+        //     icon: <Images size={36} className="text-orange-500" />,
+        //     title: 'TẢI ẢNH TỰ CHỌN TỪ TIKTOK',
+        //     description: 'Dán link TikTok và chọn từng ảnh/video muốn tải về để lưu trữ nhanh chóng',
+        //     link: '/tien-ich/tiktok-image-select',
+        // },
         {
-            id: 9,
+            id: 10,
             category: 'Mua thẻ & dịch vụ',
             icon: <Gamepad2 size={36} className="text-orange-500" />,
             title: 'MUA THẺ GAME VÀ DỊCH VỤ',
@@ -99,7 +107,7 @@ function Utilities() {
             link: 'https://www.anbi.vn/product/san-pham-so/category/Th%E1%BA%BB%20Game',
         },
         {
-            id: 10,
+            id: 11,
             category: 'Công cụ nhanh',
             icon: <LayoutGrid size={36} className="text-orange-500" />,
             title: 'MULTI TAB',

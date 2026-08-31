@@ -91,7 +91,7 @@ const RulesModal = ({ isOpen, onClose }: RulesModalProps) => {
                                         <span className="text-slate-500 text-sm font-normal">- Vui lòng chủ động liên hệ với bộ phận CSKH để được kiểm tra và nhận giải.</span>
                                     </li>
                                     <li className="flex gap-2 text-sm italic text-slate-400 pl-1">
-                                        <span>* Voucher có hạn dùng 30 ngày kể từ lúc trúng.</span>
+                                        <span>* Voucher có hạn dùng 12 tiếng kể từ lúc trúng.</span>
                                     </li>
                                 </ul>
                             </div>
