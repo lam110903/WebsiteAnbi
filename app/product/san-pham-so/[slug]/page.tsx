@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
@@ -1045,7 +1046,7 @@ function ProductDetail() {
                                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
                                         <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl md:max-w-3xl sm:max-w-lg p-0 relative animate-fadeIn overflow-y-auto max-h-[95vh]">
                                             <button className="absolute top-4 right-4 text-gray-400 hover:text-red-500 text-2xl font-bold z-10" onClick={() => setShowBuyNowModal(false)}>&times;</button>
-                                            <div className="flex flex-col md:flex-row min-h-[380px] w-full">
+                                            <div className="flex flex-col md:flex-row min-h-95 w-full">
                                                 {/* Left: Ảnh, tên, giá, lưu ý */}
                                                 <div className="md:w-1/2 w-full p-8 sm:p-4 flex flex-col items-center border-b md:border-b-0 md:border-r border-gray-200 justify-center">
                                                     <Image
@@ -1056,7 +1057,7 @@ function ProductDetail() {
                                                         className="w-32 h-32 sm:w-24 sm:h-24 object-cover rounded mb-4 border max-w-full"
                                                         style={{ maxWidth: '100%', height: 'auto' }}
                                                     />
-                                                    <div className="font-bold text-lg text-gray-900 text-center mb-1 break-words">{selectedVariant?.title || product.name}{selectedVariant && !selectedVariant.title ? ` - ${selectedVariant.name}` : ''}</div>
+                                                    <div className="font-bold text-lg text-gray-900 text-center mb-1 wrap-break-word">{selectedVariant?.title || product.name}{selectedVariant && !selectedVariant.title ? ` - ${selectedVariant.name}` : ''}</div>
                                                     <div className="text-red-600 font-black text-2xl mb-3">{variantSellingPrice.toLocaleString('vi-VN')}đ</div>
                                                     <div className="text-left w-full">
                                                         <div className="font-semibold text-base text-gray-700 mb-1">Lưu ý:</div>
@@ -1106,12 +1107,12 @@ function ProductDetail() {
                                                         {formError && <div className="text-red-600 text-sm font-semibold mb-1">{formError}</div>}
                                                         {errorType === 'balance' && (
                                                             <div className="flex gap-2 mt-2">
-                                                                <a href="/topup" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded">Nạp tiền</a>
+                                                                <Link href="/topup" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded">Nạp tiền</Link>
                                                             </div>
                                                         )}
                                                         {errorType === 'auth' && (
                                                             <div className="flex gap-2 mt-2">
-                                                                <a href="/user/login" className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-3 rounded">Đăng nhập</a>
+                                                                <Link href="/user/login" className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-3 rounded">Đăng nhập</Link>
                                                             </div>
                                                         )}
                                                         <button type="submit" className="mt-2 bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-lg transition-all text-lg w-full">ĐẶT HÀNG NGAY</button>

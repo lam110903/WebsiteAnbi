@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { chromium } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,7 @@ function buildEmbedUrl(url: string): string {
     return normalizeTikTokUrl(url);
 }
 
-async function captureSegmentImage(page: any, url: string, seconds: number): Promise<string> {
+async function captureSegmentImage(page: Page, url: string, seconds: number): Promise<string> {
     const embedUrl = buildEmbedUrl(url);
 
     await page.goto(embedUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => undefined);
@@ -76,13 +76,13 @@ export async function POST(request: NextRequest) {
             ? body.segments.map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0)
             : [0, 2, 4, 6];
 
-        let browser;
+        let browser: Browser | null = null;
         try {
             browser = await chromium.launch({
                 headless: true,
                 args: ['--no-sandbox', '--disable-dev-shm-usage'],
             });
-        } catch (error) {
+        } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
             throw new Error(`Playwright browser unavailable: ${message}`);
         }
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
         const page = await context.newPage();
 
         try {
-            const segments = [] as Array<{ id: number; title: string; timestamp: number; image: string }>;
+            const segments: Array<{ id: number; title: string; timestamp: number; image: string }> = [];
 
             for (let index = 0; index < requestedSegments.length; index += 1) {
                 const timestamp = requestedSegments[index];
@@ -106,8 +106,8 @@ export async function POST(request: NextRequest) {
                         timestamp,
                         image,
                     });
-                } catch (segmentError) {
-                    const errorMessage = segmentError instanceof Error ? error.message : 'Không thể tạo preview phân đoạn.';
+                } catch (segmentError: unknown) {
+                    const errorMessage = segmentError instanceof Error ? segmentError.message : 'Không thể tạo preview phân đoạn.';
                     segments.push({
                         id: index,
                         title: `Phân đoạn ${index + 1}`,
@@ -120,9 +120,11 @@ export async function POST(request: NextRequest) {
 
             return NextResponse.json({ segments });
         } finally {
-            await browser.close();
+            if (browser) {
+                await browser.close();
+            }
         }
-    } catch (error) {
+    } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Không thể tạo preview phân đoạn.';
         return NextResponse.json({ error: message }, { status: 500 });
     }

@@ -25,8 +25,8 @@ export function sanitizeDescriptionHTML(html: string): string {
   // Step 2: Remove contenteditable and other metadata attributes
   cleaned = cleaned.replace(/\s+contenteditable="[^"]*"/g, '');
   
-  // Step 3: Clean data attributes except data-src
-  cleaned = cleaned.replace(/\s+data-(?!src)[a-z-]*="[^"]*"/gi, '');
+  // Step 3: Clean data attributes except allowed preview attributes (including Shopee product cards)
+  cleaned = cleaned.replace(/\s+data-(?!src|shopee)[a-z-]*="[^"]*"/gi, '');
 
   // Step 4: Ensure images have proper styling
   cleaned = cleaned.replace(/<img([^>]*)>/g, (match) => {

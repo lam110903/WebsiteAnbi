@@ -102,6 +102,82 @@ export default function ForumPostForm({
         return { html, text };
     };
 
+    const normalizeShopeeProductUrl = (value: string) => {
+        if (!value) return null;
+
+        try {
+            const parsed = new URL(value);
+            const host = parsed.hostname.toLowerCase();
+            const isShopeeHost = host === 's.shopee.vn' || host === 'shopee.vn' || host === 'shopee.com' || host === 'shope.ee' || host.endsWith('.shopee.vn') || host.endsWith('.shopee.com') || host.endsWith('.shope.ee');
+            return isShopeeHost ? parsed.toString() : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const buildShopeeProductCard = (product: { title: string; description: string; image: string; finalUrl: string }) => {
+        const title = product.title.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const description = product.description.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const image = product.image || '/images/shopee.png';
+
+        return `
+            <div data-shopee-card="true" style="margin: 14px 0; border: 1px solid #fdba74; border-radius: 16px; background: #fff7ed; overflow: hidden; box-shadow: 0 2px 12px rgba(249, 115, 22, 0.08);">
+                <a href="${product.finalUrl}" target="_blank" rel="noopener noreferrer" style="display: flex; gap: 12px; padding: 12px; color: #0f172a; text-decoration: none;">
+                    <img src="${image}" alt="${title}" style="width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid #fed7aa; background: #fff;" />
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #f97316; text-transform: uppercase;">Shopee</div>
+                        <div style="margin-top: 6px; font-weight: 700; line-height: 1.4; font-size: 14px; color: #1f2937;">${title}</div>
+                        <div style="margin-top: 6px; font-size: 12px; line-height: 1.5; color: #475569;">${description}</div>
+                        <div style="display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; color: #f97316;">Xem sản phẩm →</div>
+                    </div>
+                </a>
+            </div>
+        `;
+    };
+
+    const handleShopeePaste = async (event: React.ClipboardEvent<HTMLDivElement>) => {
+        const pastedText = event.clipboardData?.getData('text/plain')?.trim() || '';
+        const productUrl = normalizeShopeeProductUrl(pastedText);
+
+        if (!productUrl) return;
+
+        event.preventDefault();
+
+        try {
+            const response = await fetch(`/api/shopee-preview?url=${encodeURIComponent(productUrl)}`);
+            const payload = await response.json();
+
+            if (!response.ok || !payload?.success || !payload?.data) {
+                const editor = getEditorRef();
+                if (editor) {
+                    document.execCommand('insertHTML', false, `<a href="${productUrl}" target="_blank" rel="noopener noreferrer">${productUrl}</a>`);
+                    updateEditorState();
+                }
+                return;
+            }
+
+            const cardHtml = buildShopeeProductCard({
+                title: payload.data.title || 'Sản phẩm Shopee',
+                description: payload.data.description || 'Xem chi tiết sản phẩm trên Shopee',
+                image: payload.data.image || '/images/shopee.png',
+                finalUrl: payload.data.finalUrl || productUrl,
+            });
+
+            const editor = getEditorRef();
+            if (editor) {
+                editor.focus();
+                document.execCommand('insertHTML', false, cardHtml);
+                updateEditorState();
+            }
+        } catch {
+            const editor = getEditorRef();
+            if (editor) {
+                document.execCommand('insertHTML', false, `<a href="${productUrl}" target="_blank" rel="noopener noreferrer">${productUrl}</a>`);
+                updateEditorState();
+            }
+        }
+    };
+
     const applyCommand = (command: string, value?: string) => {
         const editor = getEditorRef();
         if (!editor) return;
@@ -477,10 +553,7 @@ export default function ForumPostForm({
                                         contentEditable
                                         suppressContentEditableWarning
                                         onInput={updateEditorState}
-                                        onPaste={() => {
-                                            // Allow users to paste from external sources while keeping editor state synced.
-                                            setTimeout(updateEditorState, 0);
-                                        }}
+                                        onPaste={handleShopeePaste}
                                         className="min-h-36 w-full rounded-xl border border-orange-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
                                     />
                                 </div>
