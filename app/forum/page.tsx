@@ -395,6 +395,10 @@ function ForumPage() {
 
             if (!response.ok) {
                 const errorData = await response.json();
+                if (response.status === 404) {
+                    setPosts((prevPosts) => prevPosts.filter((post) => post.id !== postId));
+                    throw new Error('Bài viết này đã được xóa hoặc không còn tồn tại');
+                }
                 throw new Error(errorData.error || 'Không thể xóa bài viết');
             }
 

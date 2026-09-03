@@ -495,6 +495,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await postRef.delete();
+    queryCache.clear();
 
     return NextResponse.json({
       success: true,
