@@ -55,6 +55,7 @@ export default function ForumPostForm({
     const [category, setCategory] = useState('general');
     const [prefix, setPrefix] = useState('share');
     const [title, setTitle] = useState('');
+    const [referenceLink, setReferenceLink] = useState('');
     const [isEditorEmpty, setIsEditorEmpty] = useState(true);
     const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,6 +84,7 @@ export default function ForumPostForm({
         setCategory('general');
         setPrefix('share');
         setTitle('');
+        setReferenceLink('');
         if (editorRef.current) {
             editorRef.current.innerHTML = '';
         }
@@ -101,6 +103,26 @@ export default function ForumPostForm({
         setIsEditorEmpty(text.length === 0);
         return { html, text };
     };
+
+    const normalizeReferenceLink = (value: string) => {
+        const trimmedValue = value.trim();
+        if (!trimmedValue) return null;
+
+        try {
+            const parsed = new URL(trimmedValue);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+            return parsed.toString();
+        } catch {
+            return null;
+        }
+    };
+
+    const escapeHtml = (value: string) => value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 
     const normalizeShopeeProductUrl = (value: string) => {
         if (!value) return null;
@@ -246,7 +268,20 @@ export default function ForumPostForm({
         }
 
         const { html, text } = updateEditorState();
-        if (!text || !title.trim()) return;
+        const normalizedReferenceLink = normalizeReferenceLink(referenceLink);
+        if (referenceLink.trim() && !normalizedReferenceLink) {
+            setNotification({
+                type: 'error',
+                message: 'Vui lòng nhập một đường dẫn hợp lệ bắt đầu bằng http:// hoặc https://.',
+            });
+            return;
+        }
+        if ((!text && !normalizedReferenceLink) || !title.trim()) return;
+
+        const linkContent = normalizedReferenceLink
+            ? `<p><strong>Link:</strong> <a href="${escapeHtml(normalizedReferenceLink)}" target="_blank" rel="noopener noreferrer" style="color: #f97316;">${escapeHtml(normalizedReferenceLink)}</a></p>`
+            : '';
+        const contentWithLink = `${linkContent}${html}`;
 
         setIsSubmitting(true);
         setNotification(null);
@@ -296,7 +331,7 @@ export default function ForumPostForm({
                 },
                 body: JSON.stringify({
                     title: title.trim(),
-                    content: sanitizeDescriptionHTML(html),
+                    content: sanitizeDescriptionHTML(contentWithLink),
                     category,
                     prefix: prefix || 'share',
                     imageUrls,
@@ -312,7 +347,7 @@ export default function ForumPostForm({
 
             // Call the callback for backward compatibility
             if (onPostSubmit) {
-                onPostSubmit(sanitizeDescriptionHTML(html), `[${prefix.toUpperCase()}] ${title}`, {
+                onPostSubmit(sanitizeDescriptionHTML(contentWithLink), `[${prefix.toUpperCase()}] ${title}`, {
                     category,
                     prefix,
                     images: attachments.map((item) => item.file),
@@ -477,6 +512,18 @@ export default function ForumPostForm({
                                     autoFocus
                                     className="w-full rounded-xl border border-orange-200 px-4 py-2.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-gray-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
                                 />
+
+                                <div className="relative">
+                                    <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-orange-400" />
+                                    <input
+                                        type="url"
+                                        value={referenceLink}
+                                        onChange={(event) => setReferenceLink(event.target.value)}
+                                        placeholder="Dán Link (không bắt buộc)"
+                                        aria-label="Link"
+                                        className="w-full rounded-xl border border-orange-200 py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
+                                    />
+                                </div>
 
                                 <div className="space-y-2">
                                     <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">

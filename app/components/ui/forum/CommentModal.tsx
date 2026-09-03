@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
+import { sanitizeDescriptionHTML } from '../../../../lib/htmlSanitizer';
 
 const categoryLabelMap: Record<string, string> = {
     general: 'Mạng Xã hội',
@@ -99,14 +100,6 @@ export default function CommentModal({
     const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
     const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-
-    const plainPostContent = (postPreview?.content || '')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const postExcerpt = plainPostContent.length > 180
-        ? `${plainPostContent.slice(0, 180)}...`
-        : plainPostContent;
 
     // Helper function to calculate total comment count (main comments + replies)
     const getTotalCommentCount = (commentList: Comment[]) => {
@@ -569,10 +562,11 @@ export default function CommentModal({
                                 <h3 className="mt-1 text-base font-bold text-slate-900">
                                     {postPreview.title}
                                 </h3>
-                                {postExcerpt && (
-                                    <p className="mt-2 text-sm text-slate-700 line-clamp-3">
-                                        {postExcerpt}
-                                    </p>
+                                {postPreview.content && (
+                                    <div
+                                        className="prose prose-sm mt-2 max-w-none whitespace-pre-wrap text-slate-700 prose-a:font-medium prose-a:text-orange-600 prose-a:underline prose-a:decoration-orange-300 prose-a:underline-offset-2 prose-a:hover:text-orange-700 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-blockquote:my-2 prose-pre:my-2"
+                                        dangerouslySetInnerHTML={{ __html: sanitizeDescriptionHTML(postPreview.content) }}
+                                    />
                                 )}
                             </div>
                             {postPreview.imageUrls && postPreview.imageUrls.length > 0 && (

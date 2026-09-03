@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Trash2, Reply as ReplyIcon, Heart, Shield, CheckCircle, Star, User, Crown } from 'lucide-react';
 import ReplyList from './ReplyList';
 import ReplyForm from './ReplyForm';
+import CommentContent from './CommentContent';
 
 const badgeLabelMap: Record<string, { label: string; bgColor: string; textColor: string }> = {
     vip: { label: 'VIP', bgColor: 'bg-purple-100', textColor: 'text-purple-700' },
@@ -277,7 +278,7 @@ export default function CommentItem({
                         </div>
                     ) : (
                         <>
-                            <p className="mt-1 text-sm text-slate-800 whitespace-normal">{content}</p>
+                            <CommentContent content={content} className="mt-1 text-sm text-slate-800" />
                             {imageUrls.length > 0 && (
                                 <div className={`mt-2 grid gap-2 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                     {imageUrls.map((url, index) => (

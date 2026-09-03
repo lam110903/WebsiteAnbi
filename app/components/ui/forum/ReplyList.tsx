@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Trash2, Shield, CheckCircle, Star, User, Crown } from 'lucide-react';
 import ReplyForm from './ReplyForm';
+import CommentContent from './CommentContent';
 
 const badgeLabelMap: Record<string, { label: string; bgColor: string; textColor: string }> = {
     vip: { label: 'VIP', bgColor: 'bg-purple-100', textColor: 'text-purple-700' },
@@ -222,14 +223,12 @@ export default function ReplyList({
                                         </div>
                                     ) : (
                                         <>
-                                            <p className="mt-1 text-xs text-slate-700 whitespace-normal">
-                                                {reply.replyToName && (
-                                                    <span className="font-semibold text-blue-700">@{reply.replyToName} </span>
-                                                )}
-                                                {reply.replyToName && reply.content.startsWith(`@${reply.replyToName} `)
-                                                    ? reply.content.slice(reply.replyToName.length + 2)
+                                            <CommentContent
+                                                className="mt-1 text-xs text-slate-700"
+                                                content={reply.replyToName && reply.content.startsWith(`@${reply.replyToName} `)
+                                                    ? `@${reply.replyToName} ${reply.content.slice(reply.replyToName.length + 2)}`
                                                     : reply.content}
-                                            </p>
+                                            />
                                             {reply.imageUrls && reply.imageUrls.length > 0 && (
                                                 <div className={`mt-2 grid gap-2 ${reply.imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                                     {reply.imageUrls.map((url, index) => (

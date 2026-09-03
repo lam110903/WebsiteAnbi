@@ -529,7 +529,7 @@ export default function ForumPostList({ posts, currentUserUid, highlightedPostId
                             <button
                                 type="button"
                                 onClick={() => openCommentSection(post)}
-                                className="font-medium transition hover:text-slate-700"
+                                className="font-medium text-orange-600 transition hover:text-orange-700"
                             >
                                 {post.comments} bình luận
                             </button>
