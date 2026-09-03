@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ArrowRight, Check, Link2, MessageCircle, Sparkles, Store, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Link2, MessageCircle, Sparkles, Store, AlertCircle, Loader2 } from 'lucide-react';
 import HeaderMMO from '@/app/components/ui/forum/HeaderMMO';
 import NotifiMMO from '@/app/components/ui/forum/NotifiMMO';
 import LoginModal from '@/app/components/ui/LoginModal';
@@ -30,6 +30,7 @@ function AutoLink() {
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [isCheckingBalance, setIsCheckingBalance] = useState(false);
     const [userBalance, setUserBalance] = useState<number | null>(null);
+    const [expandedPlan, setExpandedPlan] = useState<'starter' | 'pro' | 'max' | null>(null);
 
     const { user, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
     const [starterUsedToday, setStarterUsedToday] = useState<number>(0);
@@ -230,6 +231,12 @@ function AutoLink() {
         setSelectedPlatforms(new Set(PLATFORM_ITEMS.map((item) => item.name)));
     };
 
+    const handlePlanCardClick = (plan: 'starter' | 'pro' | 'max') => {
+        if (plan === 'starter' && starterUsedToday >= 2) return;
+        applyPlan(plan);
+        setExpandedPlan((currentPlan) => currentPlan === plan ? null : plan);
+    };
+
     const linkStatus = useMemo(() => {
         if (!affiliateLink.trim()) {
             return 'Chưa có link nào được nhập';
@@ -377,13 +384,14 @@ function AutoLink() {
                                 <div
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => starterUsedToday >= 2 ? undefined : applyPlan('starter')}
+                                    onClick={() => handlePlanCardClick('starter')}
                                     onKeyDown={(event) => {
                                         if (event.key === 'Enter' || event.key === ' ') {
                                             event.preventDefault();
-                                            if (starterUsedToday < 2) applyPlan('starter');
+                                            handlePlanCardClick('starter');
                                         }
                                     }}
+                                    aria-expanded={expandedPlan === 'starter'}
                                     className={`rounded-3xl border bg-white p-4 shadow-[0_10px_30px_rgba(249,115,22,0.14)] transition hover:-translate-y-0.5 ${selectedPlan === 'starter' ? 'border-orange-400 ring-2 ring-orange-200' : 'border-orange-200'} ${starterUsedToday >= 2 ? 'opacity-40 pointer-events-none grayscale' : 'cursor-pointer'}`}
                                 >
                                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -393,7 +401,10 @@ function AutoLink() {
                                             }`}>
                                             {selectedPlan === 'starter' && <Check className="h-4 w-4" />}
                                         </div>
-                                        <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">Miễn phí</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">Miễn phí</span>
+                                            <ChevronDown className={`h-4 w-4 text-orange-600 transition-transform sm:hidden ${expandedPlan === 'starter' ? 'rotate-180' : ''}`} />
+                                        </div>
                                     </div>
                                     <div className="text-lg font-bold text-slate-900">Gói 1 - Starter</div>
                                     <div className="mt-1 text-sm font-semibold">
@@ -403,7 +414,7 @@ function AutoLink() {
                                             <span className="text-orange-700">0 đ</span>
                                         )}
                                     </div>
-                                    <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+                                    <ul className={`mt-3 space-y-1.5 text-sm text-slate-600 ${expandedPlan === 'starter' ? 'block' : 'hidden'} sm:block`}>
                                         <li>- Tự động rải 2 lần link</li>
                                         <li>- Trên 2 nền tảng khác nhau </li>
                                         <li>- Tạo 1 bài viết quảng cáo</li>
@@ -417,13 +428,14 @@ function AutoLink() {
                                 <div
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => applyPlan('pro')}
+                                    onClick={() => handlePlanCardClick('pro')}
                                     onKeyDown={(event) => {
                                         if (event.key === 'Enter' || event.key === ' ') {
                                             event.preventDefault();
-                                            applyPlan('pro');
+                                            handlePlanCardClick('pro');
                                         }
                                     }}
+                                    aria-expanded={expandedPlan === 'pro'}
                                     className={`cursor-pointer rounded-3xl border bg-white p-4 shadow-[0_10px_30px_rgba(16,185,129,0.14)] transition hover:-translate-y-0.5 ${selectedPlan === 'pro' ? 'border-emerald-400 ring-2 ring-emerald-200' : 'border-emerald-200'}`}
                                 >
                                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -433,11 +445,14 @@ function AutoLink() {
                                             }`}>
                                             {selectedPlan === 'pro' && <Check className="h-4 w-4" />}
                                         </div>
-                                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">AI-Phổ biến</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">AI-Phổ biến</span>
+                                            <ChevronDown className={`h-4 w-4 text-emerald-600 transition-transform sm:hidden ${expandedPlan === 'pro' ? 'rotate-180' : ''}`} />
+                                        </div>
                                     </div>
                                     <div className="text-lg font-bold text-slate-900">Gói 2 - Pro</div>
                                     <div className="mt-1 text-sm font-semibold text-emerald-700">80.000đ/ lần</div>
-                                    <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+                                    <ul className={`mt-3 space-y-1.5 text-sm text-slate-600 ${expandedPlan === 'pro' ? 'block' : 'hidden'} sm:block`}>
                                         <li>- Tự động rải 4 lần link</li>
                                         <li>- Trên 4 nền tảng khác nhau</li>
                                         <li>- Tạo 3 bài viết quảng cáo khác nhau</li>
@@ -451,13 +466,14 @@ function AutoLink() {
                                 <div
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => applyPlan('max')}
+                                    onClick={() => handlePlanCardClick('max')}
                                     onKeyDown={(event) => {
                                         if (event.key === 'Enter' || event.key === ' ') {
                                             event.preventDefault();
-                                            applyPlan('max');
+                                            handlePlanCardClick('max');
                                         }
                                     }}
+                                    aria-expanded={expandedPlan === 'max'}
                                     className={`cursor-pointer rounded-3xl border bg-white p-4 shadow-[0_10px_30px_rgba(59,130,246,0.14)] transition hover:-translate-y-0.5 ${selectedPlan === 'max' ? 'border-blue-400 ring-2 ring-blue-200' : 'border-blue-200'}`}
                                 >
                                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -467,11 +483,14 @@ function AutoLink() {
                                             }`}>
                                             {selectedPlan === 'max' && <Check className="h-5 w-5" />}
                                         </div>
-                                        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">AI-Nâng cao</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">AI-Nâng cao</span>
+                                            <ChevronDown className={`h-4 w-4 text-blue-600 transition-transform sm:hidden ${expandedPlan === 'max' ? 'rotate-180' : ''}`} />
+                                        </div>
                                     </div>
                                     <div className="text-lg font-bold text-slate-900">Gói 3 - Max</div>
                                     <div className="mt-1 text-sm font-semibold text-blue-700">150.000đ/ lần</div>
-                                    <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+                                    <ul className={`mt-3 space-y-1.5 text-sm text-slate-600 ${expandedPlan === 'max' ? 'block' : 'hidden'} sm:block`}>
                                         <li>- Tự động rải 8 lần link</li>
                                         <li>- Trên 6 nền tảng khác nhau</li>
                                         <li>- Tạo 5 bài viết quảng cáo</li>

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
 
@@ -535,8 +536,8 @@ function Winner() {
                                             <li>Tiền mặt: Nhận ngay sau khi trúng từ 5-7 phút</li>
                                             <li>Xu thưởng: Nhận ngay sau khi trúng </li>
                                             <li>Voucher: Mã voucher sẽ được cấp khi quay vào , bạn vui lòng sao chép mã để sử dụng cho 1 sản phẩm nhất định</li>
-                                            <li>Giải vật phẩm: Khi quay vào giải vật phẩm vui lòng liên hệ <a href="/contact" className="text-blue-600 hover:text-blue-800 font-bold underline">bộ phận CSKH</a> để nhận thưởng</li>
-                                            <li>Mọi thắc mắc vui lòng liên hệ <a href="/contact" className="text-blue-600 hover:text-blue-800 font-bold underline">Hotline</a> để được hỗ trợ</li>
+                                            <li>Giải vật phẩm: Khi quay vào giải vật phẩm vui lòng liên hệ <Link href="/contact" className="text-blue-600 hover:text-blue-800 font-bold underline">bộ phận CSKH</Link> để nhận thưởng</li>
+                                            <li>Mọi thắc mắc vui lòng liên hệ <Link href="/contact" className="text-blue-600 hover:text-blue-800 font-bold underline">Hotline</Link> để được hỗ trợ</li>
                                         </ul>
                                     </div>
 
