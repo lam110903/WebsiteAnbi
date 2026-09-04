@@ -326,10 +326,6 @@ function ForumPage() {
         console.log('Comment on post:', postId);
     };
 
-    const handleShare = (postId: string) => {
-        console.log('Share post:', postId);
-    };
-
     const handleEditPost = async (postId: string, nextTitle: string, nextContent: string) => {
         if (!user) return;
 
@@ -556,7 +552,6 @@ function ForumPage() {
                             highlightedPostId={highlightedPostId}
                             onLike={handleLike}
                             onComment={handleComment}
-                            onShare={handleShare}
                             onEdit={handleEditPost}
                             onDelete={handleDeletePost}
                         />
