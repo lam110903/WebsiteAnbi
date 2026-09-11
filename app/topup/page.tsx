@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 
@@ -15,6 +16,7 @@ interface PaymentMethod {
 }
 
 function TopUpPage() {
+    const router = useRouter();
     const { user } = useFirebaseAuth();
     const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
     const [amount, setAmount] = useState<string>('');
@@ -100,12 +102,10 @@ function TopUpPage() {
         {
             id: 'MoMo',
             name: 'Nạp tự động qua MoMo',
-            description: 'Thanh toán nhanh qua ví MoMo, phí giao dịch 2%',
+            description: 'Thanh toán nhanh qua ví MoMo, phí giao dịch 0%',
             icon: <img src="/images/momo.png" alt="MoMo" className="w-6 h-6" />,
             iconBg: 'bg-pink-100',
             fee: 'Phí 2%',
-            disabled: true,
-            maintenanceMsg: 'Tính năng đang bảo trì, vui lòng chọn phương thức khác.'
         },
         {
             id: 'vnpay',
@@ -197,7 +197,15 @@ function TopUpPage() {
                             <div key={method.id}>
                                 {/* Payment Method Button */}
                                 <button
-                                    onClick={() => !method.disabled && handleSelectMethod(selectedMethod === method.id ? '' : method.id)}
+                                    onClick={() => {
+                                        if (method.id === 'MoMo') {
+                                            router.push('/topup/Momo');
+                                            return;
+                                        }
+                                        if (!method.disabled) {
+                                            handleSelectMethod(selectedMethod === method.id ? '' : method.id);
+                                        }
+                                    }}
                                     className={`w-full bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 p-4 text-left ${selectedMethod === method.id
                                         ? 'ring-2 ring-blue-500 border-transparent'
                                         : 'border border-gray-200 hover:border-blue-300'

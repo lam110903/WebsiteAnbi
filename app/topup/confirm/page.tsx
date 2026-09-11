@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import Header from '@/app/components/layout/Header'
 import Footer from '@/app/components/layout/Footer'
 import { useSession } from 'next-auth/react'
+import Link from 'next/link'
 
 
 function getOrderCodeFromUrl() {
@@ -102,7 +103,7 @@ function ConfirmPage() {
                             Tổng coin hiện có: <b>{user.points}</b>
                         </div>
                     )}
-                    <a href="/user/account" style={{ color: '#0070f3', textDecoration: 'underline', fontWeight: 500 }}>Xem tài khoản</a>
+                    <Link href="/user/account" style={{ color: '#0070f3', textDecoration: 'underline', fontWeight: 500 }}>Xem tài khoản</Link>
                 </div>
             </main>
             <Footer />
