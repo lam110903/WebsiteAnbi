@@ -333,11 +333,19 @@ function SideWebsite() {
                         <ArrowRight className="w-6 h-6" />
                     </button>
                 </div>
-                <div className="text-center mt-14 sm:mt-20 md:mt-28">
-                    <button onClick={() => window.location.href = '/services/design-web'} className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 text-white text-base sm:text-lg font-bold rounded-2xl shadow-2xl shadow-orange-500/30 hover:shadow-orange-500/40 hover:-translate-y-1 transition-all duration-500 overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                        <span className="relative">Xem tất cả giao diện mới</span>
-                        <ArrowRight className="relative w-5 h-5 transition-transform duration-300 group-hover:translate-x-2" />
+                <div className="text-center mt-12 sm:mt-16 md:mt-20">
+                    <button
+                        type="button"
+                        onClick={() => window.location.href = '/services/design-web'}
+                        className="group relative isolate inline-flex items-center gap-3 rounded-full border border-orange-300/70 bg-white/80 px-6 py-3.5 text-sm font-bold text-orange-700 shadow-lg shadow-orange-200/40 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 hover:text-white hover:shadow-xl hover:shadow-orange-500/30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/25 sm:px-7 sm:py-4 sm:text-base"
+                    >
+                        <span className="absolute -inset-1 -z-10 rounded-full bg-orange-400/20 opacity-0 blur-md transition-opacity duration-300 group-hover:opacity-100" />
+                        <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-orange-600 transition-colors duration-300 group-hover:bg-white/20 group-hover:text-white">
+                            <span className="absolute h-1.5 w-1.5 animate-ping rounded-full bg-orange-500 group-hover:bg-white" />
+                            <span className="relative h-1.5 w-1.5 rounded-full bg-orange-500 group-hover:bg-white" />
+                        </span>
+                        <span className="relative">Khám phá toàn bộ giao diện</span>
+                        <ArrowRight className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1.5 sm:h-5 sm:w-5" />
                     </button>
                 </div>
             </div>
