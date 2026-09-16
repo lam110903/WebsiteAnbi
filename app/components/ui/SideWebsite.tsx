@@ -294,12 +294,12 @@ function SideWebsite() {
                         </span>
                         Website mới giảm giá
                     </div>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 leading-tight mb-4 tracking-tight">
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 leading-tight mb-4 tracking-tight">
                         <span className="inline-block bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient-x">
                             Bộ sưu tập website mới
                         </span>
                     </h2>
-                    <p className="text-base sm:text-lg md:text-xl text-gray-500 max-w-2xl mx-auto px-4 leading-relaxed">
+                    <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl mx-auto px-4 leading-relaxed">
                         Những mẫu website mới nhất, thiết kế hiện đại, tối ưu chuyển đổi và đang được giảm giá đặc biệt chỉ có tại Anbi.
                     </p>
                 </div>

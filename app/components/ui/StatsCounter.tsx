@@ -89,10 +89,10 @@ export default function StatsCounter() {
                         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                         Con số tạo nên khác biệt
                     </div>
-                    <h2 className="text-4xl font-black tracking-[-0.04em] text-slate-950 md:text-6xl">
+                    <h2 className="text-3xl font-black tracking-[-0.04em] text-slate-950 md:text-5xl">
                         Thành tựu <span className="text-orange-500">nổi bật</span>
                     </h2>
-                    <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-500 md:text-lg">
+                    <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-500 md:text-base">
                         Hơn 8 năm hoạt động, chúng tôi đã xây dựng lòng tin và đạt được những cột mốc ấn tượng.
                     </p>
                 </div>
