@@ -132,10 +132,16 @@ function PriceQuote() {
             <div className="max-w-6xl mx-auto">
                 {/* Header */}
                 <div className="text-center mb-10">
-                    <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
-                        Bảng báo giá thiết kế Website / Phần mềm trọn gói
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-4 py-1.5 text-xs font-semibold tracking-wide text-orange-600 mb-4">
+                        Bảng giá dịch vụ
+                    </span>
+                    <h2 className="text-2xl md:text-4xl font-bold text-gray-900 mb-3 tracking-tight leading-snug">
+                        Bảng báo giá thiết kế Website / Phần mềm{' '}
+                        <span className="bg-gradient-to-r from-orange-600 to-pink-500 bg-clip-text text-transparent">
+                            trọn gói
+                        </span>
                     </h2>
-                    <p className="text-gray-600 text-sm max-w-xl mx-auto">
+                    <p className="text-gray-600 text-sm md:text-base max-w-xl mx-auto leading-relaxed">
                         Chọn gói dịch vụ phù hợp với nhu cầu của bạn. Tất cả các gói đều bao gồm hỗ trợ kỹ thuật 24/7.
                     </p>
                 </div>
