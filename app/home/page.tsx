@@ -5,6 +5,7 @@ import Footer from "../components/layout/Footer";
 import FeatureSection from "../components/ui/FeatureSection";
 import CategorySection from "../components/ui/CategorySection";
 import ViewTracker from "@/app/components/ui/ViewTracker";
+import MMOnb from "@/app/components/ui/MMOnb";
 
 const PriceQuote = dynamic(() => import("../components/ui/PriceQuote"));
 const LogoTicker = dynamic(() => import("../components/ui/LogoTicker"));
@@ -29,6 +30,7 @@ export default function Home() {
                 <div className="mt-4">
                     <FeatureSection />
                 </div>
+                <MMOnb />
                 <PriceQuote />
 
                 {/* <CategorySection /> */}

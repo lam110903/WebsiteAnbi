@@ -1,20 +1,16 @@
-// components/StatsCounter.tsx
-
 "use client";
 import React from 'react';
-// import Image from 'next/image'; // Không cần thiết vì không dùng Image
-import { useCountUp } from './hooks/useCountUp'; // Giữ nguyên hook đếm
-import { CheckCircle, Users, Zap, Briefcase } from 'lucide-react'; // Sử dụng icon mới, hiện đại hơn
-// Có thể đổi tên icon để dễ hình dung hơn, ví dụ: Check -> CheckCircle, ArrowUpRight -> Zap, GitMerge -> Briefcase
+import { useCountUp } from './hooks/useCountUp';
+import { ArrowUpRight, BriefcaseBusiness, CheckCircle2, Sparkles, Users } from 'lucide-react';
 
-// Định nghĩa dữ liệu
 interface StatItem {
     id: number;
-    value: string; // Chuỗi giá trị cuối cùng (ví dụ: "13.1K+", "983K+")
+    value: string;
     label: string;
+    eyebrow: string;
     icon: React.ReactNode;
     colorClass: string;
-    bgColorClass: string; // Thêm màu nền cho icon
+    iconBgClass: string;
 }
 
 const statsData: StatItem[] = [
@@ -22,91 +18,86 @@ const statsData: StatItem[] = [
         id: 1,
         value: "4000 +",
         label: "Dự án Đã Hoàn Thành",
-        icon: <CheckCircle className="w-6 h-6" />,
-        colorClass: "text-blue-600",
-        bgColorClass: "bg-blue-100",
+        eyebrow: "Quy trình đã chứng minh",
+        icon: <CheckCircle2 className="h-5 w-5" />,
+        colorClass: "text-orange-600",
+        iconBgClass: "bg-orange-100",
     },
     {
         id: 2,
         value: "3,800 +",
         label: "Khách Hàng Hài Lòng",
-        icon: <Users className="w-6 h-6" />,
-        colorClass: "text-indigo-600",
-        bgColorClass: "bg-indigo-100",
+        eyebrow: "Niềm tin được xây dựng",
+        icon: <Users className="h-5 w-5" />,
+        colorClass: "text-sky-600",
+        iconBgClass: "bg-sky-100",
     },
     {
         id: 3,
         value: "8 +",
         label: "Năm Kinh Nghiệm",
-        icon: <Zap className="w-6 h-6" />,
-        colorClass: "text-green-600",
-        bgColorClass: "bg-green-100",
+        eyebrow: "Bền bỉ mỗi ngày",
+        icon: <Sparkles className="h-5 w-5" />,
+        colorClass: "text-emerald-600",
+        iconBgClass: "bg-emerald-100",
     },
     {
         id: 4,
         value: "1000+",
         label: "Sản Phẩm Được Bán",
-        icon: <Briefcase className="w-6 h-6" />,
-        colorClass: "text-pink-600",
-        bgColorClass: "bg-pink-100",
+        eyebrow: "Được khách hàng lựa chọn",
+        icon: <BriefcaseBusiness className="h-5 w-5" />,
+        colorClass: "text-violet-600",
+        iconBgClass: "bg-violet-100",
     },
 ];
 
-// Component hiển thị từng mục thống kê
 const StatItemDisplay = ({ stat }: { stat: StatItem }) => {
-    const { count, containerRef } = useCountUp(stat.value, 2500); // Tốc độ đếm 2.5 giây
+    const { count, containerRef } = useCountUp(stat.value, 2500);
 
     return (
-        // *** THAY ĐỔI LỚN Ở ĐÂY: Mỗi mục là một card độc lập, có hiệu ứng hover ***
         <div
             ref={containerRef}
-            className="
-                bg-white p-6 md:p-8 rounded-xl border border-gray-200 
-                shadow-md hover:shadow-xl transition duration-300 ease-in-out 
-                transform hover:-translate-y-1 group
-            "
+            className="group relative overflow-hidden rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_35px_rgba(89,55,25,0.08)] backdrop-blur-sm transition-all duration-500 hover:-translate-y-2 hover:bg-white hover:shadow-[0_22px_45px_rgba(89,55,25,0.14)] md:p-7"
         >
-            {/* Vòng tròn Icon */}
-            <div
-                className={`
-                    w-12 h-12 rounded-full flex items-center justify-center mb-4 
-                    ${stat.bgColorClass} ${stat.colorClass} 
-                    transition duration-300 group-hover:scale-105
-                `}
-            >
-                {stat.icon}
+            <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-orange-100/60 blur-2xl transition-transform duration-700 group-hover:scale-150" />
+            <div className="relative flex items-start justify-between gap-4">
+                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${stat.iconBgClass} ${stat.colorClass} transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110`}>
+                    {stat.icon}
+                </div>
+                <ArrowUpRight className="h-5 w-5 text-slate-300 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-orange-500" aria-hidden="true" />
             </div>
 
-            {/* Hiển thị số đang đếm (làm cho số nổi bật hơn) */}
-            <p className={`
-                text-3xl md:text-4xl font-bold mb-2 
-                text-gray-900 ${stat.colorClass}
-            `}>
-                {count}
-            </p>
-
-            {/* Label (phụ đề) */}
-            <p className="text-base text-gray-500 font-medium">
-                {stat.label}
-            </p>
+            <p className="relative mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">{stat.eyebrow}</p>
+            <p className={`relative mt-2 text-4xl font-black tracking-[-0.04em] md:text-5xl ${stat.colorClass}`}>{count}</p>
+            <p className="relative mt-2 text-sm font-semibold text-slate-700 md:text-base">{stat.label}</p>
+            <div className="relative mt-6 h-1 w-12 overflow-hidden rounded-full bg-slate-100">
+                <div className={`h-full w-8 rounded-full ${stat.colorClass.replace('text-', 'bg-')} transition-all duration-500 group-hover:w-full`} />
+            </div>
         </div>
     );
 };
 
 export default function StatsCounter() {
     return (
-        <section className="bg-gray-50 py-16 md:py-24"> {/* Đổi màu nền nhẹ */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* 💡 Tiêu đề lớn, hiện đại và thu hút */}
-                <h2 className="text-center text-4xl md:text-6xl font-extrabold text-gray-900 mb-4">
-                    Thành Tựu <span className="text-orange-400">Nổi Bật</span>
-                </h2>
-                <p className="text-center text-lg md:text-xl text-gray-500 max-w-3xl mx-auto mb-16">
-                    Hơn 8 năm hoạt động, chúng tôi đã xây dựng lòng tin và đạt được những cột mốc ấn tượng
-                </p>
+        <section className="relative overflow-hidden bg-[#fffaf5] py-20 text-slate-900 md:py-28">
+            <div className="pointer-events-none absolute -left-32 top-8 h-72 w-72 rounded-full bg-orange-200/40 blur-[100px]" />
+            <div className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-sky-100/60 blur-[110px]" />
+            <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto mb-12 max-w-3xl text-center md:mb-16">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-orange-600 shadow-sm">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        Con số tạo nên khác biệt
+                    </div>
+                    <h2 className="text-4xl font-black tracking-[-0.04em] text-slate-950 md:text-6xl">
+                        Thành tựu <span className="text-orange-500">nổi bật</span>
+                    </h2>
+                    <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-500 md:text-lg">
+                        Hơn 8 năm hoạt động, chúng tôi đã xây dựng lòng tin và đạt được những cột mốc ấn tượng.
+                    </p>
+                </div>
 
-                {/* Container Chính (Không cần border và shadow quá mạnh nếu các card con đã có) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
                     {statsData.map((stat) => (
                         <StatItemDisplay key={stat.id} stat={stat} />
                     ))}
