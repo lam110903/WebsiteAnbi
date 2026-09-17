@@ -25,6 +25,7 @@ export default function MMOnb() {
     const productsScrollerRef = useRef<HTMLDivElement>(null)
     const isAutoScrolling = useRef(false)
     const isHoveringRef = useRef(false)
+    const isTouchingRef = useRef(false)
 
     useEffect(() => {
         const loadProducts = async () => {
@@ -51,7 +52,7 @@ export default function MMOnb() {
         if (products.length < 2) return
 
         const intervalId = window.setInterval(() => {
-            if (isHoveringRef.current) return
+            if (isHoveringRef.current || isTouchingRef.current) return
 
             const scroller = productsScrollerRef.current
             const firstCard = scroller?.firstElementChild as HTMLElement | null
@@ -166,6 +167,15 @@ export default function MMOnb() {
                             }}
                             onMouseLeave={() => {
                                 isHoveringRef.current = false
+                            }}
+                            onTouchStart={() => {
+                                isTouchingRef.current = true
+                            }}
+                            onTouchEnd={() => {
+                                isTouchingRef.current = false
+                            }}
+                            onTouchCancel={() => {
+                                isTouchingRef.current = false
                             }}
                             className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         >
