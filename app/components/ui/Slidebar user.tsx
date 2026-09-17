@@ -73,45 +73,60 @@ export default function SidebarUser({ activeItem = 'account' }: SidebarUserProps
     return (
         <>
             {/* Mobile: Horizontal icon bar */}
-            <div className="lg:hidden bg-white rounded-lg shadow-md overflow-hidden">
-                <nav className="flex justify-around items-center py-3 border-b-2 border-gray-100">
-                    {menuItems.map((item) => (
-                        <Link
-                            key={item.id}
-                            href={item.href}
-                            onClick={() => setActive(item.id)}
-                            className={`flex flex-col items-center p-2 transition-colors duration-200 relative ${active === item.id ? 'text-orange-500' : 'text-gray-500 hover:text-gray-700'
-                                }`}
-                            title={item.label}
-                        >
-                            <span className="text-xl">{item.icon}</span>
-                            {active === item.id && (
-                                <span className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-orange-500"></span>
-                            )}
-                        </Link>
-                    ))}
+            <div className="lg:hidden rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden">
+                <nav className="flex items-stretch justify-around">
+                    {menuItems.map((item) => {
+                        const isActive = active === item.id;
+                        return (
+                            <Link
+                                key={item.id}
+                                href={item.href}
+                                onClick={() => setActive(item.id)}
+                                title={item.label}
+                                className="relative flex flex-1 flex-col items-center gap-1 py-3"
+                            >
+                                <span
+                                    className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-200 ${isActive ? 'bg-orange-50 text-orange-600' : 'text-stone-400'
+                                        }`}
+                                >
+                                    {item.icon}
+                                </span>
+                                <span
+                                    className={`h-1 w-1 rounded-full transition-colors duration-200 ${isActive ? 'bg-orange-500' : 'bg-transparent'
+                                        }`}
+                                />
+                            </Link>
+                        );
+                    })}
                 </nav>
             </div>
 
-            {/* Desktop: Vertical sidebar - fixed */}
-            <div className="hidden lg:block w-56 bg-white rounded-xl shadow-md overflow-hidden fixed top-22 left-0 h-[calc(100vh-9rem)] z-30">
-                <nav className="py-2">
-                    {menuItems.map((item) => (
-                        <Link
-                            key={item.id}
-                            href={item.href}
-                            onClick={() => setActive(item.id)}
-                            className={`flex items-center px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors duration-200 ${active === item.id
-                                ? 'border-l-4 border-blue-500 bg-blue-50 text-blue-600'
-                                : 'border-l-4 border-transparent'
-                                }`}
-                        >
-                            <span className={`mr-3 ${active === item.id ? 'text-blue-500' : 'text-gray-500'}`}>
-                                {item.icon}
-                            </span>
-                            <span className="font-medium">{item.label}</span>
-                        </Link>
-                    ))}
+            {/* Desktop: Vertical sidebar - sticks in place while scrolling, stays in document flow */}
+            <div className="hidden lg:block w-56 shrink-0 self-start rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden sticky top-22 max-h-[calc(100vh-7rem)]">
+                <nav className="p-2.5 space-y-0.5">
+                    {menuItems.map((item) => {
+                        const isActive = active === item.id;
+                        return (
+                            <Link
+                                key={item.id}
+                                href={item.href}
+                                onClick={() => setActive(item.id)}
+                                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 ${isActive
+                                        ? 'bg-gradient-to-r from-orange-50 to-amber-50 text-orange-600 font-semibold'
+                                        : 'text-stone-500 hover:bg-stone-50 hover:text-stone-800 font-medium'
+                                    }`}
+                            >
+                                <span
+                                    className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-200 ${isActive ? 'bg-white text-orange-500 shadow-sm' : 'text-stone-400 group-hover:text-stone-600'
+                                        }`}
+                                >
+                                    {item.icon}
+                                </span>
+                                <span>{item.label}</span>
+                                {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-orange-500" />}
+                            </Link>
+                        );
+                    })}
                 </nav>
             </div>
         </>

@@ -10,6 +10,7 @@ import OurSEO from '@/app/components/ui/seo/ourseo';
 import SeoQuestions from '@/app/components/ui/seo/seoquestions';
 import ServicePackage from '@/app/components/ui/seo/servicepackage';
 import ZaloWidget from '@/app/components/ui/zalo2/page';
+import MessengerWidget from '@/app/components/ui/messenger/page';
 // Hook để detect khi element vào viewport
 const useInView = (ref: RefObject<HTMLElement | null>, options: IntersectionObserverInit = {}) => {
     const [isVisible, setIsVisible] = useState(false);
@@ -109,7 +110,7 @@ export default function SEOServicePage() {
     const packages = [
         {
             name: "GÓI SEO BASIC",
-            price: "10.000.000",
+            price: "5.000.000",
             period: "đ/ Tháng",
             icon: Search,
             color: "border-orange-200 bg-orange-50",
@@ -131,7 +132,7 @@ export default function SEOServicePage() {
         },
         {
             name: "GÓI SEO BUSINESS",
-            price: "13.000.000",
+            price: "8.000.000",
             period: "đ/ Tháng",
             icon: TrendingUp,
             color: "border-orange-300 bg-orange-50",
@@ -459,6 +460,7 @@ export default function SEOServicePage() {
                 </div>
             </main>
             <ZaloWidget />
+            <MessengerWidget />
             <Footer />
         </>
     );

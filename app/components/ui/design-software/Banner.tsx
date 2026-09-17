@@ -1,6 +1,7 @@
 "use client"
 import React from 'react';
 import ZaloWidget from '../zalo2/page';
+import MessengerWidget from '../messenger/page';
 
 function Banner() {
     return (
@@ -72,6 +73,7 @@ function Banner() {
             {/* Hiệu ứng tia sáng chạy ngang */}
             <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_25%,rgba(255,165,0,0.05)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer pointer-events-none"></div>
             <ZaloWidget />
+            <MessengerWidget />
         </div>
     );
 }
