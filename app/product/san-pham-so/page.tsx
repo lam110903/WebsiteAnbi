@@ -4,7 +4,7 @@ import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import { FiSearch } from 'react-icons/fi';
 import { Wallet } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import BannerSps from '@/app/components/ui/sanphamso/Banner';
@@ -25,6 +25,8 @@ function SanPhamSo() {
     const desktopCategoriesRef = React.useRef<HTMLDivElement>(null);
     const mobileCategoriesRef = React.useRef<HTMLDivElement>(null);
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const queryFromUrl = searchParams?.get('q')?.trim() || '';
     const { user } = useFirebaseAuth();
     const [webUserMeta, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
 
@@ -123,6 +125,17 @@ function SanPhamSo() {
         setSearchResults(results);
         setShowResults(results.length > 0);
     };
+
+    useEffect(() => {
+        if (!queryFromUrl || allProducts.length === 0) return;
+
+        const results = allProducts
+            .filter((product) => product.name.toLowerCase().includes(queryFromUrl.toLowerCase()))
+            .slice(0, 8);
+        setSearchValue(queryFromUrl);
+        setSearchResults(results);
+        setShowResults(results.length > 0);
+    }, [allProducts, queryFromUrl]);
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();

@@ -2,12 +2,32 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { ChevronDown, Menu, X, ShoppingCart } from 'lucide-react';
+import {
+    ChevronDown,
+    Menu,
+    X,
+    ShoppingCart,
+    Monitor,
+    Code2,
+    TrendingUp,
+    Cpu,
+    CreditCard,
+} from 'lucide-react';
 import Profile from './Profile';
 import NotificationDropdown from '../ui/forum/NotificationDropdown';
 import { usePathname } from 'next/navigation';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
-// import { link } from "fs"; // 💡 Đã xóa import không dùng tới
+
+// Icon map cho từng mục dropdown — giúp menu dễ quét hơn, không chỉ là chữ
+const SERVICE_ICONS: Record<string, React.ElementType> = {
+    "/services/design-web": Monitor,
+    "/services/design-software": Code2,
+    "/services/dich-vu-seo": TrendingUp,
+};
+const PRODUCT_ICONS: Record<string, React.ElementType> = {
+    "/product/linh-kien": Cpu,
+    "/product/san-pham-so": CreditCard,
+};
 
 function Header() {
     // Lấy số lượng sản phẩm trong giỏ hàng
@@ -15,6 +35,16 @@ function Header() {
     const [cartCount, setCartCount] = useState(0);
     const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
     const [systemNotificationsUnreadCount, setSystemNotificationsUnreadCount] = useState(0);
+
+    // Trạng thái cuộn trang — làm thanh header "đặc" dần khi cuộn xuống
+    const [scrolled, setScrolled] = useState(false);
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+
     useEffect(() => {
         const fetchCart = async () => {
             if (!user) {
@@ -193,7 +223,6 @@ function Header() {
             { href: "/product/san-pham-so", label: "Tài khoản số" },
         ]
     };
-    // 💡 Xóa interface HeaderProps không cần thiết vì không dùng props currentPage
 
     // Giữ nguyên useEffect khóa cuộn trang
     useEffect(() => {
@@ -226,29 +255,28 @@ function Header() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [isServicesOpen, isProductOpen]);
 
-    // 💡 CẬP NHẬT: commonLinkClass để áp dụng màu và gạch dưới cho active state
+    // 💡 Pill nav: chữ đổi màu + nền pill trượt mượt khi active/hover, thay cho gạch chân cũ
     const commonLinkClass = (isActive: boolean) => {
         return `
-            relative block py-3 px-1 transition duration-200
+            relative block rounded-full px-4 py-2 text-[15px] font-semibold transition-colors duration-200
             ${isActive
-                ? 'text-orange-600 after:w-full after:left-0'
-                : 'text-gray-600 hover:text-orange-600 after:w-0 after:hover:w-full after:left-0'
+                ? 'text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }
-            after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-orange-600 after:transition-all after:duration-300
         `;
     };
 
     const mobilePrimaryLinkClass = (isActive: boolean) => {
-        return `block rounded-xl border px-3 py-3 text-[15px] transition ${isActive
-            ? 'border-orange-200 bg-orange-50 text-orange-700 font-semibold'
-            : 'border-transparent text-gray-700 hover:border-orange-100 hover:bg-orange-50/50 hover:text-orange-600'
+        return `block rounded-2xl px-4 py-3.5 text-[15px] transition ${isActive
+            ? 'bg-slate-900 text-white font-semibold shadow-sm shadow-slate-900/20'
+            : 'text-slate-700 hover:bg-slate-100'
             }`;
     };
 
     const mobileSubLinkClass = (isActive: boolean) => {
-        return `flex items-center gap-2 rounded-lg border px-2.5 py-2.5 transition ${isActive
-            ? 'border-orange-200 bg-orange-50 text-orange-700 font-medium'
-            : 'border-transparent text-gray-700 hover:border-gray-200 hover:bg-gray-50 hover:text-orange-600'
+        return `flex items-center gap-3 rounded-xl px-3 py-3 transition ${isActive
+            ? 'bg-amber-50 text-amber-800 font-medium ring-1 ring-amber-200'
+            : 'text-slate-600 hover:bg-slate-100'
             }`;
     };
 
@@ -283,9 +311,14 @@ function Header() {
 
     return (
         <>
-            {/* MAIN HEADER */}
-            <header className="bg-white shadow-lg sticky top-0 z-50 transition-all duration-300">
-                <div className="max-w-7xl mx-auto flex items-center justify-between py-4 px-4">
+            {/* MAIN HEADER — nền kính mờ (glass), đặc dần khi cuộn trang */}
+            <header
+                className={`sticky top-0 z-50 transition-all duration-300 ${scrolled
+                    ? 'bg-white/90 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.25)] backdrop-blur-lg'
+                    : 'bg-white/70 shadow-[0_1px_0_0_rgba(15,23,42,0.06)] backdrop-blur-md'
+                    }`}
+            >
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 py-3 px-4">
 
                     {/* LOGO */}
                     <Link href="/" className="flex items-center gap-3">
@@ -310,11 +343,13 @@ function Header() {
                         </div>
                     </Link>
 
-                    {/* NAV DESKTOP */}
+                    {/* NAV DESKTOP — thanh pill nền xám nhạt, active là pill màu cam */}
                     <nav className="hidden lg:flex flex-1 justify-center">
-                        <ul className="flex gap-8 text-base font-semibold">
-                            {/* 💡 CẬP NHẬT: ÁP DỤNG commonLinkClass */}
-                            <li>
+                        <ul className="flex items-center gap-1 rounded-full bg-slate-100/80 p-1.5 text-base">
+                            <li className="relative">
+                                {isActivePath('/') && (
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/30" />
+                                )}
                                 <Link href="/" className={commonLinkClass(isActivePath('/'))}>
                                     {currentLangText.home}
                                 </Link>
@@ -338,52 +373,52 @@ function Header() {
                                     }, 180);
                                 }}
                             >
-                                {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
-                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/services'))} py-3!`}>
-                                    <button
-                                        type="button"
-                                        ref={servicesButtonRef}
-                                        onClick={() => setIsServicesOpen(s => !s)}
-                                        aria-expanded={isServicesOpen}
-                                        aria-haspopup="menu"
-                                        aria-label={currentLangText.service}
-                                        className="flex items-center gap-1" // Loại bỏ text-blue-600/hover:text-blue-600 khỏi button, để div xử lý
-                                    >
-                                        {currentLangText.service}
-                                        <ChevronDown size={18} className={`transition-transform duration-300 ${isServicesOpen ? 'rotate-180' : 'rotate-0'}`} />
-                                    </button>
-                                </div>
+                                {isActivePath('/services') && (
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/30" />
+                                )}
+                                <button
+                                    type="button"
+                                    ref={servicesButtonRef}
+                                    onClick={() => setIsServicesOpen(s => !s)}
+                                    aria-expanded={isServicesOpen}
+                                    aria-haspopup="menu"
+                                    aria-label={currentLangText.service}
+                                    className={`relative flex items-center gap-1 ${commonLinkClass(isActivePath('/services'))}`}
+                                >
+                                    {currentLangText.service}
+                                    <ChevronDown size={16} className={`transition-transform duration-300 ${isServicesOpen ? 'rotate-180' : 'rotate-0'}`} />
+                                </button>
 
-                                {/* Dropdown giữ nguyên */}
+                                {/* Dropdown */}
                                 <div
                                     ref={servicesRef}
-                                    className={`${isServicesOpen ? 'block' : 'hidden'} absolute left-1/2 -translate-x-1/2 top-full pt-2 z-20`}
+                                    className={`${isServicesOpen ? 'block' : 'hidden'} absolute left-1/2 -translate-x-1/2 top-full pt-3 z-20`}
                                     role="menu"
                                 >
-                                    <div className="bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden min-w-50">
-                                        <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-l border-t border-gray-100 rotate-45"></div>
-
+                                    <div className="w-64 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl shadow-slate-900/10">
                                         <div className="py-2">
-                                            {currentLangText.services.map((item, index) => {
+                                            {currentLangText.services.map((item) => {
                                                 const active = isActivePath(item.href) || hoveredService === item.href;
+                                                const Icon = SERVICE_ICONS[item.href] ?? Monitor;
                                                 return (
                                                     <Link
                                                         key={item.href}
                                                         href={item.href}
                                                         className={`
-                                                            flex items-center gap-3 px-5 py-3 text-sm font-medium
-                                                            transition-all duration-200
+                                                            mx-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
+                                                            transition-colors duration-150
                                                             ${active
-                                                                ? 'bg-linear-to-r from-blue-50 to-blue-100 text-blue-700 border-l-[3px] border-blue-500'
-                                                                : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:pl-6'
+                                                                ? 'bg-orange-50 text-orange-700'
+                                                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                                                             }
-                                                            ${index !== currentLangText.services.length - 1 ? 'border-b border-gray-50' : ''}
                                                         `}
                                                         onClick={() => { setOpen(false); setIsServicesOpen(false); setHoveredService(null); }}
                                                         onMouseEnter={() => setHoveredService(item.href)}
                                                         onMouseLeave={() => setHoveredService(null)}
                                                     >
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                                                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${active ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-500'}`}>
+                                                            <Icon size={16} />
+                                                        </span>
                                                         {item.label}
                                                     </Link>
                                                 );
@@ -411,52 +446,52 @@ function Header() {
                                     }, 180);
                                 }}
                             >
-                                {/* 💡 CẬP NHẬT: Áp dụng commonLinkClass cho DIV bọc ngoài để có gạch chân active */}
-                                <div className={`flex items-center gap-1 transition duration-200 ${commonLinkClass(isActivePath('/product'))} py-3!`}>
-                                    <button
-                                        type="button"
-                                        ref={productsButtonRef}
-                                        onClick={() => setIsProductOpen(s => !s)}
-                                        aria-expanded={isProductOpen}
-                                        aria-haspopup="menu"
-                                        aria-label={currentLangText.product}
-                                        className="flex items-center gap-1" // Loại bỏ các class active không cần thiết trên button
-                                    >
-                                        {currentLangText.product}
-                                        <ChevronDown size={18} className={`transition-transform duration-300 ${isProductOpen ? 'rotate-180' : 'rotate-0'}`} />
-                                    </button>
-                                </div>
+                                {isActivePath('/product') && (
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/30" />
+                                )}
+                                <button
+                                    type="button"
+                                    ref={productsButtonRef}
+                                    onClick={() => setIsProductOpen(s => !s)}
+                                    aria-expanded={isProductOpen}
+                                    aria-haspopup="menu"
+                                    aria-label={currentLangText.product}
+                                    className={`relative flex items-center gap-1 ${commonLinkClass(isActivePath('/product'))}`}
+                                >
+                                    {currentLangText.product}
+                                    <ChevronDown size={16} className={`transition-transform duration-300 ${isProductOpen ? 'rotate-180' : 'rotate-0'}`} />
+                                </button>
 
-                                {/* Dropdown giữ nguyên */}
+                                {/* Dropdown */}
                                 <div
                                     ref={productsRef}
-                                    className={`${isProductOpen ? 'block' : 'hidden'} absolute left-1/2 -translate-x-1/2 top-full pt-2 z-20`}
+                                    className={`${isProductOpen ? 'block' : 'hidden'} absolute left-1/2 -translate-x-1/2 top-full pt-3 z-20`}
                                     role="menu"
                                 >
-                                    <div className="bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden min-w-55">
-                                        <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-l border-t border-gray-100 rotate-45"></div>
-
+                                    <div className="w-64 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl shadow-slate-900/10">
                                         <div className="py-2">
-                                            {currentLangText.products.map((item, index) => {
+                                            {currentLangText.products.map((item) => {
                                                 const active = isActivePath(item.href) || hoveredService === item.href;
+                                                const Icon = PRODUCT_ICONS[item.href] ?? Cpu;
                                                 return (
                                                     <Link
                                                         key={item.href}
                                                         href={item.href}
                                                         className={`
-                                                            flex items-center gap-3 px-5 py-3 text-sm font-medium
-                                                            transition-all duration-200
+                                                            mx-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
+                                                            transition-colors duration-150
                                                             ${active
-                                                                ? 'bg-linear-to-r from-blue-50 to-blue-100 text-blue-700 border-l-[3px] border-blue-500'
-                                                                : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:pl-6'
+                                                                ? 'bg-orange-50 text-orange-700'
+                                                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                                                             }
-                                                            ${index !== currentLangText.products.length - 1 ? 'border-b border-gray-50' : ''}
                                                         `}
                                                         onClick={() => { setOpen(false); setIsProductOpen(false); setHoveredService(null); }}
                                                         onMouseEnter={() => setHoveredService(item.href)}
                                                         onMouseLeave={() => setHoveredService(null)}
                                                     >
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                                                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${active ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-500'}`}>
+                                                            <Icon size={16} />
+                                                        </span>
                                                         {item.label}
                                                     </Link>
                                                 );
@@ -466,39 +501,56 @@ function Header() {
                                 </div>
                             </li>
 
-                            {/* 💡 CẬP NHẬT: ÁP DỤNG commonLinkClass */}
-                            <li><Link href="/forum" className={commonLinkClass(isActivePath('/forum'))}>{currentLangText.forum}</Link></li>
-                            <li><Link href="/news" className={commonLinkClass(isActivePath('/news'))}>{currentLangText.news}</Link></li>
-
-                            <li><Link href="/contact" className={commonLinkClass(isActivePath('/contact'))}>{currentLangText.contact}</Link></li>
+                            <li className="relative">
+                                {isActivePath('/forum') && (
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/30" />
+                                )}
+                                <Link href="/forum" className={commonLinkClass(isActivePath('/forum'))}>{currentLangText.forum}</Link>
+                            </li>
+                            <li className="relative">
+                                {isActivePath('/news') && (
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/30" />
+                                )}
+                                <Link href="/news" className={commonLinkClass(isActivePath('/news'))}>{currentLangText.news}</Link>
+                            </li>
+                            <li className="relative">
+                                {isActivePath('/contact') && (
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/30" />
+                                )}
+                                <Link href="/contact" className={commonLinkClass(isActivePath('/contact'))}>{currentLangText.contact}</Link>
+                            </li>
                         </ul>
                     </nav>
 
-                    {/* 💡 ACTIONS & LANGUAGE SWITCHER DESKTOP */}
-                    <div className="hidden lg:flex items-center gap-3">
+                    {/* ACTIONS DESKTOP */}
+                    <div className="hidden lg:flex items-center gap-1.5">
                         <Profile texts={profileTexts} variant="desktop" />
                         <NotificationDropdown
                             unreadCount={unreadNotificationCount + systemNotificationsUnreadCount}
                             isBellActive={false}
                         />
-                        <Link href="/cart" className="relative px-3 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
-                            <ShoppingCart size={22} className="text-gray-700" />
+                        <Link href="/cart" className="relative rounded-full p-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95" aria-label="Giỏ hàng">
+                            <ShoppingCart size={21} />
                             {cartCount > 0 && (
-                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">{cartCount}</span>
+                                <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                                    {cartCount}
+                                </span>
                             )}
                         </Link>
                     </div>
 
-                    {/* MOBILE MENU BUTTON & LANGUAGE TOGGLE (MOBILE) */}
-                    <div className="lg:hidden flex items-center gap-2">
+                    {/* MOBILE MENU BUTTON & ACTIONS */}
+                    <div className="lg:hidden flex items-center gap-1">
                         <NotificationDropdown
                             unreadCount={unreadNotificationCount + systemNotificationsUnreadCount}
                             isBellActive={false}
                         />
-                        <Link href="/cart" className="relative px-2 py-2 rounded-full hover:bg-gray-100 transition active:scale-95" aria-label="Giỏ hàng">
-                            <ShoppingCart size={22} className="text-gray-700" />
+                        <Link href="/cart" className="relative rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95" aria-label="Giỏ hàng">
+                            <ShoppingCart size={21} />
                             {cartCount > 0 && (
-                                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold shadow-lg">{cartCount}</span>
+                                <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                                    {cartCount}
+                                </span>
                             )}
                         </Link>
                         <Profile texts={profileTexts} variant="compact" />
@@ -506,112 +558,110 @@ function Header() {
                             type="button"
                             onClick={() => setOpen(!open)}
                             aria-label={open ? "Đóng menu" : "Mở menu"}
-                            className="text-gray-800 p-2 rounded-lg hover:bg-gray-100 active:scale-95 transition"
+                            className="ml-1 rounded-xl p-2 text-slate-800 transition hover:bg-slate-100 active:scale-95"
                         >
-                            {open ? <X size={30} /> : <Menu size={30} />}
+                            {open ? <X size={26} /> : <Menu size={26} />}
                         </button>
                     </div>
 
                 </div>
-
-                {/* MOBILE MENU OVERLAY */}
-                <div
-                    className={`fixed inset-0 z-40 transition-opacity duration-300 lg:hidden ${open ? "pointer-events-auto bg-black/45 opacity-100" : "pointer-events-none bg-black/0 opacity-0"}`}
-                    onClick={() => setOpen(false)}
-                >
-                    <div className={`absolute right-0 top-0 h-full w-[88%] max-w-90 overflow-y-auto rounded-l-3xl border-l border-orange-100 bg-white p-5 shadow-2xl transition-transform duration-300 sm:p-6 ${open ? "translate-x-0" : "translate-x-full"}`}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* MOBILE LOGO + CLOSE BUTTON */}
-                        <div className="flex justify-between items-center pb-6 border-b border-gray-100">
-                            <span className="text-xl font-extrabold text-gray-900">{currentLangText.logo}</span>
-                            <button type="button" onClick={() => setOpen(false)} aria-label="Đóng menu" className="text-gray-600 hover:text-red-500">
-                                <X size={24} />
-                            </button>
-                        </div>
-
-                        <nav className="mt-4 flex flex-col gap-2 pb-6 text-base font-medium text-gray-800" aria-label="Điều hướng di động">
-
-                            {/* 💡 CẬP NHẬT: THÊM ACTIVE STATE CHO MOBILE */}
-                            <Link href="/"
-                                className={mobilePrimaryLinkClass(isActivePath('/'))}
-                                onClick={() => setOpen(false)}
-                            >
-                                {currentLangText.home}
-                            </Link>
-                            <Link href="/forum"
-                                className={mobilePrimaryLinkClass(isActivePath('/forum'))}
-                                onClick={() => setOpen(false)}
-                            >
-                                {currentLangText.forum}
-                            </Link>
-                            <Link href="/news"
-                                className={mobilePrimaryLinkClass(isActivePath('/news'))}
-                                onClick={() => setOpen(false)}
-                            >
-                                {currentLangText.news}
-                            </Link>
-                            {/* <Link href="/about"
-                                className={mobilePrimaryLinkClass(isActivePath('/about'))}
-                                onClick={() => setOpen(false)}
-                            >
-                                {currentLangText.about}
-                            </Link> */}
-                            <Link href="/contact"
-                                className={mobilePrimaryLinkClass(isActivePath('/contact'))}
-                                onClick={() => setOpen(false)}
-                            >
-                                {currentLangText.contact}
-                            </Link>
-                            {/* SERVICES MOBILE - Giữ nguyên logic active bên trong map */}
-                            <details className="group rounded-xl border border-gray-100 bg-gray-50/60 px-3" open={isActivePath('/services')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
-                                <summary className={`flex list-none cursor-pointer items-center justify-between py-3 transition ${isActivePath('/services') ? 'text-orange-700 font-semibold' : 'text-gray-700 hover:text-orange-600'}`}>
-                                    {currentLangText.service}
-                                    <ChevronDown size={18} className="transition-transform duration-300 group-open:rotate-180" />
-                                </summary>
-                                <div className="mt-1 flex flex-col gap-2 pb-3 text-sm">
-                                    {currentLangText.services.map((item) => {
-                                        const active = isActivePath(item.href);
-                                        return (
-                                            <Link key={item.href} href={item.href}
-                                                className={mobileSubLinkClass(active)}
-                                                onClick={() => setOpen(false)}
-                                            >
-                                                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-orange-500' : 'bg-gray-300'}`}></span>
-                                                {item.label}
-                                            </Link>
-                                        );
-                                    })}
-                                </div>
-                            </details>
-
-                            {/* PRODUCT MOBILE (MỚI) - Giữ nguyên logic active bên trong map */}
-                            <details className="group rounded-xl border border-gray-100 bg-gray-50/60 px-3" open={isActivePath('/product')}> {/* 💡 Mở mặc định nếu đang ở trang con */}
-                                <summary className={`flex list-none cursor-pointer items-center justify-between py-3 transition ${isActivePath('/product') ? 'text-orange-700 font-semibold' : 'text-gray-700 hover:text-orange-600'}`}>
-                                    {currentLangText.product}
-                                    <ChevronDown size={18} className="transition-transform duration-300 group-open:rotate-180" />
-                                </summary>
-                                <div className="mt-1 flex flex-col gap-2 pb-3 text-sm">
-                                    {currentLangText.products.map((item) => {
-                                        const active = isActivePath(item.href);
-                                        return (
-                                            <Link key={item.href} href={item.href}
-                                                className={mobileSubLinkClass(active)}
-                                                onClick={() => setOpen(false)}
-                                            >
-                                                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-orange-500' : 'bg-gray-300'}`}></span>
-                                                {item.label}
-                                            </Link>
-                                        );
-                                    })}
-                                </div>
-                            </details>
-
-                        </nav>
-                    </div>
-                </div>
             </header>
 
+            {/* MOBILE MENU OVERLAY — tách khỏi <header> để không kẹt trong lớp sticky/backdrop-blur */}
+            <div
+                className={`fixed inset-0 z-40 transition-opacity duration-300 lg:hidden ${open ? "pointer-events-auto bg-slate-900/50 opacity-100" : "pointer-events-none bg-slate-900/0 opacity-0"}`}
+                onClick={() => setOpen(false)}
+            >
+                <div
+                    className={`absolute right-0 top-0 h-full w-[86%] max-w-90 overflow-y-auto bg-white p-5 shadow-2xl transition-transform duration-300 ease-out sm:p-6 ${open ? "translate-x-0" : "translate-x-full"}`}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    {/* MOBILE LOGO + CLOSE BUTTON */}
+                    <div className="flex items-center justify-between pb-5 border-b border-slate-100">
+                        <span className="text-xl font-extrabold text-gray-900">{currentLangText.logo}</span>
+                        <button type="button" onClick={() => setOpen(false)} aria-label="Đóng menu" className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+                            <X size={22} />
+                        </button>
+                    </div>
+
+                    <nav className="mt-4 flex flex-col gap-1.5 pb-6 text-base text-slate-800" aria-label="Điều hướng di động">
+                        <Link href="/"
+                            className={mobilePrimaryLinkClass(isActivePath('/'))}
+                            onClick={() => setOpen(false)}
+                        >
+                            {currentLangText.home}
+                        </Link>
+                        <Link href="/forum"
+                            className={mobilePrimaryLinkClass(isActivePath('/forum'))}
+                            onClick={() => setOpen(false)}
+                        >
+                            {currentLangText.forum}
+                        </Link>
+                        <Link href="/news"
+                            className={mobilePrimaryLinkClass(isActivePath('/news'))}
+                            onClick={() => setOpen(false)}
+                        >
+                            {currentLangText.news}
+                        </Link>
+                        <Link href="/contact"
+                            className={mobilePrimaryLinkClass(isActivePath('/contact'))}
+                            onClick={() => setOpen(false)}
+                        >
+                            {currentLangText.contact}
+                        </Link>
+
+                        {/* SERVICES MOBILE */}
+                        <details className="group rounded-2xl bg-slate-50 px-3" open={isActivePath('/services')}>
+                            <summary className={`flex list-none cursor-pointer items-center justify-between py-3.5 text-[15px] transition ${isActivePath('/services') ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                                {currentLangText.service}
+                                <ChevronDown size={18} className="text-slate-400 transition-transform duration-300 group-open:rotate-180" />
+                            </summary>
+                            <div className="flex flex-col gap-1.5 pb-3 text-sm">
+                                {currentLangText.services.map((item) => {
+                                    const active = isActivePath(item.href);
+                                    const Icon = SERVICE_ICONS[item.href] ?? Monitor;
+                                    return (
+                                        <Link key={item.href} href={item.href}
+                                            className={mobileSubLinkClass(active)}
+                                            onClick={() => setOpen(false)}
+                                        >
+                                            <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${active ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}>
+                                                <Icon size={14} />
+                                            </span>
+                                            {item.label}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </details>
+
+                        {/* PRODUCT MOBILE */}
+                        <details className="group rounded-2xl bg-slate-50 px-3" open={isActivePath('/product')}>
+                            <summary className={`flex list-none cursor-pointer items-center justify-between py-3.5 text-[15px] transition ${isActivePath('/product') ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                                {currentLangText.product}
+                                <ChevronDown size={18} className="text-slate-400 transition-transform duration-300 group-open:rotate-180" />
+                            </summary>
+                            <div className="flex flex-col gap-1.5 pb-3 text-sm">
+                                {currentLangText.products.map((item) => {
+                                    const active = isActivePath(item.href);
+                                    const Icon = PRODUCT_ICONS[item.href] ?? Cpu;
+                                    return (
+                                        <Link key={item.href} href={item.href}
+                                            className={mobileSubLinkClass(active)}
+                                            onClick={() => setOpen(false)}
+                                        >
+                                            <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${active ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}>
+                                                <Icon size={14} />
+                                            </span>
+                                            {item.label}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </details>
+                    </nav>
+                </div>
+            </div>
         </>
     );
 }
