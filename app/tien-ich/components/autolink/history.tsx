@@ -23,14 +23,34 @@ type AutoLinkDetails = {
     estimatedCommission?: number;
 };
 
-function getStatusClasses(status?: string) {
-    const s = (status || '').toLowerCase();
-    if (s.includes('hoàn') || s.includes('completed') || s.includes('xong')) return 'bg-emerald-100 text-emerald-700';
-    if (s.includes('thất') || s.includes('failed') || s.includes('lỗi')) return 'bg-red-100 text-red-700';
-    return 'bg-orange-50 text-orange-700';
+type StatusTone = {
+    dot: string;
+    pill: string;
+    bar: string;
+};
+
+function getStatusTone(status?: string): StatusTone {
+    const s = (status || "").toLowerCase();
+    if (s.includes("hoàn") || s.includes("completed") || s.includes("xong")) {
+        return { dot: "bg-emerald-500", pill: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200", bar: "bg-emerald-500" };
+    }
+    if (s.includes("thất") || s.includes("failed") || s.includes("lỗi")) {
+        return { dot: "bg-rose-500", pill: "bg-rose-50 text-rose-700 ring-1 ring-rose-200", bar: "bg-rose-500" };
+    }
+    return { dot: "bg-amber-500", pill: "bg-amber-50 text-amber-700 ring-1 ring-amber-200", bar: "bg-amber-500" };
 }
 
-// progress percent calculation not used currently
+const PLAN_DEFAULTS: Record<string, string[]> = {
+    starter: ["Facebook", "TikTok"],
+    pro: ["Facebook", "TikTok", "Instagram", "Shopee"],
+    max: ["Facebook", "TikTok", "Instagram", "Shopee", "YouTube", "Zalo"],
+};
+
+const PLAN_LABELS: Record<string, string> = {
+    starter: "Starter",
+    pro: "Pro",
+    max: "Max",
+};
 
 function History() {
     const { user } = useFirebaseAuth();
@@ -55,10 +75,10 @@ function History() {
                 const res = await fetch(`/api/auto-link/history?page=${page}&pageSize=${pageSize}`, {
                     headers: { Authorization: `Bearer ${idToken}` },
                 });
-                if (!res.ok) throw new Error('Failed');
+                if (!res.ok) throw new Error("Failed");
                 const json = await res.json();
                 // ensure default status
-                const data = (json.data || []).map((item: AutoLinkRecord) => ({ ...item, status: item.status || 'Đang tiến hành' }));
+                const data = (json.data || []).map((item: AutoLinkRecord) => ({ ...item, status: item.status || "Đang tiến hành" }));
                 const serialized = JSON.stringify(data);
                 // avoid re-render if data unchanged
                 if (mounted && prevDataRef.current !== serialized) {
@@ -82,12 +102,12 @@ function History() {
         }, 5000);
 
         const onUpdate = () => fetchHistory();
-        window.addEventListener('autoLinkUpdated', onUpdate);
+        window.addEventListener("autoLinkUpdated", onUpdate);
 
         return () => {
             mounted = false;
             clearInterval(interval);
-            window.removeEventListener('autoLinkUpdated', onUpdate);
+            window.removeEventListener("autoLinkUpdated", onUpdate);
         };
     }, [user, page]);
 
@@ -115,202 +135,264 @@ function History() {
         if (!selected || !selected.createdAt) return null;
         const d = new Date(selected.createdAt);
         if (isNaN(d.getTime())) return null;
-        // show only date (day/month/year) in Vietnamese locale
-        return d.toLocaleDateString('vi-VN');
+        return d.toLocaleDateString("vi-VN");
     })();
 
     const formatNumber = (n?: number) => {
         const v = n ?? 0;
         if (v >= 1000) {
-            return new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+            return new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 }).format(v);
         }
-        return new Intl.NumberFormat('vi-VN').format(v);
+        return new Intl.NumberFormat("vi-VN").format(v);
     };
 
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
     return (
-        <div className="p-4">
-            <h2 className="text-2xl font-extrabold mb-4 text-orange-600">Lịch sử Auto Link</h2>
+        <div className="min-h-full bg-stone-50 p-4 sm:p-6">
+            <div className="mx-auto max-w-4xl">
+                {/* Header */}
+                <div className="mb-6 flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold text-stone-900 sm:text-2xl">Lịch sử Auto Link</h2>
+                        <p className="text-sm text-stone-500">
+                            {total > 0 ? `${total} chiến dịch đã tạo` : "Theo dõi tiến trình và doanh thu affiliate của bạn"}
+                        </p>
+                    </div>
+                </div>
 
-            {loading && <p className="text-sm text-orange-400">Đang tải...</p>}
+                {/* Loading skeleton */}
+                {loading && (
+                    <div className="space-y-4">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="animate-pulse rounded-2xl border border-stone-200 bg-white p-4">
+                                <div className="mb-3 h-4 w-2/3 rounded bg-stone-200" />
+                                <div className="mb-4 h-3 w-1/3 rounded bg-stone-100" />
+                                <div className="grid grid-cols-3 gap-3">
+                                    <div className="h-12 rounded-lg bg-stone-100" />
+                                    <div className="h-12 rounded-lg bg-stone-100" />
+                                    <div className="h-12 rounded-lg bg-stone-100" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
 
-            {!loading && records.length === 0 && (
-                <div className="rounded-lg border-2 border-dashed border-orange-200 bg-orange-50 p-6 text-center text-orange-600">Hiện tại chưa có lịch sử nào.</div>
-            )}
+                {/* Empty state */}
+                {!loading && records.length === 0 && (
+                    <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 13h6m-6 4h6m2 5H7a2 2 0 01-2-2V4a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V20a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <p className="font-medium text-stone-700">Chưa có lịch sử nào</p>
+                        <p className="mt-1 text-sm text-stone-400">Các chiến dịch Auto Link của bạn sẽ xuất hiện tại đây.</p>
+                    </div>
+                )}
 
-            <div className="space-y-4 mt-2">
-                {records.map((r) => (
-                    <div key={r._id} className="rounded-2xl border border-orange-100 bg-white/80 shadow-md p-4 hover:shadow-xl transition-shadow">
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                            <div className="flex-1">
-                                <div className="text-sm text-slate-700 wrap-break-word">
-                                    {typeof r.affiliateLink === 'string' && r.affiliateLink.startsWith('http') ? (
-                                        <a className="text-blue-600 underline" href={r.affiliateLink} target="_blank" rel="noreferrer">{r.affiliateLink}</a>
-                                    ) : (
-                                        <span>{r.affiliateLink}</span>
+                {/* Records */}
+                <div className="space-y-4">
+                    {records.map((r) => {
+                        const tone = getStatusTone(r.status);
+                        const platforms = r.platforms && r.platforms.length ? r.platforms : PLAN_DEFAULTS[(r.planType || "").toLowerCase()] || [];
+                        const planLabel = PLAN_LABELS[(r.planType || "").toLowerCase()] || r.planType;
+
+                        return (
+                            <div
+                                key={r._id}
+                                className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+                            >
+                                <span className={`absolute inset-y-0 left-0 w-1 ${tone.bar}`} aria-hidden="true" />
+
+                                <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="truncate text-sm text-stone-700">
+                                                {typeof r.affiliateLink === "string" && r.affiliateLink.startsWith("http") ? (
+                                                    <a className="font-medium text-blue-600 hover:underline" href={r.affiliateLink} target="_blank" rel="noreferrer">
+                                                        {r.affiliateLink}
+                                                    </a>
+                                                ) : (
+                                                    <span>{r.affiliateLink}</span>
+                                                )}
+                                            </div>
+                                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-400">
+                                                <span>{new Date(r.createdAt).toLocaleString("vi-VN")}</span>
+                                                <span className="text-stone-200">•</span>
+                                                <span className="font-semibold text-orange-600">{r.amount?.toLocaleString?.("vi-VN") ?? r.amount} đ</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">{planLabel}</span>
+                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${tone.pill}`}>
+                                                <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+                                                {r.status || "Đang tiến hành"}
+                                            </span>
+                                            <button
+                                                onClick={() => openDetails(r)}
+                                                title="Xem chi tiết"
+                                                className="rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-orange-50 hover:text-orange-600"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                                        {platforms.length ? (
+                                            platforms.map((p) => (
+                                                <span key={p} className="rounded-md bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-500 ring-1 ring-stone-200">
+                                                    {p}
+                                                </span>
+                                            ))
+                                        ) : (
+                                            <span className="text-xs text-stone-400">Chưa có nền tảng</span>
+                                        )}
+                                    </div>
+
+                                    {/* Progress timeline */}
+                                    {r.adminProgress && (
+                                        <div className="mt-4 border-t border-stone-100 pt-3">
+                                            {(() => {
+                                                const p = r.adminProgress;
+                                                try {
+                                                    const parsed = JSON.parse(p);
+                                                    if (Array.isArray(parsed) && parsed.length) {
+                                                        return (
+                                                            <ol className="space-y-2.5">
+                                                                {parsed.map((step: unknown, i: number) => {
+                                                                    const item = step as Record<string, unknown> | null;
+                                                                    const title = item && typeof item.title === "string" ? item.title : `Bước ${i + 1}`;
+                                                                    const link = item && typeof item.link === "string" ? item.link : "";
+                                                                    return (
+                                                                        <li key={i} className="flex items-start gap-2.5">
+                                                                            <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-600">
+                                                                                {i + 1}
+                                                                            </span>
+                                                                            <div className="text-xs leading-relaxed">
+                                                                                <span className="font-medium text-stone-700">{title}</span>
+                                                                                {link ? (
+                                                                                    <a className="ml-1.5 text-blue-600 hover:underline" href={link} target="_blank" rel="noreferrer">
+                                                                                        Xem liên kết
+                                                                                    </a>
+                                                                                ) : null}
+                                                                            </div>
+                                                                        </li>
+                                                                    );
+                                                                })}
+                                                            </ol>
+                                                        );
+                                                    }
+                                                } catch {
+                                                    // not JSON
+                                                }
+                                                if (p.startsWith("http")) {
+                                                    return (
+                                                        <a className="text-xs text-blue-600 hover:underline" href={p} target="_blank" rel="noreferrer">
+                                                            {p}
+                                                        </a>
+                                                    );
+                                                }
+                                                return <p className="text-xs text-stone-600">{p}</p>;
+                                            })()}
+                                        </div>
                                     )}
                                 </div>
-                                <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                                    <div className="text-orange-500">Ngày: <span className="font-semibold text-slate-800">{new Date(r.createdAt).toLocaleString()}</span></div>
-                                    <div className="h-4 w-px bg-orange-100" />
-                                    <div>Số tiền: <span className="font-semibold text-orange-600">{r.amount?.toLocaleString?.() ?? r.amount} đ</span></div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {/* Pagination */}
+                {total > pageSize && (
+                    <div className="mt-6 flex items-center justify-center gap-1">
+                        <button
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            disabled={page === 1}
+                            aria-label="Trang trước"
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-orange-50 hover:text-orange-600 disabled:opacity-30 disabled:hover:bg-transparent"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        <span className="px-3 text-sm font-medium text-stone-600">
+                            Trang {page} / {totalPages}
+                        </span>
+                        <button
+                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                            disabled={page >= totalPages}
+                            aria-label="Trang sau"
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-orange-50 hover:text-orange-600 disabled:opacity-30 disabled:hover:bg-transparent"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                )}
+
+                {/* Details modal */}
+                {selected && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                        <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-sm" onClick={closeDetails} />
+                        <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+                            <div className="bg-gradient-to-br from-orange-500 to-amber-500 px-6 py-5 text-white">
+                                <div className="flex items-start justify-between">
+                                    <div>
+                                        <p className="text-xs font-medium text-orange-100">Hoa hồng ước tính</p>
+                                        <p className="mt-1 text-3xl font-bold">{formatNumber(details?.estimatedCommission)} đ</p>
+                                    </div>
+                                    <button onClick={closeDetails} className="rounded-full p-1.5 text-orange-100 transition-colors hover:bg-white/20 hover:text-white">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
                                 </div>
+                                <p className="mt-3 text-xs text-orange-100">Ngày tạo: {formattedSelectedCreated ?? "-"}</p>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                                <span className="px-3 py-1 rounded-full bg-orange-50 text-orange-700 text-sm font-semibold capitalize">{r.planType}</span>
-                                <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusClasses(r.status)}`}>{r.status || 'Đang tiến hành'}</span>
-                                <button
-                                    onClick={() => openDetails(r)}
-                                    title="Xem chi tiết"
-                                    className="ml-2 p-1 rounded hover:bg-orange-100"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div className="col-span-1">
-                                <div className="text-xs text-slate-400">Nền tảng</div>
-                                <div className="mt-1 text-sm font-semibold text-slate-700">
-                                    {(() => {
-                                        const planDefaults: Record<string, string[]> = {
-                                            starter: ['Facebook', 'TikTok'],
-                                            pro: ['Facebook', 'TikTok', 'Instagram', 'Shopee'],
-                                            max: ['Facebook', 'TikTok', 'Instagram', 'Shopee', 'YouTube', 'Zalo'],
-                                        };
-                                        const platforms = r.platforms && r.platforms.length ? r.platforms : (planDefaults[(r.planType || '').toLowerCase()] || []);
-                                        return platforms.length ? platforms.join(', ') : 'Chưa có';
-                                    })()}
+                            <div className="p-6">
+                                <p className="mb-3 text-xs font-medium text-stone-400">Kết quả đơn Affiliate</p>
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    {[
+                                        { label: "Lượt Click", value: details?.clicks },
+                                        { label: "Đơn hàng", value: details?.orders },
+                                        { label: "Bán thành công", value: details?.successfulOrders },
+                                        { label: "Đơn bị hủy", value: details?.cancelledOrders },
+                                        { label: "Video bán hàng", value: details?.videos },
+                                        { label: "Ảnh quảng cáo", value: details?.images },
+                                    ].map((stat) => (
+                                        <div key={stat.label} className="rounded-xl bg-stone-50 p-3 text-center ring-1 ring-stone-100">
+                                            <div className="text-lg font-bold text-stone-800">{formatNumber(stat.value)}</div>
+                                            <div className="mt-0.5 text-[11px] leading-tight text-stone-400">{stat.label}</div>
+                                        </div>
+                                    ))}
                                 </div>
-                            </div>
 
-                            <div className="col-span-1">
-                                <div className="text-xs text-slate-400">Trạng thái</div>
-                                <div className="mt-1 h-10 rounded-full px-4 flex items-center text-sm font-semibold">
-                                    <div className={`w-full px-3 py-2 rounded-full ${getStatusClasses(r.status)}`}>{r.status || 'Đang tiến hành'}</div>
-                                </div>
-                            </div>
-
-                            <div className="col-span-1">
-                                <div className="text-xs text-slate-400">Tiến trình</div>
-                                <div className="mt-1 border rounded px-3 py-2 text-sm text-slate-600 bg-white">
-                                    {(() => {
-                                        const p = r.adminProgress;
-                                        if (!p) return <div className="text-xs text-slate-400">Chưa có tiến trình</div>;
-                                        try {
-                                            const parsed = JSON.parse(p);
-                                            if (Array.isArray(parsed)) {
-                                                return (
-                                                    <ul className="space-y-1">
-                                                        {parsed.map((step: unknown, i: number) => {
-                                                            const item = step as Record<string, unknown> | null;
-                                                            const title = item && typeof item.title === 'string' ? item.title : `Bước ${i + 1}`;
-                                                            const link = item && typeof item.link === 'string' ? item.link : '';
-                                                            return (
-                                                                <li key={i} className="flex items-center gap-2">
-                                                                    <span className="w-3 h-3 rounded-full bg-orange-400" />
-                                                                    <div className="text-xs">
-                                                                        <div className="font-medium">{title}</div>
-                                                                        {link ? <a className="text-blue-600 text-xs" href={link} target="_blank" rel="noreferrer">{link}</a> : null}
-                                                                    </div>
-                                                                </li>
-                                                            );
-                                                        })}
-                                                    </ul>
-                                                );
-                                            }
-                                        } catch {
-                                            // not JSON
-                                        }
-                                        // treat as single link/text
-                                        if (p.startsWith('http')) {
-                                            return <a className="text-blue-600 text-sm" href={p} target="_blank" rel="noreferrer">{p}</a>;
-                                        }
-                                        return <div className="text-sm text-slate-700">{p}</div>;
-                                    })()}
-                                </div>
+                                {selected?.affiliateLink && (
+                                    <div className="mt-4 truncate rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-400">
+                                        Nguồn:{" "}
+                                        <a href={selected.affiliateLink} target="_blank" rel="noreferrer" className="font-medium text-stone-600 underline decoration-stone-300 hover:text-orange-600">
+                                            {selected.affiliateLink}
+                                        </a>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>
-                ))}
+                )}
             </div>
-            {/* Pagination */}
-            {total > pageSize && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                    <button
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        disabled={page === 1}
-                        className="px-3 py-1 rounded bg-orange-50 text-orange-600 disabled:opacity-50"
-                    >
-                        Trước
-                    </button>
-                    <div className="text-sm text-slate-600">Trang {page} / {Math.ceil(total / pageSize)}</div>
-                    <button
-                        onClick={() => setPage((p) => Math.min(Math.ceil(total / pageSize), p + 1))}
-                        disabled={page >= Math.ceil(total / pageSize)}
-                        className="px-3 py-1 rounded bg-orange-50 text-orange-600 disabled:opacity-50"
-                    >
-                        Sau
-                    </button>
-                </div>
-            )}
-            {/* Details modal */}
-            {selected && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div className="absolute inset-0 bg-black/50" onClick={closeDetails} />
-                    <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl p-6 z-10">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold text-slate-800">Kết quả đơn Affiliate</h3>
-                            <button onClick={closeDetails} className="text-slate-500 hover:text-slate-700 px-2 py-1 rounded hover:bg-slate-100">Đóng</button>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500">Ngày tạo: <span className="font-medium text-slate-700">{formattedSelectedCreated ?? '-'}</span></div>
-                        <div className="mt-4 text-sm text-slate-700">
-                            <div className="grid grid-cols-3 gap-4">
-                                <div className="p-4 bg-slate-50 rounded-lg text-center">
-                                    <div className="text-xs text-slate-400">Lượt Click</div>
-                                    <div className="mt-2 text-xl font-semibold text-slate-800">{formatNumber(details?.clicks)}</div>
-                                </div>
-                                <div className="p-4 bg-slate-50 rounded-lg text-center">
-                                    <div className="text-xs text-slate-400">Đơn hàng</div>
-                                    <div className="mt-2 text-xl font-semibold text-slate-800">{formatNumber(details?.orders)}</div>
-                                </div>
-                                <div className="p-4 bg-slate-50 rounded-lg text-center">
-                                    <div className="text-xs text-slate-400">Đã bán thành công</div>
-                                    <div className="mt-2 text-xl font-semibold text-slate-800">{formatNumber(details?.successfulOrders)}</div>
-                                </div>
-                                <div className="p-4 bg-slate-50 rounded-lg text-center">
-                                    <div className="text-xs text-slate-400">Đơn bị hủy</div>
-                                    <div className="mt-2 text-xl font-semibold text-slate-800">{formatNumber(details?.cancelledOrders)}</div>
-                                </div>
-                                <div className="p-4 bg-slate-50 rounded-lg text-center">
-                                    <div className="text-xs text-slate-400">Video bán hàng</div>
-                                    <div className="mt-2 text-xl font-semibold text-slate-800">{formatNumber(details?.videos)}</div>
-                                </div>
-                                <div className="p-4 bg-slate-50 rounded-lg text-center">
-                                    <div className="text-xs text-slate-400">Ảnh quảng cáo</div>
-                                    <div className="mt-2 text-xl font-semibold text-slate-800">{formatNumber(details?.images)}</div>
-                                </div>
-                            </div>
-
-                            <div className="mt-6 p-4 bg-white border rounded-lg flex items-center justify-between">
-                                <div>
-                                    <div className="text-xs text-slate-400">Hoa hồng ước tính</div>
-                                    <div className="mt-1 text-xl font-semibold text-orange-600">{formatNumber(details?.estimatedCommission)} đ</div>
-                                </div>
-                                <div className="text-xs text-slate-400">Nguồn: {selected?.affiliateLink ? (
-                                    <a href={selected.affiliateLink} target="_blank" rel="noreferrer" className="font-medium text-slate-700 underline hover:text-orange-600">{selected.affiliateLink.slice(0, 40)}</a>
-                                ) : (
-                                    <span className="font-medium text-slate-700">-</span>
-                                )}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }
