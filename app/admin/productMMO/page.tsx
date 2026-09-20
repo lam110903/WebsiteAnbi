@@ -462,13 +462,15 @@ function ProductMMOPage() {
 
     const handleEdit = (product: Product) => {
         // Đảm bảo các trường số trong variants luôn là số, không undefined/null
-        const safeVariants = (product.variants || []).map(v => ({
-            ...v,
-            sellingPrice: typeof v.sellingPrice === 'number' ? v.sellingPrice : 0,
-            originalPrice: typeof v.originalPrice === 'number' ? v.originalPrice : 0,
-            inventory: typeof v.inventory === 'number' ? v.inventory : 0,
-            images: Array.isArray(v.images) ? v.images : [],
-        }));
+        const safeVariants = (product.variants || [])
+            .filter((variant): variant is Variant => variant != null)
+            .map(v => ({
+                ...v,
+                sellingPrice: typeof v.sellingPrice === 'number' ? v.sellingPrice : 0,
+                originalPrice: typeof v.originalPrice === 'number' ? v.originalPrice : 0,
+                inventory: typeof v.inventory === 'number' ? v.inventory : 0,
+                images: Array.isArray(v.images) ? v.images : [],
+            }));
         setFormData({
             ...product,
             uses: product.uses || '',

@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -217,6 +217,9 @@ function ProductDetail() {
     const [favoriteToast, setFavoriteToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
     const [isFavorited, setIsFavorited] = useState<boolean>(false);
     const [expandDesc, setExpandDesc] = useState<boolean>(false);
+    const [descriptionOverflow, setDescriptionOverflow] = useState(false);
+    const descriptionRef = useRef<HTMLDivElement>(null);
+    const [showAllRelated, setShowAllRelated] = useState(false);
 
     const fetchProductDetail = useCallback(async () => {
         try {
@@ -242,9 +245,9 @@ function ProductDetail() {
                 }
                 // Lấy 4 sản phẩm cùng danh mục làm sản phẩm liên quan
                 const related = products
-                    .filter((p: Product) => p.category === foundProduct.category && !(p._id === slug || slugify(p.name) === slug))
-                    .slice(0, 4);
+                    .filter((p: Product) => p.category === foundProduct.category && !(p._id === slug || slugify(p.name) === slug));
                 setRelatedProducts(related);
+                setShowAllRelated(false);
             }
         } catch (error) {
             console.error('Error fetching product:', error);
@@ -258,6 +261,31 @@ function ProductDetail() {
             fetchProductDetail();
         }
     }, [slug, fetchProductDetail]);
+
+    useEffect(() => {
+        if (!product?.description) {
+            setDescriptionOverflow(false);
+            return;
+        }
+
+        if (expandDesc) {
+            setDescriptionOverflow(true);
+            return;
+        }
+
+        const descriptionElement = descriptionRef.current;
+        if (!descriptionElement) return;
+
+        const updateOverflow = () => {
+            setDescriptionOverflow(descriptionElement.scrollHeight > descriptionElement.clientHeight + 1);
+        };
+
+        updateOverflow();
+        const resizeObserver = new ResizeObserver(updateOverflow);
+        resizeObserver.observe(descriptionElement);
+
+        return () => resizeObserver.disconnect();
+    }, [product?.description, expandDesc]);
 
     // Auto-fill email when Firebase user is available
     useEffect(() => {
@@ -1219,31 +1247,15 @@ function ProductDetail() {
                         <div className="bg-gray-50 p-8 rounded-lg mb-16">
                             <h2 className="text-2xl font-bold text-gray-900 mb-4">Chi tiết sản phẩm</h2>
 
-                            {/* Preview - always show */}
-                            {!expandDesc && (
-                                <div
-                                    className="description-content text-gray-700 leading-relaxed"
-                                    dangerouslySetInnerHTML={{
-                                        __html: sanitizeDescriptionHTML(
-                                            product.description.length > 80
-                                                ? product.description.slice(0, 80) + '...'
-                                                : product.description
-                                        )
-                                    }}
-                                />
-                            )}
+                            <div
+                                ref={descriptionRef}
+                                className={`description-content text-gray-700 leading-relaxed ${expandDesc ? '' : 'max-h-32 overflow-hidden'}`}
+                                dangerouslySetInnerHTML={{
+                                    __html: sanitizeDescriptionHTML(product.description)
+                                }}
+                            />
 
-                            {/* Full content - show when expanded */}
-                            {expandDesc && (
-                                <div
-                                    className="description-content text-gray-700 leading-relaxed"
-                                    dangerouslySetInnerHTML={{
-                                        __html: sanitizeDescriptionHTML(product.description)
-                                    }}
-                                />
-                            )}
-
-                            {product.description.length > 80 && (
+                            {descriptionOverflow && (
                                 <button
                                     onClick={() => setExpandDesc(prev => !prev)}
                                     className="mt-3 text-sm text-blue-600 font-semibold hover:underline"
@@ -1303,7 +1315,7 @@ function ProductDetail() {
                         <div className="mb-16">
                             <h2 className="text-2xl font-bold text-gray-900 mb-6">Sản phẩm liên quan</h2>
                             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                {relatedProducts.map((p) => {
+                                {relatedProducts.slice(0, showAllRelated ? relatedProducts.length : 4).map((p) => {
                                     const relatedDiscount = calculateDiscount(p.originalPrice, p.sellingPrice);
                                     return (
                                         <a
@@ -1344,6 +1356,17 @@ function ProductDetail() {
                                     );
                                 })}
                             </div>
+                            {relatedProducts.length > 4 && (
+                                <div className="mt-6 text-center">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAllRelated(prev => !prev)}
+                                        className="px-5 py-2 border border-blue-600 text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+                                    >
+                                        {showAllRelated ? 'Thu gọn' : 'Xem thêm'}
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

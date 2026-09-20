@@ -20,22 +20,40 @@ export async function PATCH(
         if (typeof variantIndex !== 'number') {
             return NextResponse.json({ success: false, error: 'variantIndex required' }, { status: 400 });
         }
-        const product = await ProductMMO.findById(id);
-        if (!product) {
-            return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
+        if (!Number.isInteger(variantIndex) || variantIndex < 0) {
+            return NextResponse.json({ success: false, error: 'Invalid variantIndex' }, { status: 400 });
         }
-        if (!Array.isArray(product.variants)) product.variants = [];
+
+        let update;
         if (action === 'update') {
             if (!variantData) {
                 return NextResponse.json({ success: false, error: 'variantData required for update' }, { status: 400 });
             }
-            product.variants[variantIndex] = variantData;
+            update = { $set: { [`variants.${variantIndex}`]: variantData } };
         } else if (action === 'delete') {
-            product.variants.splice(variantIndex, 1);
+            update = [{
+                $set: {
+                    variants: {
+                        $concatArrays: [
+                            { $slice: ['$variants', 0, variantIndex] },
+                            { $slice: ['$variants', variantIndex + 1, { $size: '$variants' }] },
+                        ],
+                    },
+                },
+            }];
         } else {
             return NextResponse.json({ success: false, error: 'Invalid action' }, { status: 400 });
         }
-        await product.save();
+
+        const product = await ProductMMO.findByIdAndUpdate(id, update, {
+            returnDocument: 'after',
+            updatePipeline: Array.isArray(update),
+            runValidators: true,
+        });
+        if (!product) {
+            return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
+        }
+
         return NextResponse.json({ success: true, data: product });
     } catch (error) {
         console.error('Error patching MMO product variant:', error);
@@ -57,15 +75,27 @@ export async function PUT(
         }
 
         const body = await request.json();
-        const product = await ProductMMO.findById(id);
-        
+        const updateData = { ...body };
+        delete updateData._id;
+        delete updateData.__v;
+        delete updateData.createdAt;
+        delete updateData.updatedAt;
+
+        if (updateData.discountCode && (!updateData.discountStartDate || !updateData.discountEndDate)) {
+            return NextResponse.json({
+                success: false,
+                error: 'Mã giảm giá bắt buộc phải có ngày bắt đầu và ngày kết thúc',
+            }, { status: 400 });
+        }
+
+        const product = await ProductMMO.findByIdAndUpdate(id, { $set: updateData }, {
+            returnDocument: 'after',
+            runValidators: true,
+        });
+
         if (!product) {
             return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
         }
-        
-        // Update product with new data
-        Object.assign(product, body);
-        await product.save();
         
         return NextResponse.json({ success: true, data: product });
     } catch (error) {
