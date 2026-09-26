@@ -34,6 +34,9 @@ function TopUpPage() {
     const [viettelSubmitError, setViettelSubmitError] = useState('');
     const [viettelLoading, setViettelLoading] = useState(false);
     const [viettelSuccess, setViettelSuccess] = useState('');
+    const paypalUsdVndRate = 25000;
+    const paypalFeeRate = 0.044;
+    const paypalFixedFeeUsd = 0.30;
 
     // Gửi thông tin thẻ Viettel về database
     const handleViettelSubmit = async () => {
@@ -108,6 +111,14 @@ function TopUpPage() {
             fee: 'Phí 2%',
         },
         {
+            id: 'paypal',
+            name: 'Top up via PayPal',
+            description: 'Secure international payment. Estimated fee: ~4.4% + $0.30',
+            icon: <img src="/images/paypal.png" alt="PayPal" className="w-10 h-10 object-contain" />,
+            iconBg: 'bg-blue-100',
+            fee: '~4.4% + $0.30',
+        },
+        {
             id: 'vnpay',
             name: 'Nạp qua VNPAY',
             description: 'Thanh toán qua cổng VNPAY. (Đang bảo trì)',
@@ -140,7 +151,10 @@ function TopUpPage() {
         try {
             // Tạo orderCode duy nhất ở client
             const orderCode = Date.now();
-            const res = await fetch('/api/topup/payos', {
+            const paymentEndpoint = selectedMethod === 'paypal'
+                ? '/api/topup/paypal'
+                : '/api/topup/payos';
+            const res = await fetch(paymentEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -324,10 +338,12 @@ function TopUpPage() {
                                             <div className="mt-3 bg-gray-50 rounded-xl border-2 border-blue-500 p-6 animate-slideDown">
                                                 {/* Instruction text */}
                                                 <p className="text-sm text-gray-700 mb-4">
-                                                    Mở App ngân hàng trên điện thoại, chọn phần QR Pay và nhập số tiền bạn muốn nạp vào khung bên dưới.
+                                                    {method.id === 'paypal'
+                                                        ? `Enter the amount you want to receive in VND. Reference rate: 1 USD = ${paypalUsdVndRate.toLocaleString('vi-VN')} VND. PayPal may charge approximately 4.4% + $0.30 per transaction, so the final payment amount may be higher than the converted amount.`
+                                                        : 'Mở App ngân hàng trên điện thoại, chọn phần QR Pay và nhập số tiền bạn muốn nạp vào khung bên dưới.'}
                                                 </p>
                                                 <p className="text-sm text-gray-700 mb-4">
-                                                    ( 1,000 VNĐ = 1,000 coin )
+                                                    {method.id === 'paypal' ? `( 1 USD ≈ ${paypalUsdVndRate.toLocaleString('en-US')} coins )` : '( 1,000 VNĐ = 1,000 coin )'}
                                                 </p>
                                                 {/* Amount Input */}
                                                 <div className="flex gap-3">
@@ -336,14 +352,14 @@ function TopUpPage() {
                                                             type="text"
                                                             value={amount ? formatCurrency(amount) : ''}
                                                             onChange={handleAmountChange}
-                                                            placeholder="Nhập số tiền"
+                                                            placeholder={method.id === 'paypal' ? 'Enter amount in VND' : 'Nhập số tiền'}
                                                             className="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
                                                         />
                                                         {amount && (
                                                             <button
                                                                 onClick={() => setAmount('')}
                                                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                                                                title="Xóa"
+                                                                title={method.id === 'paypal' ? 'Clear' : 'Xóa'}
                                                             >
                                                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -357,13 +373,13 @@ function TopUpPage() {
                                                         disabled={!amount || parseFloat(amount) <= 0}
                                                         className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold py-3 px-8 rounded-lg transition-colors duration-200 whitespace-nowrap"
                                                     >
-                                                        Nạp Dcoin
+                                                        {method.id === 'paypal' ? 'Pay with PayPal' : 'Nạp Dcoin'}
                                                     </button>
                                                 </div>
                                                 {/* Quick Amount Buttons */}
                                                 <div className="mt-4">
-                                                    <p className="text-xs text-green-600 mb-1"><span className="font-bold">ƯU ĐÃI:</span> Nạp từ 300.000đ trở lên tặng 200.000đ vào tài khoản website!</p>
-                                                    <p className="text-sm text-gray-600 mb-3">Chọn nhanh:</p>
+                                                    <p className="text-xs text-green-600 mb-1"><span className="font-bold">{method.id === 'paypal' ? 'OFFER:' : 'ƯU ĐÃI:'}</span> {method.id === 'paypal' ? 'Top up 300,000 VND or more and receive 200,000 bonus coins!' : 'Nạp từ 300.000đ trở lên tặng 200.000đ vào tài khoản website!'}</p>
+                                                    <p className="text-sm text-gray-600 mb-3">{method.id === 'paypal' ? 'Quick select:' : 'Chọn nhanh:'}</p>
                                                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                                         {quickAmounts.map((quick) => (
                                                             <button
@@ -374,12 +390,12 @@ function TopUpPage() {
                                                                         ? 'border-blue-500 bg-blue-50 text-blue-700'
                                                                         : 'border-gray-300 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50'
                                                                     }
-                                                                ${quick.featured ? 'ring-2 ring-yellow-400' : ''}
+                                                                ${quick.featured ? 'pt-4 ring-2 ring-yellow-400' : ''}
                                                             `}
                                                             >
                                                                 {quick.featured && (
                                                                     <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-yellow-400 text-yellow-900 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
-                                                                        ĐỀ XUẤT
+                                                                        {method.id === 'paypal' ? 'RECOMMENDED' : 'ĐỀ XUẤT'}
                                                                     </span>
                                                                 )}
                                                                 {quick.label}
@@ -389,10 +405,18 @@ function TopUpPage() {
                                                 </div>
                                                 {amount && (
                                                     <p className="mt-3 text-sm text-gray-600">
-                                                        Số tiền: <span className="font-semibold text-gray-900">
+                                                        {method.id === 'paypal' ? 'Amount:' : 'Số tiền:'} <span className="font-semibold text-gray-900">
                                                             {formatCurrency(amount)} VND
                                                         </span>
                                                     </p>
+                                                )}
+                                                {method.id === 'paypal' && amount && (
+                                                    <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                                                        <p>Estimated converted value: <strong>{(parseInt(amount, 10) / paypalUsdVndRate).toFixed(2)} USD</strong></p>
+                                                        <p>Estimated PayPal fee: <strong>{((parseInt(amount, 10) / paypalUsdVndRate) * paypalFeeRate + paypalFixedFeeUsd).toFixed(2)} USD</strong></p>
+                                                        <p>Estimated total payment: <strong>{((parseInt(amount, 10) / paypalUsdVndRate) + ((parseInt(amount, 10) / paypalUsdVndRate) * paypalFeeRate + paypalFixedFeeUsd)).toFixed(2)} USD</strong></p>
+                                                        <p className="mt-1 text-xs text-blue-700">Exchange rates and fees are estimates. The final amount will be shown on PayPal.</p>
+                                                    </div>
                                                 )}
                                             </div>
                                         )

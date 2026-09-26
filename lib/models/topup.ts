@@ -9,6 +9,8 @@ const TopupSchema = new mongoose.Schema({
   amount: { type: Number, required: true },
   status: { type: String, enum: ['pending', 'success', 'failed'], default: 'pending' },
   payosData: { type: Object },
+  paypalOrderId: { type: String },
+  paypalData: { type: Object },
   email: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

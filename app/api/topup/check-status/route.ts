@@ -36,6 +36,17 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    // PayPal được capture tại callback server-side, chỉ cần trả trạng thái đã lưu.
+    if (topup.type === 'paypal') {
+      return NextResponse.json({
+        amount: topup.amount,
+        status: topup.status,
+        actualAmount: topup.amount,
+        coin: Math.floor(topup.amount),
+        fromDatabase: true,
+      });
+    }
+
     // Nếu chưa success, gọi PayOS để check status
     try {
       const paymentRequest = await payos.paymentRequests.get(Number(orderCode));
