@@ -692,7 +692,7 @@ const BoxPage = () => {
                                 </>
                             ) : (
                                 <>
-                                    <h2 id="box-result-title" className="mb-5 pr-6 text-2xl font-bold tracking-tight text-[#20251f]">Các giải thưởng có thể trúng</h2>
+                                    <h2 id="box-result-title" className="mb-5 pr-6 text-2xl font-bold tracking-tight text-[#20251f]">Chúc mừng bạn đã nhận thưởng!</h2>
                                     {!missAward ? (
                                         <p className="rounded-2xl border border-dashed border-[#cfd4c6] px-4 py-8 text-sm text-[#687260]">Hiện chưa có giải thưởng nào được cấu hình tỷ lệ trúng 50% hoặc 100%.</p>
                                     ) : (
