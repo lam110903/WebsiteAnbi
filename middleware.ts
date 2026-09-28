@@ -8,6 +8,10 @@ export async function middleware(request: NextRequest) {
   if (pathname === '/admin/login') {
     return NextResponse.next();
   }
+
+  if (pathname === '/admin/box') {
+    return NextResponse.next();
+  }
   
   // Kiểm tra nếu là đường dẫn admin khác
   if (pathname.startsWith('/admin')) {

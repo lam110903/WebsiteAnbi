@@ -10,11 +10,24 @@ export default function AdminLoginPage() {
     const router = useRouter();
 
     useEffect(() => {
-        // Nếu đã đăng nhập, chuyển hướng tới admin
-        if (typeof window !== "undefined") {
-            if (document.cookie.includes("admin_logged_in=true")) {
-                router.push("/admin");
-            }
+        if (!document.cookie.includes("admin_logged_in=true")) return
+
+        let cancelled = false
+        fetch('/api/admin/box-spins?page=1', { cache: 'no-store' })
+            .then((response) => {
+                if (cancelled) return
+                if (response.ok) {
+                    router.replace('/admin')
+                } else {
+                    document.cookie = 'admin_logged_in=; path=/; max-age=0'
+                }
+            })
+            .catch(() => {
+                if (!cancelled) document.cookie = 'admin_logged_in=; path=/; max-age=0'
+            })
+
+        return () => {
+            cancelled = true
         }
     }, [router]);
 

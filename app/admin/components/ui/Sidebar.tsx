@@ -75,6 +75,8 @@ const FooterPage = lazy(() => import("../../footer/page"));
 
 // shoppe
 const PageShoppe = lazy(() => import("../../shoppe/page"));
+//box
+const AdminBoxPage = lazy(() => import("../../box/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -263,6 +265,11 @@ export default function Sidebar() {
             label: "Quản lý sự kiện",
         },
         {
+            key: "box",
+            icon: Key,
+            label: "Quản lý Hộp Quà",
+        },
+        {
             key: "comment",
             icon: MessageCircleMore,
             label: "Quản lý Bình luận",
@@ -331,7 +338,6 @@ export default function Sidebar() {
             icon: Bell,
             label: "Quản lý Shoppe",
         },
-
         {
             key: "footer",
             icon: Key,
@@ -435,6 +441,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <EventPage />
+                    </Suspense>
+                );
+            case "box":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <AdminBoxPage />
                     </Suspense>
                 );
             case "comment":
@@ -565,6 +577,7 @@ export default function Sidebar() {
                         <PageShoppe />
                     </Suspense>
                 );
+
             case "footer":
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
