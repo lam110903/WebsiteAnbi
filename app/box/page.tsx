@@ -628,7 +628,7 @@ const BoxPage = () => {
                         </div>
                         <p className="text-center text-sm text-[#687260]" aria-live="polite">
                             {hintText}
-                            <span className="text-[#899281]"> Phí mỗi lượt {BOX_OPEN_FEE.toLocaleString('vi-VN')}đ.</span>
+                            {/* <span className="text-[#899281]"> Phí mỗi lượt {BOX_OPEN_FEE.toLocaleString('vi-VN')}đ.</span> */}
                         </p>
                     </div>
                 </div>
