@@ -7,17 +7,33 @@ import { useEffect, useState } from 'react'
 import useFirebaseAuth from '../hooks/useFirebaseAuth'
 import LoginModal from '../components/ui/LoginModal'
 
+type Panel = 'rules' | 'prizes' | null
+
 type BoxHeaderProps = {
     title?: string
-    activePanel: 'rules' | 'prizes' | null
-    onPanelChange: (panel: 'rules' | 'prizes' | null) => void
+    activePanel: Panel
+    onPanelChange: (panel: Panel) => void
     balanceRefreshKey?: number
 }
 
 const focusRing =
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#53634d]'
 
-export default function BoxHeader({ title = 'Mở hộp nhận quà', activePanel, onPanelChange, balanceRefreshKey = 0 }: BoxHeaderProps) {
+const navItemClass = (active: boolean) =>
+    [
+        // Mobile: chia đều 3 cột, icon trên - chữ dưới. Từ sm: icon + chữ nằm ngang.
+        'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-3 py-1.5',
+        'text-xs font-semibold transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-sm',
+        focusRing,
+        active ? 'bg-[#53634d] text-white shadow-sm' : 'text-[#53634d] hover:bg-white/80',
+    ].join(' ')
+
+export default function BoxHeader({
+    title = 'Mở hộp nhận quà',
+    activePanel,
+    onPanelChange,
+    balanceRefreshKey = 0,
+}: BoxHeaderProps) {
     const { user, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth()
     const [balance, setBalance] = useState<number | null>(null)
     const [showLoginModal, setShowLoginModal] = useState(false)
@@ -56,93 +72,126 @@ export default function BoxHeader({ title = 'Mở hộp nhận quà', activePane
         if (user) setShowLoginModal(false)
     }, [user])
 
-    const panelButtonClass = (active: boolean) =>
-        `flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${focusRing} ${active
-            ? 'bg-[#53634d] text-white shadow-sm'
-            : 'text-[#53634d] hover:bg-white'
-        }`
+    const togglePanel = (panel: Exclude<Panel, null>) =>
+        onPanelChange(activePanel === panel ? null : panel)
+
+    const balanceChipClass =
+        'flex h-11 shrink-0 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-left shadow-sm ring-1 ring-[#e3e6dd]'
+
+    const balanceContent = (
+        <>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbf1de] text-[#c48a3a]">
+                <Wallet size={18} aria-hidden="true" />
+            </span>
+            <span className="flex flex-col leading-tight">
+                <span className="text-[11px] font-medium text-[#687260]">Đã nạp</span>
+                {user ? (
+                    balance === null ? (
+                        <span
+                            className="mt-0.5 block h-4 w-14 animate-pulse rounded bg-[#eceee8] motion-reduce:animate-none"
+                            role="status"
+                            aria-label="Đang tải số dư"
+                        />
+                    ) : (
+                        <strong className="text-sm font-bold tabular-nums text-[#20251f]">
+                            {balance.toLocaleString('vi-VN')}đ
+                        </strong>
+                    )
+                ) : (
+                    <span className="text-sm font-semibold text-[#c48a3a]">Đăng nhập</span>
+                )}
+            </span>
+        </>
+    )
 
     return (
         <>
-            <header className="sticky top-0 z-40 mb-10 rounded-3xl bg-[#f3f5ef] p-4 text-[#20251f] shadow-sm ring-1 ring-[#e3e6dd] sm:p-5">
-                <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                    {/* Thương hiệu + tiêu đề */}
-                    <div className="flex items-center gap-4">
-                        <Image
-                            src="/logo.png"
-                            alt="Logo website"
-                            width={64}
-                            height={64}
-                            className="h-14 w-14 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-sm ring-1 ring-[#e3e6dd] sm:h-16 sm:w-16"
-                        />
-                        <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#687260]">Tinh mắt quan sát</p>
-                            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-                        </div>
-                    </div>
-
-                    {/* Số dư + điều hướng */}
-                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-                        <div className="flex items-center gap-3 rounded-full bg-white py-1.5 pl-1.5 pr-4 shadow-sm ring-1 ring-[#e3e6dd]">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbf1de] text-[#c48a3a]">
-                                <Wallet size={18} />
-                            </span>
-                            <div className="flex items-baseline gap-2 text-sm">
-                                <span className="text-[#687260]">Đã nạp</span>
-                                {user ? (
-                                    balance === null ? (
-                                        <span
-                                            className="inline-block h-4 w-16 animate-pulse rounded bg-[#eceee8] align-middle"
-                                            role="status"
-                                            aria-label="Đang tải số dư"
-                                        />
-                                    ) : (
-                                        <strong className="text-base font-bold tabular-nums text-[#20251f]">
-                                            {balance.toLocaleString('vi-VN')}đ
-                                        </strong>
-                                    )
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowLoginModal(true)}
-                                        className={`rounded font-semibold text-[#c48a3a] underline decoration-dotted underline-offset-4 transition-colors hover:text-[#53634d] ${focusRing}`}
-                                    >
-                                        Chưa đăng nhập
-                                    </button>
-                                )}
+            <header className="sticky top-2 z-40 mb-6 rounded-3xl bg-[#f3f5ef]/95 p-3 text-[#20251f] shadow-sm ring-1 ring-[#e3e6dd] backdrop-blur supports-[backdrop-filter]:bg-[#f3f5ef]/85 sm:top-3 sm:mb-10 sm:p-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+                    {/* Hàng 1: thương hiệu + số dư (mobile) */}
+                    <div className="flex items-center justify-between gap-3 lg:justify-start lg:gap-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <Image
+                                src="/logo.png"
+                                alt="Logo website"
+                                width={56}
+                                height={56}
+                                priority
+                                className="h-11 w-11 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-sm ring-1 ring-[#e3e6dd] sm:h-14 sm:w-14"
+                            />
+                            <div className="min-w-0">
+                                <p className="truncate text-xs font-medium text-[#687260] sm:text-sm">
+                                    Tinh mắt quan sát
+                                </p>
+                                <h1 className="truncate text-lg font-bold leading-tight tracking-tight sm:text-2xl lg:text-3xl">
+                                    {title}
+                                </h1>
                             </div>
                         </div>
 
+                        {/* Số dư: hiển thị cạnh logo trên mobile, ẩn ở lg (đưa sang bên phải) */}
+                        <div className="lg:hidden">
+                            {user ? (
+                                <div className={balanceChipClass}>{balanceContent}</div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLoginModal(true)}
+                                    className={`${balanceChipClass} transition-colors hover:bg-[#fbf1de]/60 ${focusRing}`}
+                                >
+                                    {balanceContent}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Hàng 2: điều hướng (+ số dư trên desktop) */}
+                    <div className="flex items-center gap-3 lg:justify-end">
+                        <div className="hidden lg:block">
+                            {user ? (
+                                <div className={balanceChipClass}>{balanceContent}</div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLoginModal(true)}
+                                    className={`${balanceChipClass} transition-colors hover:bg-[#fbf1de]/60 ${focusRing}`}
+                                >
+                                    {balanceContent}
+                                </button>
+                            )}
+                        </div>
+
                         <nav
-                            className="flex items-center gap-1 overflow-x-auto rounded-full bg-[#e6e9e0] p-1"
+                            className="flex w-full items-center gap-1 rounded-full bg-[#e6e9e0] p-1 lg:w-auto"
                             aria-label="Thông tin chương trình"
                         >
-                            <Link href="/" className={panelButtonClass(false)}>
-                                <Home className="h-4 w-4" />
+                            <Link href="/" className={navItemClass(false)}>
+                                <Home className="h-4 w-4" aria-hidden="true" />
                                 Trang chủ
                             </Link>
                             <button
                                 type="button"
                                 aria-pressed={activePanel === 'rules'}
-                                onClick={() => onPanelChange(activePanel === 'rules' ? null : 'rules')}
-                                className={panelButtonClass(activePanel === 'rules')}
+                                onClick={() => togglePanel('rules')}
+                                className={navItemClass(activePanel === 'rules')}
                             >
-                                <ScrollText className="h-4 w-4" />
+                                <ScrollText className="h-4 w-4" aria-hidden="true" />
                                 Thể lệ
                             </button>
                             <button
                                 type="button"
                                 aria-pressed={activePanel === 'prizes'}
-                                onClick={() => onPanelChange(activePanel === 'prizes' ? null : 'prizes')}
-                                className={panelButtonClass(activePanel === 'prizes')}
+                                onClick={() => togglePanel('prizes')}
+                                className={navItemClass(activePanel === 'prizes')}
                             >
-                                <Trophy className="h-4 w-4" />
+                                <Trophy className="h-4 w-4" aria-hidden="true" />
                                 Giải thưởng
                             </button>
                         </nav>
                     </div>
                 </div>
             </header>
+
             <LoginModal
                 open={showLoginModal}
                 onClose={() => setShowLoginModal(false)}
