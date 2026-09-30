@@ -10,6 +10,7 @@ import {
     Folder,
     FileText,
     Image as ImageIcon,
+    Video,
     X,
     Save,
     Loader2,
@@ -60,6 +61,34 @@ interface Blog {
     displayInHardware: boolean;
     publishedAt?: string;
     createdAt: string;
+}
+
+function getVideoEmbedUrl(value: string): string | null {
+    try {
+        const url = new URL(value.trim());
+        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.port) return null;
+
+        const host = url.hostname.toLowerCase();
+        if (["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com", "youtu.be", "www.youtu.be"].includes(host)) {
+            const videoId = host.includes("youtu.be")
+                ? url.pathname.split("/").filter(Boolean)[0]
+                : url.searchParams.get("v") || url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];
+            return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)
+                ? `https://www.youtube-nocookie.com/embed/${videoId}`
+                : null;
+        }
+
+        if (["drive.google.com", "docs.google.com"].includes(host)) {
+            const fileId = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/)?.[1] || url.searchParams.get("id");
+            return fileId && /^[A-Za-z0-9_-]{10,200}$/.test(fileId)
+                ? `https://drive.google.com/file/d/${fileId}/preview`
+                : null;
+        }
+    } catch {
+        return null;
+    }
+
+    return null;
 }
 
 export default function BlogsPage() {
@@ -365,8 +394,29 @@ export default function BlogsPage() {
         }
     };
 
-    // Handle paste with images
+    const insertVideo = (value?: string) => {
+        const videoUrl = value ?? prompt("Nhập link video YouTube hoặc Google Drive:");
+        if (!videoUrl) return;
+
+        const embedUrl = getVideoEmbedUrl(videoUrl);
+        if (!embedUrl) {
+            alert("Link chưa hợp lệ. Vui lòng dùng link video YouTube hoặc Google Drive.");
+            return;
+        }
+
+        const embedHtml = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:1.5rem 0"><iframe src="${embedUrl}" title="Video bài viết" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p><br></p>`;
+        execCommand("insertHTML", embedHtml);
+    };
+
+    // Embed supported video links pasted into the editor and preserve image paste support.
     const handlePaste = async (e: React.ClipboardEvent) => {
+        const pastedText = e.clipboardData?.getData("text/plain").trim();
+        if (pastedText && getVideoEmbedUrl(pastedText)) {
+            e.preventDefault();
+            insertVideo(pastedText);
+            return;
+        }
+
         const items = e.clipboardData?.items;
         if (!items) return;
 
@@ -1157,6 +1207,14 @@ export default function BlogsPage() {
                                     >
                                         <ImageIcon className="w-4 h-4" />
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => insertVideo()}
+                                        className="p-2 hover:bg-gray-200 rounded"
+                                        title="Chèn video YouTube hoặc Google Drive"
+                                    >
+                                        <Video className="w-4 h-4" />
+                                    </button>
                                 </div>
                                 {/* Editor */}
                                 <div
@@ -1167,7 +1225,7 @@ export default function BlogsPage() {
                                     style={{ whiteSpace: "pre-wrap" }}
                                 />
                                 <p className="text-xs text-gray-400 mt-2">
-                                    💡 Bạn có thể copy và paste hình ảnh trực tiếp vào editor
+                                    💡 Dán link YouTube/Google Drive hoặc dùng nút video để nhúng video vào bài viết
                                 </p>
                             </div>
                         </div>
