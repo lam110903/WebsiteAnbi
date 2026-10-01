@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
         const search = searchParams.get('search');
         const isPublished = searchParams.get('isPublished');
         const displayInHardware = searchParams.get('displayInHardware');
+        const summary = searchParams.get('summary') === 'true';
 
         // Build query
         const query: Record<string, unknown> = {};
@@ -37,13 +38,20 @@ export async function GET(request: NextRequest) {
             ];
         }
 
-        const total = await Blog.countDocuments(query);
-        const blogs = await Blog.find(query)
+        const blogsQuery = Blog.find(query)
             .populate('category', 'name slug')
             .sort({ createdAt: -1 })
             .skip((page - 1) * limit)
-            .limit(limit)
-            .lean();
+            .limit(limit);
+
+        if (summary) {
+            blogsQuery.select('-content');
+        }
+
+        const [total, blogs] = await Promise.all([
+            Blog.countDocuments(query),
+            blogsQuery.lean(),
+        ]);
 
         // Đảm bảo displayInHardware có giá trị
         const blogsWithDefaults = blogs.map(blog => ({

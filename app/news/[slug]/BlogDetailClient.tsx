@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { Loader2, Calendar, Eye, Tag, ArrowLeft, Share2, Facebook, Twitter, Linkedin, Copy, Check } from "lucide-react";
 
@@ -41,19 +42,25 @@ function BlogDetailClient() {
 
         try {
             setLoading(true);
+            setRelatedBlogs([]);
             const response = await fetch(`/api/blogs/${slug}`);
             const data = await response.json();
             if (data.success) {
-                setBlog(data.data);
+                const currentBlog = data.data as Blog;
+                setBlog(currentBlog);
+                setLoading(false);
 
                 // Fetch related blogs
-                if (data.data.category) {
-                    const catId = typeof data.data.category === 'object' ? data.data.category._id : data.data.category;
-                    const relatedRes = await fetch(`/api/blogs?category=${catId}&isPublished=true&limit=4`);
-                    const relatedData = await relatedRes.json();
-                    if (relatedData.success) {
-                        setRelatedBlogs(relatedData.data.filter((b: Blog) => b._id !== data.data._id).slice(0, 3));
-                    }
+                if (currentBlog.category) {
+                    const catId = typeof currentBlog.category === 'object' ? currentBlog.category._id : currentBlog.category;
+                    void fetch(`/api/blogs?category=${catId}&isPublished=true&limit=4&summary=true`)
+                        .then((relatedRes) => relatedRes.json())
+                        .then((relatedData) => {
+                            if (relatedData.success) {
+                                setRelatedBlogs(relatedData.data.filter((blog: Blog) => blog._id !== currentBlog._id).slice(0, 3));
+                            }
+                        })
+                        .catch((error) => console.error("Error fetching related blogs:", error));
                 }
             }
         } catch (error) {
@@ -138,10 +145,13 @@ function BlogDetailClient() {
 
             {/* Hero Banner */}
             <div className="relative w-full h-[300px] md:h-[450px]">
-                <img
+                <Image
                     src={blog.thumbnail}
                     alt={blog.title}
-                    className="w-full h-full object-cover"
+                    fill
+                    priority
+                    sizes="100vw"
+                    className="object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
 
@@ -290,10 +300,12 @@ function BlogDetailClient() {
                                     className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300"
                                 >
                                     <div className="relative h-40 overflow-hidden">
-                                        <img
+                                        <Image
                                             src={relatedBlog.thumbnail}
                                             alt={relatedBlog.title}
-                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                            fill
+                                            sizes="(max-width: 768px) 100vw, 33vw"
+                                            className="object-cover group-hover:scale-110 transition-transform duration-500"
                                         />
                                     </div>
                                     <div className="p-4">

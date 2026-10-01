@@ -55,7 +55,7 @@ function NewPage() {
     // Fetch blogs
     const fetchBlogs = useCallback(async (): Promise<{ [key: string]: Blog[] } | null> => {
         try {
-            const response = await fetch('/api/blogs?isPublished=true&limit=100');
+            const response = await fetch('/api/blogs?isPublished=true&limit=100&summary=true');
             const data = await response.json();
             if (data.success && Array.isArray(data.data)) {
                 // Group blogs by category
