@@ -350,7 +350,7 @@ export default function BoxActivity({ user, refreshKey }: BoxActivityProps) {
                                                 </div>
                                                 <span className="flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums text-[#53634d]">
                                                     <Trophy className="h-3 w-3" aria-hidden="true" />
-                                                    {formatNumber(wins)} lượt
+                                                    {formatNumber(wins)} lượt trúng
                                                 </span>
                                             </div>
                                         </div>
