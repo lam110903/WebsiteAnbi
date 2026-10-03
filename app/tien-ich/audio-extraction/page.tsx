@@ -5,6 +5,7 @@ import { Upload, Link as LinkIcon, Music, Download, RotateCcw, CheckCircle, Aler
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
+import LuckyWheelButton from '@/app/components/layout/Lucky';
 
 function AudioExtraction() {
     const router = useRouter();
@@ -109,6 +110,7 @@ function AudioExtraction() {
         <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100">
             <NotifiMMO />
             <HeaderMMO />
+            <LuckyWheelButton bottomOffset="3rem" />
             <div className="px-4 pt-4">
                 <button
                     onClick={() => router.back()}

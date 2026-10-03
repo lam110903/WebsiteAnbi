@@ -7,6 +7,7 @@ import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import LoginModal from '../../components/ui/LoginModal';
+import LuckyWheelButton from '../../components/layout/Lucky';
 
 type QrHistoryItem = {
     id: string;
@@ -283,6 +284,7 @@ function QRCodeCreate() {
         <div className="min-h-screen bg-linear-to-b from-gray-100 via-gray-50 to-white">
             <NotifiMMO />
             <HeaderMMO />
+            <LuckyWheelButton bottomOffset="3rem" />
             <div className="container mx-auto max-w-5xl px-3 py-4 sm:px-4 sm:py-6">
                 <div className="px-1 pt-2 sm:px-2 sm:pt-4">
                     <button

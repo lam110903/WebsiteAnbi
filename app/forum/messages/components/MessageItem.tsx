@@ -1,7 +1,9 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Reply, Trash2 } from 'lucide-react';
 import type { Message } from '../types';
 import { formatTimeAgo } from '../utils';
+
 interface Props {
     msg: Message;
     isOwn: boolean;
@@ -10,116 +12,223 @@ interface Props {
     currentReplyId?: string | null;
 }
 
-export default function MessageItem({ msg, isOwn, onReply, onRevoke, currentReplyId }: Props) {
-    const [menuOpen, setMenuOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement | null>(null);
+type Kind = 'text' | 'emoji' | 'image';
 
+const URL_SPLIT = /(https?:\/\/[^\s]+)/g;
+const IS_URL = /^https?:\/\/\S+$/i;
+const IS_MEDIA = /\.(png|jpe?g|gif|webp)(\?|$)/i;
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\uFE0F|\u200D|\p{Emoji_Modifier}|\s)+$/u;
+
+function detectKind(raw: string): Kind {
+    const c = raw.trim();
+    if (!c) return 'text';
+    if (IS_URL.test(c) && (IS_MEDIA.test(c) || /giphy\.com/i.test(c))) return 'image';
+    if (EMOJI_ONLY.test(c)) {
+        const count = c.match(/\p{Extended_Pictographic}/gu)?.length ?? 0;
+        if (count > 0 && count <= 5) return 'emoji';
+    }
+    return 'text';
+}
+
+function renderText(text: string, isOwn: boolean) {
+    return text.split(URL_SPLIT).map((part, i) =>
+        /^https?:\/\//i.test(part) ? (
+            <a
+                key={i}
+                href={part}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`underline underline-offset-2 ${isOwn ? 'text-white decoration-white/60' : 'text-orange-600 decoration-orange-300'}`}
+            >
+                {part}
+            </a>
+        ) : (
+            <React.Fragment key={i}>{part}</React.Fragment>
+        )
+    );
+}
+
+export default function MessageItem({ msg, isOwn, onReply, onRevoke, currentReplyId }: Props) {
+    const rowRef = useRef<HTMLDivElement | null>(null);
+    const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [actionsOpen, setActionsOpen] = useState(false); // dùng cho màn hình cảm ứng
+    const [confirming, setConfirming] = useState(false);
+    const [imgFailed, setImgFailed] = useState(false);
+
+    const content = (msg.content || '').trim();
+    const kind = useMemo(() => detectKind(msg.content || ''), [msg.content]);
+    const revoked = !!msg.revoked;
+    const isReplyTarget = currentReplyId != null && currentReplyId === msg.id;
+    const quote = msg.repliedTo?.content?.trim();
+
+    // Chạm ra ngoài thì ẩn nút thao tác
     useEffect(() => {
-        const onDoc = (e: MouseEvent) => {
-            if (!menuRef.current) return;
-            if (!menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+        if (!actionsOpen) return;
+        const onDoc = (e: MouseEvent | TouchEvent) => {
+            if (rowRef.current && !rowRef.current.contains(e.target as Node)) {
+                setActionsOpen(false);
+                setConfirming(false);
+            }
         };
         document.addEventListener('mousedown', onDoc);
-        return () => document.removeEventListener('mousedown', onDoc);
+        document.addEventListener('touchstart', onDoc);
+        return () => {
+            document.removeEventListener('mousedown', onDoc);
+            document.removeEventListener('touchstart', onDoc);
+        };
+    }, [actionsOpen]);
+
+    useEffect(() => () => {
+        if (confirmTimer.current) clearTimeout(confirmTimer.current);
     }, []);
 
-    const actionColumn = (
-        <div className="flex flex-col mt-1 gap-2 relative" ref={menuRef}>
+    const handleRevoke = () => {
+        if (!confirming) {
+            setConfirming(true);
+            confirmTimer.current = setTimeout(() => setConfirming(false), 3000);
+            return;
+        }
+        if (confirmTimer.current) clearTimeout(confirmTimer.current);
+        setConfirming(false);
+        setActionsOpen(false);
+        onRevoke?.(msg.id);
+    };
+
+    const time = formatTimeAgo(msg.timestamp);
+
+    const actions = !revoked ? (
+        <div
+            className={`flex shrink-0 items-center gap-0.5 self-center transition-opacity duration-150 ${actionsOpen || confirming
+                    ? 'opacity-100'
+                    : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100'
+                }`}
+        >
             <button
                 type="button"
-                onClick={() => { console.debug('MessageItem: reply clicked', msg); onReply && onReply(msg); }}
-                aria-label="Trả lời"
-                className="p-1 rounded-full hover:bg-slate-100 text-slate-400"
+                onClick={() => {
+                    onReply?.(msg);
+                    setActionsOpen(false);
+                }}
+                aria-label="Trả lời tin nhắn"
+                title="Trả lời"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-orange-600 active:bg-slate-200 sm:h-8 sm:w-8"
             >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 19l-7-7 7-7" /><path d="M3 12h11a4 4 0 0 1 4 4v1" /></svg>
+                <Reply size={16} />
             </button>
-
-            <button type="button" onClick={() => setMenuOpen(v => !v)} className="p-1 rounded-full hover:bg-slate-100 text-slate-400">⋯</button>
-
-            {menuOpen ? (
-                <div className="absolute left-0 top-6 bg-white border rounded-md shadow py-1 w-28">
-                    {!msg.revoked ? (
-                        isOwn ? (
-                            <button onClick={() => { setMenuOpen(false); onRevoke && onRevoke(msg.id); }} className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Thu hồi</button>
-                        ) : (
-                            <div className="w-full px-3 py-2 text-sm text-slate-400">Không có quyền</div>
-                        )
-                    ) : (
-                        <div className="w-full px-3 py-2 text-sm text-slate-400">Đã thu hồi</div>
-                    )}
-                </div>
-            ) : null}
+            {isOwn && (
+                <button
+                    type="button"
+                    onClick={handleRevoke}
+                    aria-label={confirming ? 'Bấm lần nữa để thu hồi' : 'Thu hồi tin nhắn'}
+                    title="Thu hồi"
+                    className={`flex h-9 items-center justify-center gap-1 rounded-full transition sm:h-8 ${confirming
+                            ? 'bg-red-50 px-2.5 text-xs font-semibold text-red-600'
+                            : 'w-9 text-red-300 hover:bg-red-50 hover:text-red-500 active:bg-red-100 sm:w-8'
+                        }`}
+                >
+                    <Trash2 size={16} />
+                    {confirming && <span>Thu hồi?</span>}
+                </button>
+            )}
         </div>
-    );
+    ) : null;
+
+    // Khối trích dẫn tin nhắn được trả lời
+    const quoteBlock = quote ? (
+        <div
+            className={`line-clamp-2 break-words rounded-lg border-l-[3px] px-2.5 py-1.5 text-xs ${kind === 'text' || kind === 'image'
+                    ? isOwn
+                        ? 'border-white/70 bg-black/10 text-white/90'
+                        : 'border-orange-400 bg-slate-100 text-slate-600'
+                    : 'mb-1 border-orange-400 bg-white text-slate-600 shadow-sm'
+                } ${kind === 'image' ? 'm-1 mb-1.5' : kind === 'text' ? 'mb-1.5' : ''}`}
+        >
+            {quote}
+        </div>
+    ) : null;
+
+    let bubbleClass: string;
+    if (revoked) {
+        bubbleClass = 'rounded-2xl border border-dashed border-slate-300 px-3.5 py-2 italic text-slate-400';
+    } else if (kind === 'emoji') {
+        bubbleClass = '';
+    } else if (kind === 'image') {
+        bubbleClass = `overflow-hidden rounded-2xl p-1 shadow-sm ${isOwn ? 'rounded-br-md bg-orange-500' : 'rounded-bl-md border border-slate-200 bg-white'
+            }`;
+    } else {
+        bubbleClass = `rounded-2xl px-3.5 py-2 shadow-sm ${isOwn
+                ? 'rounded-br-md bg-linear-to-br from-orange-500 to-orange-600 text-white'
+                : 'rounded-bl-md border border-slate-200 bg-white text-slate-800'
+            }`;
+    }
+
+    const timeOutside = kind === 'emoji' || kind === 'image';
 
     return (
-        <div className={`flex items-start ${isOwn ? 'justify-end' : 'justify-start'}`}>
-            {isOwn ? (
-                // actions on left for own messages
-                <div className="mr-3">{actionColumn}</div>
-            ) : null}
+        <div ref={rowRef} className={`group flex items-end gap-1 ${isOwn ? 'justify-end' : 'justify-start'}`}>
+            {isOwn && actions}
 
-            <div
-                className={`max-w-[70%] px-4 py-2 rounded-2xl text-sm ${isOwn
-                    ? 'bg-orange-500 text-white rounded-tr-none'
-                    : 'bg-white text-slate-700 border border-slate-200 rounded-tl-none'
-                    }`}
-            >
-                {!msg.repliedTo ? (
-                    // Only show the visual square when this message is the one currently being replied to
-                    currentReplyId === msg.id ? (
-                        <div className="mb-2 flex items-center">
-                            <div className={`w-10 h-6 rounded-md ${isOwn ? 'bg-white/10 border border-white/20' : 'bg-slate-50 border border-slate-100'}`} />
-                        </div>
-                    ) : null
-                ) : (
-                    <div className={`mb-2 p-2 text-sm rounded-md ${isOwn ? 'bg-orange-400/20 text-white/90 border border-orange-200' : 'bg-slate-50 border border-slate-100 text-slate-600'}`}>
-                        <div className="text-xs mt-1 italic text-slate-600">{(msg.repliedTo?.content ?? '').length > 140 ? (msg.repliedTo?.content ?? '').slice(0, 140) + '...' : (msg.repliedTo?.content ?? '')}</div>
-                    </div>
-                )}
-                {msg.revoked ? (
-                    <div className="italic text-sm text-slate-400">Tin nhắn đã thu hồi</div>
-                ) : (
-                    // render image/gif URL inline when content looks like media or big emoji when content is emoji-only
-                    (() => {
-                        const content = (msg.content || '').trim();
-                        const isImage = /\.(png|jpe?g|gif|webp)(\?|$)/i.test(content) || /media\.giphy\.com|giphy\.com/i.test(content);
-                        const isGif = /\.(gif)(\?|$)/i.test(content) || /giphy\.com|media\.giphy\.com/i.test(content);
-                        // robust emoji-only detection: try Unicode property escapes first, fallback to range-based regex
-                        const isEmojiOnly = (() => {
-                            if (!content) return false;
-                            try {
-                                // match only emoji sequences (allows variation selectors and ZWJ)
-                                const re = /^((?:\p{Emoji}(?:\uFE0F|\u200D)?)+)$/u;
-                                if (re.test(content)) return [...content].length <= 6;
-                            } catch {
-                                // fallback: common emoji ranges + variation selector + zwj
-                                const fallback = /^[\u{1F300}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}\u{2600}-\u{27BF}\u{2700}-\u{27BF}\uFE0F\u200D]+$/u;
-                                if (fallback.test(content)) return [...content].length <= 6;
-                            }
-                            return false;
-                        })();
+            <div className={`flex min-w-0 max-w-[82%] flex-col sm:max-w-[70%] ${isOwn ? 'items-end' : 'items-start'}`}>
+                <div
+                    onClick={() => !revoked && setActionsOpen(v => !v)}
+                    className={`relative min-w-0 max-w-full text-[15px] leading-relaxed transition-shadow ${bubbleClass} ${isReplyTarget ? 'ring-2 ring-orange-300 ring-offset-2' : ''
+                        }`}
+                >
+                    {revoked ? (
+                        <>
+                            <div className="text-sm">Tin nhắn đã thu hồi</div>
+                            <div className="mt-0.5 text-[11px] not-italic text-slate-400">{time}</div>
+                        </>
+                    ) : (
+                        <>
+                            {quoteBlock}
 
-                        if (isEmojiOnly) {
-                            return <div className="mt-1 text-5xl md:text-6xl leading-none">{content}</div>;
-                        }
+                            {kind === 'emoji' && (
+                                <div className="text-5xl leading-none md:text-6xl" role="img" aria-label={content}>
+                                    {content}
+                                </div>
+                            )}
 
-                        if (isImage) {
-                            return <div className="mt-1">{isGif ? <img src={content} alt="gif" className="w-64 md:w-80 rounded-md" /> : <img src={content} alt="media" className="max-w-full rounded-md" />}</div>;
-                        }
+                            {kind === 'image' &&
+                                (imgFailed ? (
+                                    <a
+                                        href={content}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`block break-all px-2.5 py-2 text-sm underline ${isOwn ? 'text-white' : 'text-orange-600'}`}
+                                    >
+                                        Không tải được ảnh. Mở liên kết
+                                    </a>
+                                ) : (
+                                    <a href={content} target="_blank" rel="noopener noreferrer" className="block">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={content}
+                                            alt="Ảnh đính kèm"
+                                            loading="lazy"
+                                            onError={() => setImgFailed(true)}
+                                            className="max-h-80 w-full min-w-32 rounded-xl object-cover sm:w-72"
+                                        />
+                                    </a>
+                                ))}
 
-                        return <div className="whitespace-pre-wrap">{msg.content}</div>;
-                    })()
-                )}
-                <div className={`text-[10px] mt-1 opacity-70 ${isOwn ? 'text-right' : 'text-left'}`}>
-                    {formatTimeAgo(msg.timestamp)}
+                            {kind === 'text' && (
+                                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{renderText(msg.content || '', isOwn)}</div>
+                            )}
+
+                            {!timeOutside && (
+                                <div className={`mt-1 text-[11px] leading-none ${isOwn ? 'text-right text-white/75' : 'text-left text-slate-400'}`}>
+                                    {time}
+                                </div>
+                            )}
+                        </>
+                    )}
                 </div>
+
+                {timeOutside && !revoked && <div className="mt-1 px-1 text-[11px] leading-none text-slate-400">{time}</div>}
             </div>
 
-            {!isOwn ? (
-                // actions on right for other people's messages
-                <div className="ml-3">{actionColumn}</div>
-            ) : null}
+            {!isOwn && actions}
         </div>
     );
 }

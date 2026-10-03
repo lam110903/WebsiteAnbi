@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Copy, ExternalLink, Loader2, Rot
 import HeaderMMO from '../../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../../components/ui/forum/NotifiMMO';
 import LoginModal from '../../components/ui/LoginModal';
+import LuckyWheelButton from '../../components/layout/Lucky';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
 
 type ShortLinkRecord = {
@@ -158,6 +159,7 @@ function ShortLink() {
         <div className="min-h-screen bg-white">
             <NotifiMMO />
             <HeaderMMO />
+            <LuckyWheelButton bottomOffset="3rem" />
 
             <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
 

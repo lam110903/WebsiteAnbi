@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Download, AlertCircle, CheckCircle, Loader, ArrowLeft } from 'lucide-react';
 import LoginModal from '@/app/components/ui/LoginModal';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
+import LuckyWheelButton from '@/app/components/layout/Lucky';
 
 type DownloadApiSuccess = {
     success?: boolean;
@@ -177,6 +178,7 @@ function DownloadVideos() {
         <div className="min-h-screen bg-gray-100">
             <NotifiMMO />
             <HeaderMMO />
+            <LuckyWheelButton bottomOffset="3rem" />
             <div className="px-4 pt-4">
                 <button
                     onClick={() => router.back()}
