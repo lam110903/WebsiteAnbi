@@ -3,7 +3,7 @@ import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Check, Copy, RefreshCw, Sparkles, X } from 'lucide-react'
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BoxHeader from './BoxHeader'
 import BoxActivity from './BoxActivity'
 import GiftPicker, { type BoxGift } from './GiftPicker'
@@ -121,13 +121,14 @@ const BoxPage = () => {
     const [isShuffling, setIsShuffling] = useState(false)
     const [boxOrder, setBoxOrder] = useState(() => Array.from({ length: BOX_COUNT }, (_, i) => i))
     const [receivingBox, setReceivingBox] = useState<number | null>(null)
-    const [flyingGift, setFlyingGift] = useState<{ giftId: string; image: string; targetX: number; targetY: number } | null>(null)
+    const [flyingGift, setFlyingGift] = useState<{ giftId: string; image: string; targetBox: number } | null>(null)
     const [awards, setAwards] = useState<BoxAward[]>([])
     const [awardsLoading, setAwardsLoading] = useState(false)
 
     // Ref theo boxIndex (định danh cố định của từng hộp, không phải theo vị trí trong grid)
     const articleRefs = useRef<Record<number, HTMLDivElement | null>>({})
     const boxRefs = useRef<Record<number, HTMLDivElement | null>>({})
+    const flyingGiftRef = useRef<HTMLDivElement | null>(null)
 
     const prevRectsRef = useRef<Record<number, DOMRect>>({})
     const currentDurationRef = useRef(SHUFFLE_START_DELAY)
@@ -168,6 +169,50 @@ const BoxPage = () => {
             shuffleAudio?.pause()
         }
     }, [])
+
+    useEffect(() => {
+        if (!flyingGift) return
+
+        const startedAt = performance.now()
+        let frameId = 0
+
+        const animateGift = (now: number) => {
+            const giftElement = flyingGiftRef.current
+            const targetElement = boxRefs.current[flyingGift.targetBox]
+
+            if (giftElement && targetElement) {
+                const progress = Math.min((now - startedAt) / 2400, 1)
+                const easedProgress = 1 - (1 - progress) ** 3
+                const targetRect = targetElement.getBoundingClientRect()
+                const targetX = targetRect.left + targetRect.width / 2
+                const targetY = targetRect.top + targetRect.height / 2
+                const startX = window.innerWidth / 2
+                const startY = window.innerHeight / 2
+                const x = startX + (targetX - startX) * easedProgress
+                const y = startY + (targetY - startY) * easedProgress
+                const scale = 1.15 + (0.08 - 1.15) * easedProgress
+                const opacity = progress < 0.12
+                    ? progress / 0.12
+                    : progress > 0.72
+                        ? (1 - progress) / 0.28
+                        : 1
+
+                giftElement.style.transform = `translate3d(${x - giftElement.offsetWidth / 2}px, ${y - giftElement.offsetHeight / 2}px, 0) scale(${scale}) rotate(${progress * 13 - 5}deg)`
+                giftElement.style.opacity = String(opacity)
+            }
+
+            if (now - startedAt >= 2400) {
+                setFlyingGift(null)
+                setReceivingBox(null)
+                return
+            }
+
+            frameId = window.requestAnimationFrame(animateGift)
+        }
+
+        frameId = window.requestAnimationFrame(animateGift)
+        return () => window.cancelAnimationFrame(frameId)
+    }, [flyingGift])
 
     const captureRects = () => {
         const rects: Record<number, DOMRect> = {}
@@ -370,22 +415,18 @@ const BoxPage = () => {
     const handleGiftSelected = (gift: BoxGift) => {
         const targetBox = Math.floor(Math.random() * BOX_COUNT)
         const targetElement = boxRefs.current[targetBox]
-        const targetRect = targetElement?.getBoundingClientRect()
 
         setIsOpen(false)
         setHasSelectedGift(true)
         setSelectedGift(gift)
         setReceivingBox(targetBox)
-        if (targetRect) {
+        if (targetElement) {
             setFlyingGift({
                 giftId: gift.id,
                 image: gift.image,
-                targetX: targetRect.left + targetRect.width / 2 - window.innerWidth / 2,
-                targetY: targetRect.top + targetRect.height / 2 - window.innerHeight / 2,
+                targetBox,
             })
         }
-
-        window.setTimeout(() => setReceivingBox(null), 2400)
     }
 
     const copyAwardCode = async (code: string) => {
@@ -732,12 +773,8 @@ const BoxPage = () => {
 
                 {flyingGift && (
                     <div
-                        className="flying-gift pointer-events-none fixed left-1/2 top-1/2 z-70 h-24 w-24 rounded-2xl bg-white/90 p-3 shadow-[0_0_35px_rgba(253,230,138,0.8)]"
-                        style={{
-                            '--gift-target-x': `${flyingGift.targetX}px`,
-                            '--gift-target-y': `${flyingGift.targetY}px`,
-                        } as CSSProperties}
-                        onAnimationEnd={() => setFlyingGift(null)}
+                        ref={flyingGiftRef}
+                        className="flying-gift pointer-events-none fixed left-0 top-0 z-70 h-24 w-24 rounded-2xl bg-white/90 p-3 shadow-[0_0_35px_rgba(253,230,138,0.8)]"
                     >
                         <Image
                             src={flyingGift.image}
@@ -912,26 +949,9 @@ const BoxPage = () => {
                 }
 
                 .flying-gift {
-                    transform: translate(-50%, -50%);
-                    animation: fly-to-box 2.4s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
-                }
-
-                @keyframes fly-to-box {
-                    0% {
-                        opacity: 0;
-                        transform: translate(-50%, -50%) scale(1.15) rotate(-5deg);
-                    }
-                    12% {
-                        opacity: 1;
-                    }
-                    72% {
-                        opacity: 1;
-                        transform: translate(calc(-50% + var(--gift-target-x)), calc(-50% + var(--gift-target-y))) scale(0.42) rotate(5deg);
-                    }
-                    100% {
-                        opacity: 0;
-                        transform: translate(calc(-50% + var(--gift-target-x)), calc(-50% + var(--gift-target-y))) scale(0.08) rotate(8deg);
-                    }
+                    transform: translate3d(calc(50vw - 50%), calc(50vh - 50%), 0) scale(1.15);
+                    opacity: 0;
+                    will-change: transform, opacity;
                 }
 
                 @keyframes gift-light {
