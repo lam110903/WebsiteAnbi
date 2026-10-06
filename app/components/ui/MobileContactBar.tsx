@@ -130,7 +130,7 @@ export default function MobileContactBar() {
                             </a>
 
                             <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center rounded-lg px-2 py-2 text-xs font-medium text-gray-700 transition hover:bg-sky-50 hover:text-sky-700" aria-label="Zalo">
-                                <Image src="/zalo1.png" alt="Zalo Contact" width={26} height={26} className="relative z-10 mb-1" />
+                                <Image src="/Zalo_Gif.gif" alt="Zalo Contact" width={40} height={40} unoptimized className="relative z-10 mb-1 object-contain" />
                                 <span>Zalo</span>
                             </a>
                         </div>
@@ -159,4 +159,3 @@ export default function MobileContactBar() {
         </div>
     );
 }
-
