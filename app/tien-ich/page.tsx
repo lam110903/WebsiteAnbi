@@ -1,5 +1,5 @@
 'use client';
-import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Link2, Images, ArrowUpRight, Wrench } from 'lucide-react';
+import { FileText, Download, Music, QrCode, BarChart3, Subtitles, Gamepad2, BotMessageSquare, LayoutGrid, Link2, ArrowUpRight, Wrench } from 'lucide-react';
 import HeaderMMO from '../components/ui/forum/HeaderMMO';
 import NotifiMMO from '../components/ui/forum/NotifiMMO';
 
@@ -113,6 +113,14 @@ function Utilities() {
             title: 'MULTI TAB',
             description: 'Mở và quản lý nhiều tab trong cùng một giao diện để xem nội dung song song',
             link: '/tien-ich/multi-tab',
+        },
+        {
+            id: 12,
+            category: 'Công cụ nhanh',
+            icon: <BotMessageSquare size={28} className="text-orange-500" />,
+            title: 'LẤY BÌNH LUẬN VIDEO',
+            description: 'Xem thông tin video và lấy bình luận, phản hồi từ YouTube hoặc TikTok',
+            link: '/tien-ich/comment',
         },
     ];
 
