@@ -120,6 +120,7 @@ export default function SEOServicePage() {
             features: [
                 "Cam kết 50-60% từ khóa nằm trong top 10",
                 "Cam kết 50% từ khóa nằm trong top 5",
+                "Viết 10 bài viết chuẩn SEO",
                 "Mức độ cạnh tranh thị trường dễ",
                 "Tăng lưu lượng truy cập tự nhiên",
                 "Tối ưu tỷ lệ chuyển đổi",
@@ -143,6 +144,7 @@ export default function SEOServicePage() {
             features: [
                 "Cam kết trên 60%-70% từ khóa nằm trong top 10",
                 "Cam kết trên 60% từ khóa nằm trong top 5",
+                "Viết 30 bài viết chuẩn SEO",
                 "Mức độ cạnh tranh thị trường trung bình",
                 "Tăng lưu lượng tự nhiên",
                 "Tối ưu tỷ lệ chuyển đổi",

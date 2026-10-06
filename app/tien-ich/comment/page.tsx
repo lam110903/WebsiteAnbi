@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import HeaderMMO from "../../components/ui/forum/HeaderMMO";
 import NotifiMMO from "../../components/ui/forum/NotifiMMO";
-
+import LuckyWheelButton from '../../components/layout/Lucky';
+import LoginModal from "../../components/ui/LoginModal";
+import useFirebaseAuth from "../../hooks/useFirebaseAuth";
 /**
  * CommentExtractor – dán link YouTube/TikTok → hiện thông tin video + TẤT CẢ bình luận và phản hồi.
  *
@@ -579,6 +581,7 @@ function Stat({ icon, label, value, unit }: { icon: React.ReactNode; label: stri
 
 export default function CommentExtractor() {
     const router = useRouter();
+    const { user, loading: authLoading, signInWithGoogle, signInWithGoogleRedirect } = useFirebaseAuth();
     const [input, setInput] = useState("");
     const [autoWatch, setAutoWatch] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -593,13 +596,18 @@ export default function CommentExtractor() {
     const [view, setView] = useState<"all" | "top">("all");
     const [sort, setSort] = useState<"default" | "likes">("default");
     const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
+    const [showLoginModal, setShowLoginModal] = useState(false);
     const lastClip = useRef("");
     const cancelRef = useRef(false);
 
-    const flash = (m: string) => {
+    useEffect(() => {
+        if (user) setShowLoginModal(false);
+    }, [user]);
+
+    const flash = useCallback((m: string) => {
         setToast(m);
         setTimeout(() => setToast(""), 1800);
-    };
+    }, []);
 
     const replyCount = comments.filter((c) => c.isReply).length;
     const nestedCount = comments.filter((c) => c.depth === 2).length;
@@ -616,7 +624,11 @@ export default function CommentExtractor() {
         return list;
     }, [threads, query, view, sort]);
 
-    async function run(raw: string) {
+    const run = useCallback(async (raw: string) => {
+        if (authLoading || !user) {
+            setShowLoginModal(true);
+            return;
+        }
         const url = findUrl(raw);
         if (!url) return setError("Link không hợp lệ. Hãy dán link video YouTube hoặc TikTok.");
         const p = platformOf(url)!;
@@ -638,14 +650,23 @@ export default function CommentExtractor() {
         } finally {
             setLoading(false);
         }
-    }
+    }, [authLoading, user]);
 
     const onPaste = (e: React.ClipboardEvent) => {
+        if (authLoading || !user) {
+            e.preventDefault();
+            setShowLoginModal(true);
+            return;
+        }
         const t = e.clipboardData.getData("text");
         if (findUrl(t)) { e.preventDefault(); setInput(t); run(t); }
     };
 
     const pasteAndRun = async () => {
+        if (authLoading || !user) {
+            setShowLoginModal(true);
+            return;
+        }
         try {
             const t = await navigator.clipboard.readText();
             setInput(t);
@@ -666,7 +687,7 @@ export default function CommentExtractor() {
         window.addEventListener("focus", check);
         check();
         return () => window.removeEventListener("focus", check);
-    }, [autoWatch]);
+    }, [autoWatch, run]);
 
     const copy = async (what: "cmt" | "info") => {
         const text = what === "cmt" ? toText(comments)
@@ -692,12 +713,16 @@ export default function CommentExtractor() {
             return n;
         });
     const toggleAll = () => setCollapsed(allCollapsed ? new Set() : new Set(withReplies));
+    const handleGoogleSignIn = async () => {
+        await signInWithGoogle();
+        setShowLoginModal(false);
+    };
 
     return (
         <div className="min-h-screen bg-stone-50">
             <NotifiMMO />
             <HeaderMMO />
-
+            <LuckyWheelButton bottomOffset="3rem" />
             <main className="mx-auto max-w-4xl space-y-5 px-4 py-6">
                 <button
                     type="button"
@@ -717,13 +742,16 @@ export default function CommentExtractor() {
 
                     <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                         <input
-                            className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
-                            placeholder="Dán link video vào đây…"
+                            className={`min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 ${!user || authLoading ? "cursor-pointer" : ""}`}
+                            placeholder={user && !authLoading ? "Dán link video vào đây…" : "Đăng nhập để dán link video"}
                             value={input}
+                            readOnly={!user || authLoading}
+                            onClick={() => {
+                                if (!user || authLoading) setShowLoginModal(true);
+                            }}
                             onChange={(e) => setInput(e.target.value)}
                             onPaste={onPaste}
                             onKeyDown={(e) => e.key === "Enter" && run(input)}
-                            autoFocus
                         />
                         <div className="flex gap-2">
                             <button
@@ -942,6 +970,12 @@ export default function CommentExtractor() {
                     {toast}
                 </div>
             )}
+            <LoginModal
+                open={showLoginModal}
+                onClose={() => setShowLoginModal(false)}
+                onGoogleSignIn={handleGoogleSignIn}
+                onGoogleSignInRedirect={signInWithGoogleRedirect}
+            />
         </div>
     );
 }
