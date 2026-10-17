@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import ffmpegPath from 'ffmpeg-static';
-import youtubeDl from 'youtube-dl-exec';
+import youtubeDl, { update as updateYtDlpBinary } from 'youtube-dl-exec';
 
 export const runtime = 'nodejs';
 
@@ -270,7 +270,7 @@ function isBilibiliUrl(url: string): boolean {
 
 function updateYtDlp(): Promise<void> {
     if (!ytDlpUpdatePromise) {
-        ytDlpUpdatePromise = youtubeDl.update(ytDlpPath)
+        ytDlpUpdatePromise = updateYtDlpBinary(ytDlpPath)
             .then(() => undefined)
             .finally(() => {
                 ytDlpUpdatePromise = null;
