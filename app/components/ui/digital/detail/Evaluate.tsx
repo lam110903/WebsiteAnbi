@@ -13,7 +13,7 @@ interface EvaluateProps {
     productId?: string;
 }
 
-const WriteReview = dynamic(() => import('./Write Reviews/page'), { ssr: false });
+const WriteReview = dynamic(() => import('./Write Reviews/WriteReviews'), { ssr: false });
 
 
 import { useEffect } from 'react';

@@ -16,9 +16,9 @@ type SoftwareDetail = {
     price?: number;
 };
 
-export default async function SoftwareDetailPage({ params }: { params: { id: string } }) {
+export default async function SoftwareDetailPage({ params }: { params: Promise<{ id: string }> }) {
     try {
-        const paramsObj = (await Promise.resolve(params as unknown)) as { id: string };
+        const paramsObj = await params;
         const id = paramsObj.id;
         await connectDB();
         // build query that safely handles possible ObjectId or slug string

@@ -9,12 +9,12 @@ import { normalizePaymentMethod } from '@/lib/paymentMethodUtils';
 // Lấy chi tiết đơn hàng theo id
 export async function GET(
   req: NextRequest,
-  context: { params: { id: string } | Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   await dbConnect();
   const user = await getAuthUser(req);
   // Next.js 14: params có thể là Promise, cần await nếu là Promise
-  const params = await Promise.resolve(context.params as { id: string } | Promise<{ id: string }>);
+  const params = await context.params;
   const orderId = params?.id;
 
   if (!orderId) {
@@ -142,11 +142,11 @@ export async function GET(
 // Cập nhật trạng thái đơn hàng
 export async function PATCH(
   req: NextRequest,
-  context: { params: { id: string } | Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   await dbConnect();
   const user = await getAuthUser(req);
-  const params = await Promise.resolve(context.params as { id: string } | Promise<{ id: string }>);
+  const params = await context.params;
   const orderId = params?.id;
   if (!orderId) {
     return NextResponse.json({ error: 'Missing orderId in params' }, { status: 400 });
@@ -203,11 +203,11 @@ export async function PATCH(
 // Xóa đơn hàng theo id (chỉ cho phép admin)
 export async function DELETE(
   req: NextRequest,
-  context: { params: { id: string } | Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   await dbConnect();
   const user = await getAuthUser(req);
-  const params = await Promise.resolve(context.params as { id: string } | Promise<{ id: string }>);
+  const params = await context.params;
   const orderId = params?.id;
 
   if (!orderId) {

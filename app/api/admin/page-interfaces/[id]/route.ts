@@ -4,18 +4,13 @@ import { ObjectId } from 'mongodb';
 
 export async function DELETE(
     request: Request,
-    { params }: { params: Promise<{ id: string }> | { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        // Handle both old and new Next.js versions
         let id: string;
         try {
-            if (params instanceof Promise) {
-                const resolvedParams = await params;
-                id = resolvedParams.id;
-            } else {
-                id = (params as { id: string }).id;
-            }
+            const resolvedParams = await params;
+            id = resolvedParams.id;
         } catch (paramError) {
             console.error('Error resolving params:', paramError);
             return NextResponse.json(
@@ -67,18 +62,13 @@ export async function DELETE(
 
 export async function PUT(
     request: Request,
-    { params }: { params: Promise<{ id: string }> | { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        // Handle both old and new Next.js versions
         let id: string;
         try {
-            if (params instanceof Promise) {
-                const resolvedParams = await params;
-                id = resolvedParams.id;
-            } else {
-                id = (params as { id: string }).id;
-            }
+            const resolvedParams = await params;
+            id = resolvedParams.id;
         } catch (paramError) {
             console.error('Error resolving params:', paramError);
             return NextResponse.json(

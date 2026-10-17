@@ -3,11 +3,11 @@ import dbConnect from '@/app/lib/mongodb'
 import User from '@/lib/models/webUser'
 import getAdmin from '@/lib/firebaseAdmin'
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ uid: string }> | { uid: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ uid: string }> }) {
   try {
     await dbConnect()
     
-    const resolvedParams = await Promise.resolve(params)
+    const resolvedParams = await params
     const uid = resolvedParams?.uid
     console.log(`Profile GET request for uid: ${uid}`)
     
@@ -64,14 +64,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
   }
 }
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ uid: string }> | { uid: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ uid: string }> }) {
   try {
     console.log('=== PUT /api/user/[uid]/profile ===')
     console.log('Raw params:', params)
     
     await dbConnect()
     
-    const resolvedParams = await Promise.resolve(params)
+    const resolvedParams = await params
     const uid = resolvedParams?.uid
     console.log(`1. Profile PUT request for uid: ${uid}`)
     

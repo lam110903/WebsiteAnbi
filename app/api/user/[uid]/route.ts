@@ -3,11 +3,11 @@ import dbConnect from '@/app/lib/mongodb'
 import User from '@/lib/models/webUser'
 import { getAdmin } from '@/lib/firebaseAdmin'
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ uid: string }> | { uid: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ uid: string }> }) {
   try {
     await dbConnect()
     
-    const resolvedParams = await Promise.resolve(params)
+    const resolvedParams = await params
     const uid = resolvedParams?.uid
     console.log('GET user request for uid:', uid)
     
