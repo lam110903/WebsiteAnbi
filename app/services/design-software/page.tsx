@@ -1,41 +1,52 @@
 import type { ReactElement } from 'react';
+import connectDB from '@/lib/mongodb';
+import Software from '@/lib/models/software';
+import SoftwareField from '@/lib/models/softwareField';
 import ClientDesignSoftware from './ClientDesignSoftware';
 
-type ApiField = { _id: string; name: string; description?: string };
-type ApiSoftware = { _id: string; slug?: string; name?: string; description?: string; field?: { _id: string } | string | null; imageData?: string | null; price?: number };
 type Software = { id: string; slug?: string; name?: string; description?: string; fieldId?: string | null; imageData?: string | null; price?: number };
 
-async function fetchBase(path: string) {
-    const vercel = process.env.VERCEL_URL;
-    const base = process.env.NEXT_PUBLIC_BASE_URL || (vercel ? `https://${vercel}` : 'http://localhost:3000');
-    const res = await fetch(`${base}${path}`);
-    if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
-    return res.json();
-}
+export const dynamic = 'force-dynamic';
 
 export default async function DesignSoftware(): Promise<ReactElement> {
-    let fields: ApiField[] = [];
+    let fields: { _id: string; name: string; description?: string }[] = [];
     let softwares: Software[] = [];
 
     try {
-        const f = await fetchBase('/api/admin/software/fields');
-        fields = Array.isArray(f) ? f : [];
+        await connectDB();
+        const fieldDocuments = await SoftwareField.find().sort({ createdAt: -1 }).lean();
+        fields = fieldDocuments.map((field) => ({
+            _id: String(field._id),
+            name: field.name,
+            description: field.description,
+        }));
     } catch (err) {
         console.error('Failed to fetch fields', err);
     }
 
     try {
-        const s = await fetchBase('/api/admin/software');
-        const list: ApiSoftware[] = Array.isArray(s) ? s : [];
-        softwares = list.map((it: ApiSoftware) => ({
-            id: it.slug || it._id,
-            slug: it.slug,
-            name: it.name || '',
-            description: it.description || '',
-            fieldId: (it.field && typeof it.field === 'object') ? (it.field as { _id: string })._id : (it.field as string) || null,
-            imageData: it.imageData || null,
-            price: typeof it.price === 'number' ? it.price : 0
-        }));
+        await connectDB();
+        const softwareDocuments = await Software.find().populate('field').sort({ createdAt: -1 }).lean();
+        softwares = softwareDocuments.map((software) => {
+            const field = software.field;
+            let fieldId: string | null = null;
+
+            if (field && typeof field === 'object' && '_id' in field) {
+                fieldId = String(field._id);
+            } else if (field) {
+                fieldId = String(field);
+            }
+
+            return {
+                id: software.slug || String(software._id),
+                slug: software.slug,
+                name: software.name || '',
+                description: software.description || '',
+                fieldId,
+                imageData: software.imageData || null,
+                price: typeof software.price === 'number' ? software.price : 0,
+            };
+        });
     } catch (err) {
         console.error('Failed to fetch softwares', err);
     }
