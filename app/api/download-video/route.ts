@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
+import { createReadStream, existsSync } from 'node:fs';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import ffmpegPath from 'ffmpeg-static';
+import youtubeDl from 'youtube-dl-exec';
+
+export const runtime = 'nodejs';
 
 interface DownloadRequest {
     url: string;
@@ -9,7 +17,7 @@ interface DownloadRequest {
 
 /**
  * Download video using Social Media Video Downloader API (RapidAPI)
- * Supports: YouTube, Facebook, TikTok, Instagram
+ * Supports: YouTube, Facebook, TikTok, Instagram via RapidAPI; Bilibili via yt-dlp
  * 
  * Setup Instructions:
  * 1. Go to https://rapidapi.com/
@@ -25,10 +33,22 @@ const API_BASE_URL = `https://${API_HOST}`;
 const RAPID_API_TIMEOUT_MS = 120000;
 const TIKTOK_TIMEOUT_MS = 120000;
 const DOWNLOAD_TIMEOUT_MS = 60000;
+const BILIBILI_TIMEOUT_MS = 120000;
 const DOWNLOAD_URL_CACHE_TTL_MS = 90 * 1000;
 const MAX_RETRIES = 2;
+const bundledYtDlpPath = path.join(
+    process.cwd(),
+    'node_modules',
+    'youtube-dl-exec',
+    'bin',
+    process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp',
+);
+const ytDlpPath = process.env.YT_DLP_PATH?.trim()
+    || (existsSync(bundledYtDlpPath) ? bundledYtDlpPath : process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
+const runYtDlp = youtubeDl.create(ytDlpPath);
+let ytDlpUpdatePromise: Promise<void> | null = null;
 
-type PlatformKey = 'tiktok' | 'facebook' | 'instagram' | 'youtube';
+type PlatformKey = 'tiktok' | 'facebook' | 'instagram' | 'youtube' | 'bilibili';
 
 interface DownloadUrlCacheEntry {
     downloadUrl: string;
@@ -220,7 +240,7 @@ async function fetchVideoMetadata(platformKey: PlatformKey, url: string): Promis
             }, 'youtube');
         }
         default:
-            throw new Error(`Platform ${platformKey} not supported. Supported: TikTok, Facebook, Instagram, YouTube`);
+            throw new Error(`Platform ${platformKey} not supported. Supported: TikTok, Facebook, Instagram, YouTube, Bilibili`);
     }
 }
 
@@ -230,7 +250,119 @@ function normalizePlatform(platform: string): PlatformKey {
     if (platformLower.includes('facebook')) return 'facebook';
     if (platformLower.includes('instagram')) return 'instagram';
     if (platformLower.includes('youtube')) return 'youtube';
-    throw new Error(`Platform ${platform} not supported. Supported: TikTok, Facebook, Instagram, YouTube`);
+    if (platformLower.includes('bilibili')) return 'bilibili';
+    throw new Error(`Platform ${platform} not supported. Supported: TikTok, Facebook, Instagram, YouTube, Bilibili`);
+}
+
+function isBilibiliUrl(url: string): boolean {
+    const { hostname, protocol } = new URL(url);
+    const host = hostname.toLowerCase();
+    const isSupportedHost =
+        host === 'bilibili.com'
+        || host.endsWith('.bilibili.com')
+        || host === 'bilibili.tv'
+        || host.endsWith('.bilibili.tv')
+        || host === 'b23.tv'
+        || host.endsWith('.b23.tv');
+
+    return isSupportedHost && (protocol === 'https:' || protocol === 'http:');
+}
+
+function updateYtDlp(): Promise<void> {
+    if (!ytDlpUpdatePromise) {
+        ytDlpUpdatePromise = youtubeDl.update(ytDlpPath)
+            .then(() => undefined)
+            .finally(() => {
+                ytDlpUpdatePromise = null;
+            });
+    }
+
+    return ytDlpUpdatePromise;
+}
+
+async function downloadBilibiliVideo(url: string, fileName: string): Promise<Response> {
+    if (!isBilibiliUrl(url)) {
+        throw new Error('Vui lòng nhập URL từ bilibili.com, bilibili.tv hoặc b23.tv.');
+    }
+
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), 'bilibili-download-'));
+
+    try {
+        const outputTemplate = path.join(tempDir, 'video.%(ext)s');
+        const options = {
+            format: 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
+            mergeOutputFormat: 'mp4',
+            noPlaylist: true,
+            noWarnings: true,
+            quiet: true,
+            ignoreConfig: true,
+            maxFilesize: '500M',
+            output: outputTemplate,
+            ...(ffmpegPath ? { ffmpegLocation: ffmpegPath } : {}),
+        };
+        const runDownload = () => runYtDlp(url, options, { timeout: BILIBILI_TIMEOUT_MS });
+
+        try {
+            await runDownload();
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            if (!errorMessage.includes('412')) throw error;
+
+            console.warn('[Download] Bilibili returned HTTP 412; updating yt-dlp and retrying once.');
+            try {
+                await updateYtDlp();
+            } catch (updateError) {
+                const updateMessage = updateError instanceof Error ? updateError.message : String(updateError);
+                throw new Error(`Bilibili returned HTTP 412 and yt-dlp could not be updated: ${updateMessage}`);
+            }
+            await runDownload();
+        }
+
+        const outputFiles = await readdir(tempDir);
+        const videoFile = outputFiles.find((file) => file.toLowerCase().endsWith('.mp4'));
+        if (!videoFile) {
+            throw new Error('yt-dlp did not produce an MP4 video file.');
+        }
+
+        const videoPath = path.join(tempDir, videoFile);
+        const fileSize = (await stat(videoPath)).size;
+        const fileStream = createReadStream(videoPath);
+        fileStream.once('close', () => {
+            void rm(tempDir, { recursive: true, force: true }).catch((error: unknown) => {
+                console.error('[Download] Failed to remove temporary Bilibili files:', error);
+            });
+        });
+        const iterator = fileStream[Symbol.asyncIterator]();
+        const responseBody = new ReadableStream<Uint8Array>({
+            async pull(controller) {
+                try {
+                    const { value, done } = await iterator.next();
+                    if (done) {
+                        controller.close();
+                    } else {
+                        controller.enqueue(new Uint8Array(value));
+                    }
+                } catch (error) {
+                    controller.error(error);
+                }
+            },
+            cancel() {
+                fileStream.destroy();
+            },
+        });
+
+        return new Response(responseBody, {
+            headers: {
+                'Content-Type': 'video/mp4',
+                'Content-Disposition': `attachment; filename="${fileName}"`,
+                'Content-Length': String(fileSize),
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+            },
+        });
+    } catch (error) {
+        await rm(tempDir, { recursive: true, force: true });
+        throw error;
+    }
 }
 
 // Prefer medium quality for faster downloads while keeping acceptable quality.
@@ -621,12 +753,23 @@ export async function POST(request: NextRequest) {
 
         console.log(`[Download] Starting download for ${platform}: ${url}`);
 
+        const platformKey = normalizePlatform(platform);
+        const timestamp = new Date().toISOString().slice(0, 10);
+        const fileName = `video_${platformKey}_${timestamp}.mp4`;
+
+        if (platformKey === 'bilibili') {
+            if (mode !== 'proxy') {
+                return NextResponse.json(
+                    { message: 'Bilibili cần tải qua proxy; hãy gửi yêu cầu với mode="proxy".' },
+                    { status: 400 },
+                );
+            }
+
+            return await downloadBilibiliVideo(url, fileName);
+        }
+
         // Get download URL from external service
         const downloadUrl = await getVideoDownloadUrl(url, platform);
-
-        // Generate filename
-        const timestamp = new Date().toISOString().slice(0, 10);
-        const fileName = `video_${platform.toLowerCase()}_${timestamp}.mp4`;
 
         if (mode === 'direct') {
             console.log('[Download] Returning direct URL mode for faster client-side download');
@@ -644,7 +787,14 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         console.error('[Download] Error:', error);
 
-        const errorMessage = error instanceof Error ? error.message : 'Lỗi không xác định';
+        const errorDetails = error && typeof error === 'object'
+            ? error as { code?: unknown; path?: unknown; message?: unknown }
+            : null;
+        const errorMessage = error instanceof Error && error.message.trim()
+            ? error.message
+            : errorDetails?.code === 'ENOENT'
+                ? `yt-dlp executable not found at ${String(errorDetails.path || ytDlpPath)}`
+                : 'Lỗi không xác định';
 
         // Provide helpful error messages
         let userMessage = `Lỗi khi tải video: ${errorMessage}`;
@@ -654,8 +804,20 @@ export async function POST(request: NextRequest) {
             userMessage = 'Máy chủ chưa được cấu hình. Vui lòng:\n1. Đăng ký tại https://rapidapi.com/\n2. Tìm "Social Media Video Downloader" API\n3. Sao chép API key vào .env.local (RAPID_API_KEY)\n4. Khởi động lại server';
             statusCode = 503;
         } else if (errorMessage.includes('not supported')) {
-            userMessage = 'Platform không được hỗ trợ. Vui lòng dùng: TikTok, Facebook, Instagram hoặc YouTube.';
+            userMessage = 'Platform không được hỗ trợ. Vui lòng dùng: TikTok, Facebook, Instagram, YouTube hoặc Bilibili.';
             statusCode = 400;
+        } else if (errorMessage.includes('yt-dlp executable not found')) {
+            userMessage = 'Máy chủ chưa tìm thấy yt-dlp. Hãy cài yt-dlp hoặc đặt biến môi trường YT_DLP_PATH trỏ đến file thực thi.';
+            statusCode = 503;
+        } else if (errorMessage.includes('Vui lòng nhập URL từ')) {
+            userMessage = errorMessage;
+            statusCode = 400;
+        } else if (errorMessage.includes('yt-dlp did not produce')) {
+            userMessage = 'Không thể trích xuất video Bilibili. Video có thể riêng tư, không khả dụng hoặc cần đăng nhập.';
+            statusCode = 400;
+        } else if (errorMessage.includes('412')) {
+            userMessage = 'Bilibili từ chối yêu cầu lấy thông tin video (HTTP 412). Máy chủ đã thử cập nhật yt-dlp nhưng vẫn không thành công. Hãy cập nhật yt-dlp thủ công, thử lại sau hoặc kiểm tra giới hạn truy cập theo IP/tài khoản của Bilibili.';
+            statusCode = 503;
         } else if (errorMessage.includes('failed to extract media') || errorMessage.includes('unavailable')) {
             userMessage = 'Không thể lấy video. Video có thể:\n- Đã bị xóa hoặc đã hết hạn\n- Là video riêng tư\n- Bị giới hạn theo vùng\n- API không hỗ trợ loại video này\n\nVui lòng thử với video khác.';
             statusCode = 400;
@@ -706,15 +868,16 @@ export async function GET() {
         return NextResponse.json({
             status: isConfigured ? 'ready' : 'not_configured',
             message: isConfigured
-                ? 'Video download API is ready for all 4 platforms'
-                : 'RAPID_API_KEY not configured',
+                ? 'RapidAPI downloads are ready; Bilibili uses yt-dlp'
+                : 'RAPID_API_KEY not configured; Bilibili uses yt-dlp',
             service: 'Social Media Video Downloader (RapidAPI)',
-            supportedPlatforms: ['TikTok', 'Facebook', 'Instagram', 'YouTube'],
+            supportedPlatforms: ['TikTok', 'Facebook', 'Instagram', 'YouTube', 'Bilibili'],
             apiEndpoints: {
                 tiktok: `${API_BASE_URL}/tiktok/v3/post/details`,
                 facebook: `${API_BASE_URL}/facebook/v3/post/details`,
                 instagram: `${API_BASE_URL}/instagram/v3/media/post/details`,
                 youtube: `${API_BASE_URL}/youtube/v3/video/details`,
+                bilibili: 'yt-dlp',
             },
             apiKeyStatus: {
                 configured: isConfigured,

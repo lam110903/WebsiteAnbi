@@ -35,11 +35,30 @@ function DownloadVideos() {
         { name: 'TikTok', icon: '/images/tiktok_gif.gif', pattern: 'tiktok.com|vm.tiktok' },
         { name: 'Instagram', icon: '/images/ig_gif.gif', pattern: 'instagram.com' },
         { name: 'YouTube', icon: '/images/youtube_gif.gif', pattern: 'youtube.com|youtu.be' },
+        { name: 'Bilibili', icon: null, pattern: 'bilibili.com|bilibili.tv|b23.tv' },
     ];
 
     const detectPlatform = (url: string) => {
+        let hostname: string;
+        try {
+            hostname = new URL(url).hostname.toLowerCase();
+        } catch {
+            return null;
+        }
+
+        if (
+            hostname === 'bilibili.com'
+            || hostname.endsWith('.bilibili.com')
+            || hostname === 'bilibili.tv'
+            || hostname.endsWith('.bilibili.tv')
+            || hostname === 'b23.tv'
+            || hostname.endsWith('.b23.tv')
+        ) {
+            return 'Bilibili';
+        }
+
         for (const platform of supportedPlatforms) {
-            if (new RegExp(platform.pattern).test(url)) {
+            if (platform.pattern && new RegExp(platform.pattern, 'i').test(hostname)) {
                 return platform.name;
             }
         }
@@ -60,7 +79,7 @@ function DownloadVideos() {
 
         const platform = detectPlatform(videoUrl);
         if (!platform) {
-            setMessage({ type: 'error', text: 'Link không được hỗ trợ. Vui lòng sử dụng link từ Facebook, TikTok, Instagram hoặc YouTube' });
+            setMessage({ type: 'error', text: 'Link không được hỗ trợ. Vui lòng sử dụng link từ Facebook, TikTok, Instagram, YouTube hoặc Bilibili' });
             return;
         }
 
@@ -72,33 +91,35 @@ function DownloadVideos() {
             const fallbackFileName = `video_${platform.toLowerCase()}_${timestamp}.mp4`;
 
             // Prefer direct mode on production to avoid proxy stream interruptions (ERR_FAILED 200).
-            const directResponse = await fetch('/api/download-video', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    url: videoUrl,
-                    platform: platform,
-                    mode: 'direct',
-                }),
-            });
+            if (platform !== 'Bilibili') {
+                const directResponse = await fetch('/api/download-video', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        url: videoUrl,
+                        platform: platform,
+                        mode: 'direct',
+                    }),
+                });
 
-            if (directResponse.ok) {
-                const directPayload = (await directResponse.json()) as DownloadApiSuccess;
-                if (directPayload.downloadUrl) {
-                    const a = document.createElement('a');
-                    a.href = directPayload.downloadUrl;
-                    a.target = '_blank';
-                    a.rel = 'noopener noreferrer';
-                    a.download = directPayload.fileName || fallbackFileName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
+                if (directResponse.ok) {
+                    const directPayload = (await directResponse.json()) as DownloadApiSuccess;
+                    if (directPayload.downloadUrl) {
+                        const a = document.createElement('a');
+                        a.href = directPayload.downloadUrl;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.download = directPayload.fileName || fallbackFileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
 
-                    setMessage({ type: 'success', text: 'Đã lấy link tải thành công!' });
-                    setVideoUrl('');
-                    return;
+                        setMessage({ type: 'success', text: 'Đã lấy link tải thành công!' });
+                        setVideoUrl('');
+                        return;
+                    }
                 }
             }
 
@@ -196,11 +217,15 @@ function DownloadVideos() {
                     {/* Supported Platforms */}
                     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
                         <h2 className="text-lg font-semibold text-gray-900 mb-4">Nền tảng được hỗ trợ</h2>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                             {supportedPlatforms.map((platform) => (
                                 <div key={platform.name} className="bg-linear-to-br from-orange-50 to-orange-100 rounded-lg p-4 text-center border-2 border-orange-200 flex flex-col items-center justify-center">
                                     <div className="w-12 h-12 mb-2 relative">
-                                        <Image src={platform.icon} alt={platform.name} fill className="object-contain" />
+                                        {platform.icon ? (
+                                            <Image src={platform.icon} alt={platform.name} fill className="object-contain" />
+                                        ) : (
+                                            <span className="flex h-full w-full items-center justify-center rounded-lg bg-[#00a1d6] text-sm font-bold text-white">B站</span>
+                                        )}
                                     </div>
                                     <p className="font-semibold text-gray-900">{platform.name}</p>
                                 </div>
@@ -219,7 +244,7 @@ function DownloadVideos() {
                                     setVideoUrl(e.target.value);
                                     setMessage(null);
                                 }}
-                                placeholder="Ví dụ: https://www.facebook.com/video/..."
+                                placeholder="Ví dụ: https://www.facebook.com/video/... hoặc https://www.bilibili.com/video/..."
                                 className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-orange-500 transition"
                                 onKeyPress={(e) => e.key === 'Enter' && handleDownload()}
                             />
@@ -271,7 +296,7 @@ function DownloadVideos() {
                     <div className="bg-blue-50 border-l-4 border-blue-500 rounded-lg p-6">
                         <h3 className="font-semibold text-blue-900 mb-3">📌 Hướng dẫn sử dụng</h3>
                         <ul className="space-y-2 text-blue-800 text-sm">
-                            <li>1. Sao chép link video từ Facebook, TikTok, Instagram hoặc YouTube</li>
+                            <li>1. Sao chép link video từ Facebook, TikTok, Instagram, YouTube hoặc Bilibili</li>
                             <li>2. Trước khi dán link vui lòng tùy chỉnh âm lượng của video sẽ tải xuống</li>
                             <li>3. Dán link vào ô nhập liệu phía trên hoặc click nút &quot;Dán link&quot;</li>
                             <li>4. Click nút &quot;Tải Video&quot; để bắt đầu tải</li>

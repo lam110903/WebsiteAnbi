@@ -2,12 +2,13 @@
 
 ## Current Status
 
-The UI is fully functional and ready to accept video links. However, the backend API needs to be configured with a video download library.
+The UI supports Facebook, TikTok, Instagram, YouTube, and Bilibili. Facebook, TikTok,
+Instagram, and YouTube require the configured RapidAPI service; Bilibili uses yt-dlp.
 
 ## Frontend Implementation ✅
 
 - Video link input form
-- Platform detection (Facebook, TikTok, Instagram, YouTube)
+- Platform detection (Facebook, TikTok, Instagram, YouTube, Bilibili)
 - Paste from clipboard functionality
 - Error handling and user feedback
 - Responsive design
@@ -15,6 +16,18 @@ The UI is fully functional and ready to accept video links. However, the backend
 ## Backend Implementation Required ⚠️
 
 To make the video download feature work, you need to set up one of these solutions:
+
+### Bilibili
+
+Bilibili downloads use the existing `youtube-dl-exec` dependency and do not require
+`RAPID_API_KEY`. The server must have a working `yt-dlp` binary and FFmpeg available.
+The Docker image installs yt-dlp, and the application uses its `ffmpeg-static`
+dependency for stream merging. Bilibili downloads are streamed through the API, so
+the server must allow the download to run for up to two minutes and have temporary
+disk space for videos up to 500 MB. Vercel and other serverless hosts may not support
+this long-running, disk-backed flow. If Bilibili responds with HTTP 412, the API
+updates yt-dlp once and retries; set `YT_DLP_PATH` to a current yt-dlp executable if
+the bundled version cannot update or the host blocks updates.
 
 ### Option 1: Using yt-dlp (Recommended)
 

@@ -103,6 +103,34 @@ header {
   flex: 0 0 50%;
 }
 
+@keyframes design-slide-banner {
+  0%,
+  27% {
+    transform: translateX(0);
+  }
+  33%,
+  60% {
+    transform: translateX(-25%);
+  }
+  67%,
+  93% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(-75%);
+  }
+}
+
+.design-slide-banner-track {
+  animation: design-slide-banner 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .design-slide-banner-track {
+    animation-duration: 16s;
+  }
+}
+
 /* Hide scrollbar for Chrome, Safari and Opera */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;

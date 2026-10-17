@@ -12,6 +12,7 @@ import {
     TrendingUp,
     Cpu,
     CreditCard,
+    Layers,
 } from 'lucide-react';
 import Profile from './Profile';
 import NotificationDropdown from '../ui/forum/NotificationDropdown';
@@ -23,6 +24,7 @@ const SERVICE_ICONS: Record<string, React.ElementType> = {
     "/services/design-web": Monitor,
     "/services/design-software": Code2,
     "/services/dich-vu-seo": TrendingUp,
+    "/services/design-slide": Layers,
 };
 const PRODUCT_ICONS: Record<string, React.ElementType> = {
     "/product/linh-kien": Cpu,
@@ -217,6 +219,7 @@ function Header() {
             { href: "/services/design-web", label: "Thiết Kế Website" },
             { href: "/services/design-software", label: "Lập Trình Phần Mềm" },
             { href: "/services/dich-vu-seo", label: "Dịch Vụ SEO" },
+            { href: "/services/design-slide", label: "Thiết Kế Slide" },
         ],
         products: [
             { href: "/product/linh-kien", label: "Phụ kiện & Linh kiện" },

@@ -78,6 +78,7 @@ function Webcontact() {
         { value: 'thiet-ke-website', label: 'Thiết kế Website' },
         { value: 'thiet-ke-crm-erp', label: 'Thiết kế CRM - ERP...' },
         { value: 'dich-vu-seo', label: 'Dịch vụ SEO' },
+        { value: 'thiet-ke-slide', label: 'Thiết kế Slide' },
         // { value: 'san-pham-so', label: 'Sản Phẩm Số' },
         // { value: 'phan-cung-thiet-bi', label: 'Phần cứng Thiết Bị' },
     ];
@@ -87,6 +88,7 @@ function Webcontact() {
         { value: 'goi-co-ban', label: 'Gói Cơ Bản - 3 Triệu' },
         { value: 'goi-nang-cao', label: 'Gói Nâng Cao - 7-10 Triệu' },
         { value: 'goi-cao-cap', label: 'Gói Cao Cấp - 15-20 Triệu' },
+        { value: 'goi-thiet-ke-slide', label: 'Gói Thiết Kế Slide - 5.000đ/slide' },
         { value: 'goi-tuy-chinh', label: 'Gói Tùy Chỉnh - Liên hệ báo giá' },
     ];
 
