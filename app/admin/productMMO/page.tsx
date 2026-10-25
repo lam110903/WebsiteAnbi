@@ -37,6 +37,7 @@ interface Variant {
     originalPrice: number;
     images: string[];
     inventory: number;
+    isOutOfStock?: boolean;
 }
 
 function ProductMMOPage() {
@@ -45,6 +46,7 @@ function ProductMMOPage() {
     const [isOpen, setIsOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [updatingVariantIndex, setUpdatingVariantIndex] = useState<number | null>(null);
     const [variantTitle, setVariantTitle] = useState('');
     const [variantName, setVariantName] = useState('');
     const [variantSellingPrice, setVariantSellingPrice] = useState(0);
@@ -107,6 +109,61 @@ function ProductMMOPage() {
         } catch (error) {
             console.error('Error fetching products:', error);
             alert('Lỗi khi tải danh sách sản phẩm');
+        }
+    };
+
+    const toggleVariantOutOfStock = async (index: number) => {
+        const variant = formData.variants?.[index];
+        if (!variant) return;
+
+        const isOutOfStock = !variant.isOutOfStock;
+        if (!editingId) {
+            setFormData(prev => ({
+                ...prev,
+                variants: prev.variants?.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, isOutOfStock } : item
+                )
+            }));
+            return;
+        }
+
+        setUpdatingVariantIndex(index);
+        try {
+            const response = await fetch(`/api/admin/products-mmo/${editingId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'update',
+                    variantIndex: index,
+                    variantData: { ...variant, isOutOfStock }
+                })
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Không thể cập nhật trạng thái loại sản phẩm');
+            }
+
+            setFormData(prev => ({
+                ...prev,
+                variants: prev.variants?.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, isOutOfStock } : item
+                )
+            }));
+            setProducts(prev => prev.map(product =>
+                product._id === editingId
+                    ? {
+                        ...product,
+                        variants: product.variants?.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, isOutOfStock } : item
+                        )
+                    }
+                    : product
+            ));
+        } catch (error) {
+            console.error('Error updating variant stock status:', error);
+            alert('Lỗi khi cập nhật trạng thái loại sản phẩm: ' + (error instanceof Error ? error.message : 'Unknown error'));
+        } finally {
+            setUpdatingVariantIndex(null);
         }
     };
 
@@ -265,7 +322,8 @@ function ProductMMOPage() {
                             sellingPrice: variantSellingPrice,
                             originalPrice: variantOriginalPrice,
                             images: [variantImage],
-                            inventory: 0
+                            inventory: updatedVariants[editingVariantIndex].inventory,
+                            isOutOfStock: updatedVariants[editingVariantIndex].isOutOfStock || false
                         };
                         return { ...prev, variants: updatedVariants };
                     });
@@ -278,7 +336,8 @@ function ProductMMOPage() {
                             sellingPrice: variantSellingPrice,
                             originalPrice: variantOriginalPrice,
                             images: [variantImage],
-                            inventory: 0
+                            inventory: formData.variants?.[editingVariantIndex]?.inventory ?? 0,
+                            isOutOfStock: formData.variants?.[editingVariantIndex]?.isOutOfStock ?? false
                         };
                         const response = await fetch(`/api/admin/products-mmo/${editingId}`, {
                             method: 'PATCH',
@@ -308,7 +367,8 @@ function ProductMMOPage() {
                             sellingPrice: variantSellingPrice,
                             originalPrice: variantOriginalPrice,
                             images: [variantImage],
-                            inventory: 0
+                            inventory: 0,
+                            isOutOfStock: false
                         }
                     ]
                 }));
@@ -875,6 +935,9 @@ function ProductMMOPage() {
                                                                             <div className="font-semibold text-gray-900">{variant.name}</div>
                                                                             <div className="text-sm text-gray-500 line-through">Giá gốc: {variant.originalPrice.toLocaleString()} đ</div>
                                                                             <div className="text-sm text-gray-700">Giá bán: {variant.sellingPrice.toLocaleString()} đ</div>
+                                                                            {variant.isOutOfStock && (
+                                                                                <div className="text-sm font-semibold text-red-600 mt-1">Hết hàng</div>
+                                                                            )}
                                                                         </>
                                                                     )}
                                                                 </div>
@@ -912,7 +975,8 @@ function ProductMMOPage() {
                                                                                                 sellingPrice: variantSellingPrice,
                                                                                                 originalPrice: variantOriginalPrice,
                                                                                                 images: [variant.images[0]],
-                                                                                                inventory: 0
+                                                                                                inventory: variant.inventory,
+                                                                                                isOutOfStock: variant.isOutOfStock || false
                                                                                             };
                                                                                             const response = await fetch(`/api/admin/products-mmo/${editingId}`, {
                                                                                                 method: 'PATCH',
@@ -974,6 +1038,19 @@ function ProductMMOPage() {
                                                                     </>
                                                                 ) : (
                                                                     <>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => toggleVariantOutOfStock(idx)}
+                                                                            disabled={updatingVariantIndex === idx}
+                                                                            className={`px-3 py-1 rounded-lg mr-2 disabled:opacity-50 ${variant.isOutOfStock
+                                                                                ? 'bg-green-600 text-white hover:bg-green-700'
+                                                                                : 'bg-orange-500 text-white hover:bg-orange-600'
+                                                                                }`}
+                                                                        >
+                                                                            {updatingVariantIndex === idx
+                                                                                ? 'Đang cập nhật...'
+                                                                                : variant.isOutOfStock ? 'Đánh dấu còn hàng' : 'Đánh dấu hết hàng'}
+                                                                        </button>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => {

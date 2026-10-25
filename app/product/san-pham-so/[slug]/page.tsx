@@ -39,6 +39,7 @@ interface Variant {
     sellingPrice: number;
     originalPrice: number;
     inventory: number;
+    isOutOfStock?: boolean;
 }
 
 interface Voucher {
@@ -803,9 +804,11 @@ function ProductDetail() {
     const variantOriginalPrice = (activeVariant?.originalPrice && activeVariant.originalPrice > 0)
         ? activeVariant.originalPrice
         : product.originalPrice;
-    const variantInventory = (activeVariant?.inventory && activeVariant.inventory > 0)
-        ? activeVariant.inventory
-        : product.inventory;
+    const variantInventory = activeVariant?.isOutOfStock
+        ? 0
+        : (activeVariant?.inventory && activeVariant.inventory > 0)
+            ? activeVariant.inventory
+            : product.inventory;
     const variantDiscount = calculateDiscount(variantOriginalPrice, variantSellingPrice);
 
     // Tính tổng giá theo số lượng
@@ -987,7 +990,9 @@ function ProductDetail() {
                                         {product.variants.map((variant) => {
                                             // Use variant price if available, otherwise use product price
                                             const vSellingPrice = (variant.sellingPrice && variant.sellingPrice > 0) ? variant.sellingPrice : product.sellingPrice;
-                                            const vInventory = (variant.inventory && variant.inventory > 0) ? variant.inventory : product.inventory;
+                                            const vInventory = variant.isOutOfStock
+                                                ? 0
+                                                : (variant.inventory && variant.inventory > 0) ? variant.inventory : product.inventory;
 
                                             return (
                                                 <button
@@ -1001,21 +1006,23 @@ function ProductDetail() {
                                                             setSelectedImage(0);
                                                         }
                                                     }}
-                                                    className={`px-4 py-2 rounded-lg border-2 font-semibold transition-all ${selectedVariant?._id === variant._id
-                                                        ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                                        : 'border-gray-300 text-gray-700 hover:border-gray-400'
-                                                        } ${vInventory === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                                    disabled={vInventory === 0}
+                                                    className={`px-4 py-2 rounded-lg border-2 font-semibold transition-all ${vInventory === 0
+                                                        ? selectedVariant?._id === variant._id
+                                                            ? 'border-gray-500 bg-gray-200 text-gray-600'
+                                                            : 'border-gray-300 bg-gray-100 text-gray-500 hover:border-gray-400'
+                                                        : selectedVariant?._id === variant._id
+                                                            ? 'border-blue-600 bg-blue-50 text-blue-700'
+                                                            : 'border-gray-300 text-gray-700 hover:border-gray-400'}`}
                                                 >
                                                     <div className="text-center">
-                                                        <div className="text-sm font-semibold text-gray-800">{variant.name}</div>
+                                                        <div className={`text-sm font-semibold ${vInventory === 0 ? 'text-gray-600' : 'text-gray-800'}`}>{variant.name}</div>
                                                         <div className="flex items-center justify-center gap-2 mt-1">
-                                                            <span className="text-sm font-bold text-red-600">
+                                                            <span className={`text-sm font-bold ${vInventory === 0 ? 'text-gray-500' : 'text-red-600'}`}>
                                                                 {vSellingPrice.toLocaleString('vi-VN')}đ
                                                             </span>
                                                         </div>
                                                         {vInventory === 0 && (
-                                                            <div className="text-[10px] text-red-600 mt-1">Hết hàng</div>
+                                                            <div className="text-[10px] text-gray-600 mt-1">Hết hàng</div>
                                                         )}
                                                     </div>
                                                 </button>

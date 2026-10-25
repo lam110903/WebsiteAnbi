@@ -17,6 +17,7 @@ export interface IProductMMO extends Document {
     originalPrice: number;
     images: string[];
     inventory: number;
+    isOutOfStock?: boolean;
   }>;
   discountCode?: string;
   discountStartDate?: string | Date;
@@ -51,7 +52,8 @@ const ProductMMOSchema: Schema = new Schema({
     sellingPrice: { type: Number, required: true },
     originalPrice: { type: Number, required: true },
     images: { type: [String], default: [] },
-    inventory: { type: Number, required: true, default: 0 }
+    inventory: { type: Number, required: true, default: 0 },
+    isOutOfStock: { type: Boolean, default: false }
   }],
   discountCode: { type: String, default: '' },
   discountStartDate: { type: Date, default: null },
