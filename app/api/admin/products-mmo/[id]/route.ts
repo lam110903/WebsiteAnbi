@@ -31,12 +31,26 @@ export async function PATCH(
             }
             update = { $set: { [`variants.${variantIndex}`]: variantData } };
         } else if (action === 'delete') {
+            const variants = { $ifNull: ['$variants', []] };
+            const remainingCount = { $subtract: [{ $size: variants }, variantIndex + 1] };
             update = [{
                 $set: {
                     variants: {
                         $concatArrays: [
-                            { $slice: ['$variants', 0, variantIndex] },
-                            { $slice: ['$variants', variantIndex + 1, { $size: '$variants' }] },
+                            {
+                                $cond: [
+                                    { $gt: [variantIndex, 0] },
+                                    { $slice: [variants, 0, variantIndex] },
+                                    [],
+                                ],
+                            },
+                            {
+                                $cond: [
+                                    { $gt: [remainingCount, 0] },
+                                    { $slice: [variants, variantIndex + 1, remainingCount] },
+                                    [],
+                                ],
+                            },
                         ],
                     },
                 },
