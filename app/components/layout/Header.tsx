@@ -532,14 +532,14 @@ function Header() {
                             unreadCount={unreadNotificationCount + systemNotificationsUnreadCount}
                             isBellActive={false}
                         />
-                        <Link href="/cart" className="relative rounded-full p-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95" aria-label="Giỏ hàng">
+                        {/* <Link href="/cart" className="relative rounded-full p-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={21} />
                             {cartCount > 0 && (
                                 <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
                                     {cartCount}
                                 </span>
                             )}
-                        </Link>
+                        </Link> */}
                     </div>
 
                     {/* MOBILE MENU BUTTON & ACTIONS */}
@@ -548,14 +548,14 @@ function Header() {
                             unreadCount={unreadNotificationCount + systemNotificationsUnreadCount}
                             isBellActive={false}
                         />
-                        <Link href="/cart" className="relative rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95" aria-label="Giỏ hàng">
+                        {/* <Link href="/cart" className="relative rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95" aria-label="Giỏ hàng">
                             <ShoppingCart size={21} />
                             {cartCount > 0 && (
                                 <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
                                     {cartCount}
                                 </span>
                             )}
-                        </Link>
+                        </Link> */}
                         <Profile texts={profileTexts} variant="compact" />
                         <button
                             type="button"

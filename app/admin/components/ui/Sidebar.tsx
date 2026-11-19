@@ -77,6 +77,8 @@ const FooterPage = lazy(() => import("../../footer/page"));
 const PageShoppe = lazy(() => import("../../shoppe/page"));
 //box
 const AdminBoxPage = lazy(() => import("../../box/page"));
+//Tarot
+const TarotPage = lazy(() => import("../../admintarot/page"));
 
 export default function Sidebar() {
     const router = useRouter();
@@ -270,6 +272,11 @@ export default function Sidebar() {
             label: "Quản lý Hộp Quà",
         },
         {
+            key: "tarot",
+            icon: Key,
+            label: "Quản lý bộ bài Tarot",
+        },
+        {
             key: "comment",
             icon: MessageCircleMore,
             label: "Quản lý Bình luận",
@@ -447,6 +454,12 @@ export default function Sidebar() {
                 return (
                     <Suspense fallback={<div>Đang tải...</div>}>
                         <AdminBoxPage />
+                    </Suspense>
+                );
+            case "tarot":
+                return (
+                    <Suspense fallback={<div>Đang tải...</div>}>
+                        <TarotPage />
                     </Suspense>
                 );
             case "comment":
