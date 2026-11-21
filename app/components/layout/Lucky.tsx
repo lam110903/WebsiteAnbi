@@ -8,6 +8,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
     const [showText, setShowText] = useState(false);
     const [showWheel, setShowWheel] = useState(true);
     const [showBox, setShowBox] = useState(true);
+    const [showTarot, setShowTarot] = useState(true);
 
     useEffect(() => {
         let hideTimer: ReturnType<typeof setTimeout>;
@@ -27,7 +28,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
 
     return (
         <>
-            {(showWheel || showBox) && (
+            {(showWheel || showBox || showTarot) && (
                 <div
                     className="fixed z-50 flex items-center flex-row-reverse group"
                     style={{
@@ -77,6 +78,34 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                             </>
                         )}
                     </div>
+
+                    {showTarot && (
+                        <div className="absolute -top-56 right-0 z-20 h-24 w-24 md:-right-2">
+                            <Link
+                                href="/GiftTarot"
+                                aria-label="Mở trò chơi Tarot"
+                                className="block h-full w-full transition-transform duration-300 hover:scale-110"
+                            >
+                                <Image
+                                    src="/giftarot.gif"
+                                    alt=""
+                                    width={96}
+                                    height={96}
+                                    unoptimized
+                                    className="h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(168,85,247,0.55)]"
+                                />
+                            </Link>
+                            <button
+                                type="button"
+                                aria-label="Đóng trò chơi Tarot"
+                                title="Đóng trò chơi Tarot"
+                                onClick={() => setShowTarot(false)}
+                                className="absolute -top-1 -right-1 z-30 flex h-6 w-6 items-center justify-center bg-transparent text-2xl font-normal leading-none text-black hover:bg-transparent"
+                            >
+                                ×
+                            </button>
+                        </div>
+                    )}
 
                     {showBox && (
                         <div className="absolute -top-[7.5rem] right-0 z-20 h-24 w-24 md:-right-2">

@@ -36,6 +36,7 @@ export default function PageShoppe() {
     const pageSize = 5;
     const [query, setQuery] = useState('');
     const [refreshing, setRefreshing] = useState(false);
+    const [deletingExpired, setDeletingExpired] = useState(false);
     const [progressModal, setProgressModal] = useState<{ open: boolean; id?: string; steps: { title: string; link: string }[] }>({ open: false, id: undefined, steps: [] });
     const [detailsModal, setDetailsModal] = useState<{ open: boolean; id?: string; metrics: { clicks: number; orders: number; successfulOrders: number; cancelledOrders: number; videos: number; images: number; estimatedCommission: number } }>({ open: false, id: undefined, metrics: { clicks: 0, orders: 0, successfulOrders: 0, cancelledOrders: 0, videos: 0, images: 0, estimatedCommission: 0 } });
     const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -148,6 +149,26 @@ export default function PageShoppe() {
         } catch (err) {
             alert('Xóa thất bại');
             console.error(err);
+        }
+    };
+
+    const handleDeleteExpired = async () => {
+        if (!confirm('Xóa vĩnh viễn tất cả đơn đã tạo hơn 30 ngày trước? Thao tác này không thể hoàn tác.')) return;
+        setDeletingExpired(true);
+        try {
+            const res = await fetchWithAuth('/api/auto-link/admin/delete-expired', { method: 'POST' });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result?.error || `Request failed ${res.status}`);
+            }
+            alert(`Đã xóa ${result.deletedCount} đơn cũ hơn 30 ngày.`);
+            await fetchRecords();
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Xóa đơn cũ thất bại';
+            alert(message);
+            console.error('handleDeleteExpired error:', err);
+        } finally {
+            setDeletingExpired(false);
         }
     };
 
@@ -282,6 +303,12 @@ export default function PageShoppe() {
                         onClick={() => { setRefreshing(true); fetchRecords().finally(() => setRefreshing(false)); }}
                         className="px-3 py-2 bg-slate-800 text-white rounded-md text-sm shadow-sm hover:bg-slate-700"
                     >{refreshing ? 'Đang...' : 'Làm mới'}</button>
+                    <button
+                        onClick={handleDeleteExpired}
+                        disabled={deletingExpired}
+                        title="Xóa vĩnh viễn các đơn đã tạo hơn 30 ngày trước"
+                        className="px-3 py-2 bg-red-600 text-white rounded-md text-sm shadow-sm hover:bg-red-700 disabled:opacity-50"
+                    >{deletingExpired ? 'Đang xóa...' : 'Xóa đơn > 30 ngày'}</button>
                 </div>
             </div>
 

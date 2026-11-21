@@ -18,9 +18,13 @@ export default function Loading({ onComplete }: LoadingProps) {
         void audio.play().then(() => {
             setAutoplayBlocked(false)
         }).catch((error: unknown) => {
-            if (error instanceof DOMException && error.name === 'NotAllowedError') {
-                setAutoplayBlocked(true)
-                return
+            if (error instanceof DOMException) {
+                if (error.name === 'NotAllowedError') {
+                    setAutoplayBlocked(true)
+                    return
+                }
+
+                if (error.name === 'AbortError') return
             }
 
             console.error('Không thể phát nhạc màn hình chờ Tarot:', error)
