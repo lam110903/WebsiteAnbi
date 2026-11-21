@@ -1,5 +1,6 @@
 'use client'
 import React from 'react'
+import Link from 'next/link'
 import Header from '@/app/components/layout/Header'
 import Footer from '@/app/components/layout/Footer'
 
@@ -15,7 +16,7 @@ function CancelPage() {
                     </svg>
                     <h1 style={{ color: '#ff4d4f', fontSize: 28, marginBottom: 8 }}>Thanh toán đã bị hủy</h1>
                     <p style={{ color: '#555', marginBottom: 16 }}>Bạn đã hủy giao dịch hoặc giao dịch không thành công.<br />Nếu cần hỗ trợ, vui lòng liên hệ hotline hoặc thử lại.</p>
-                    <a href="/topup" style={{ color: '#0070f3', textDecoration: 'underline', fontWeight: 500 }}>Quay lại trang nạp tiền</a>
+                    <Link href="/topup" style={{ color: '#0070f3', textDecoration: 'underline', fontWeight: 500 }}>Quay lại trang nạp tiền</Link>
                 </div>
             </main>
             <Footer />
