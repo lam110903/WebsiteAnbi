@@ -33,7 +33,8 @@ export async function POST(req: NextRequest) {
   try {
     await connectDB();
     const body = await req.json();
-    const { productId, userId, userName, userEmail, userAvatar, content, productName } = body;
+    const { productId, userId, userName, userEmail, userAvatar, content, productName, rating } = body;
+    const submittedCreatedAt = body.createdAt;
 
     // Validate
     if (!productId || !userId || !userName || !userEmail || !content) {
@@ -41,6 +42,31 @@ export async function POST(req: NextRequest) {
         { error: 'Thiếu thông tin bắt buộc' },
         { status: 400 }
       );
+    }
+
+    if (rating !== undefined && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+      return NextResponse.json(
+        { error: 'Số sao phải là số nguyên từ 1 đến 5' },
+        { status: 400 }
+      );
+    }
+
+    let createdAt: Date | undefined;
+    if (submittedCreatedAt !== undefined) {
+      if (typeof submittedCreatedAt !== 'string') {
+        return NextResponse.json(
+          { error: 'Ngày giờ không hợp lệ' },
+          { status: 400 }
+        );
+      }
+
+      createdAt = new Date(submittedCreatedAt);
+      if (Number.isNaN(createdAt.getTime())) {
+        return NextResponse.json(
+          { error: 'Ngày giờ không hợp lệ' },
+          { status: 400 }
+        );
+      }
     }
 
     // Nếu không có tên sản phẩm, lấy từ database
@@ -72,6 +98,8 @@ export async function POST(req: NextRequest) {
       userEmail,
       userAvatar,
       content,
+      ...(rating !== undefined && { rating }),
+      ...(createdAt && { createdAt }),
       replies: [],
     });
 

@@ -12,7 +12,7 @@ import { FiHeart, FiShare2 } from 'react-icons/fi';
 import { CreditCard } from 'lucide-react';
 import { sanitizeDescriptionHTML } from '@/lib/htmlSanitizer';
 import Comment from '@/app/components/ui/sanphamso/Comment';
-
+import Evaluate from '@/app/components/ui/sanphamso/Evaluate';
 interface Product {
     _id?: string;
     name: string;
@@ -1317,7 +1317,7 @@ function ProductDetailClient() {
                             `}</style>
                         </div>
                     )}
-
+                    <Comment productId={product?._id || ''} productName={product?.name} />
                     {/* Related Products */}
                     {relatedProducts.length > 0 && (
                         <div className="mb-16">
@@ -1395,7 +1395,9 @@ function ProductDetailClient() {
                     onGoogleSignInRedirect={async () => { await signInWithGoogleRedirect(); }}
                 />
             )}
-            <Comment productId={product?._id || ''} productName={product?.name} />
+
+            {/* <Evaluate /> */}
+            {/* <Comment productId={product?._id || ''} productName={product?.name} /> */}
             <Footer />
         </div>
     );

@@ -1,11 +1,17 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Trash2, Edit2, Plus, X } from 'lucide-react';
+import { Trash2, Edit2, Plus, X, Star } from 'lucide-react';
 import Image from 'next/image';
 
 // Admin constants
 const ADMIN_NAME = 'CSKH - Anbi';
 const ADMIN_AVATAR_URL = '/logo1.png';
+const RATING_LABELS = ['', 'Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Tuyệt vời'];
+
+function getLocalDateTimeValue(date: Date = new Date()) {
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 16);
+}
 
 interface Reply {
     _id: string;
@@ -26,6 +32,7 @@ interface Comment {
     userEmail: string;
     userAvatar?: string;
     content: string;
+    rating?: number;
     replies?: Reply[];
     isEdited?: boolean;
     createdAt: string;
@@ -48,6 +55,8 @@ function CommentMMOAdminPage() {
         userName: 'Admin User',
         userEmail: 'admin@test.com',
         content: '',
+        rating: 5,
+        createdAt: getLocalDateTimeValue(),
     });
     const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
     const [replyingToId, setReplyingToId] = useState<string | null>(null);
@@ -191,6 +200,12 @@ function CommentMMOAdminPage() {
             return;
         }
 
+        const createdAt = new Date(newComment.createdAt);
+        if (Number.isNaN(createdAt.getTime())) {
+            alert('Vui lòng chọn ngày giờ hợp lệ');
+            return;
+        }
+
         try {
             const res = await fetch('/api/commentMMO', {
                 method: 'POST',
@@ -203,6 +218,8 @@ function CommentMMOAdminPage() {
                     userEmail: newComment.userEmail,
                     userAvatar: '',
                     content: newComment.content,
+                    rating: newComment.rating,
+                    createdAt: createdAt.toISOString(),
                 }),
             });
 
@@ -215,6 +232,8 @@ function CommentMMOAdminPage() {
                     userName: 'Admin User',
                     userEmail: 'admin@test.com',
                     content: '',
+                    rating: 5,
+                    createdAt: getLocalDateTimeValue(),
                 });
                 setShowAddModal(false);
                 alert('Thêm bình luận thành công');
@@ -293,7 +312,13 @@ function CommentMMOAdminPage() {
             <div className="flex justify-between items-center mb-6">
                 <h2 className="text-2xl font-bold">Quản lý bình luận MMO</h2>
                 <button
-                    onClick={() => setShowAddModal(true)}
+                    onClick={() => {
+                        setNewComment((current) => ({
+                            ...current,
+                            createdAt: getLocalDateTimeValue(),
+                        }));
+                        setShowAddModal(true);
+                    }}
                     className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg flex items-center gap-2 transition"
                 >
                     <Plus size={18} /> Thêm bình luận ảo
@@ -421,6 +446,49 @@ function CommentMMOAdminPage() {
                             </div>
 
                             <div>
+                                <label className="block text-sm font-medium mb-2">Đánh giá</label>
+                                <div className="flex items-center gap-1">
+                                    {[1, 2, 3, 4, 5].map((rating) => (
+                                        <button
+                                            key={rating}
+                                            type="button"
+                                            onClick={() => setNewComment({ ...newComment, rating })}
+                                            aria-label={`${rating} sao - ${RATING_LABELS[rating]}`}
+                                            aria-pressed={newComment.rating === rating}
+                                            className="rounded p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                                        >
+                                            <Star
+                                                size={26}
+                                                className={rating <= newComment.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}
+                                            />
+                                        </button>
+                                    ))}
+                                    <span className="ml-2 text-sm font-medium text-amber-700">
+                                        {newComment.rating} sao - {RATING_LABELS[newComment.rating]}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="comment-created-at" className="block text-sm font-medium mb-1">
+                                    Ngày giờ hiển thị
+                                </label>
+                                <input
+                                    id="comment-created-at"
+                                    type="datetime-local"
+                                    required
+                                    value={newComment.createdAt}
+                                    onChange={(e) =>
+                                        setNewComment({ ...newComment, createdAt: e.target.value })
+                                    }
+                                    className="w-full p-2 border border-gray-300 rounded text-sm"
+                                />
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Mặc định là thời điểm hiện tại; có thể chỉnh lại trước khi thêm.
+                                </p>
+                            </div>
+
+                            <div>
                                 <label className="block text-sm font-medium mb-1">Nội dung bình luận</label>
                                 <textarea
                                     value={newComment.content}
@@ -473,6 +541,22 @@ function CommentMMOAdminPage() {
                                             <span className="text-xs text-gray-500">(đã chỉnh sửa)</span>
                                         )}
                                     </div>
+                                    {typeof comment.rating === 'number' && comment.rating >= 1 && comment.rating <= 5 && (
+                                        <div className="mt-1 flex items-center gap-1" aria-label={`${comment.rating} trên 5 sao`}>
+                                            <div className="flex items-center gap-0.5">
+                                                {[1, 2, 3, 4, 5].map((star) => (
+                                                    <Star
+                                                        key={star}
+                                                        size={14}
+                                                        className={star <= (comment.rating ?? 0) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}
+                                                    />
+                                                ))}
+                                            </div>
+                                            <span className="text-xs font-medium text-amber-700">
+                                                {comment.rating}/5 · {RATING_LABELS[comment.rating]}
+                                            </span>
+                                        </div>
+                                    )}
                                     <p className="text-xs text-gray-500 mt-1">{formatDate(comment.createdAt)}</p>
                                     <p className="text-xs text-gray-400">{comment.userEmail}</p>
                                 </div>
