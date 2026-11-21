@@ -79,7 +79,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                         )}
                     </div>
 
-                    {showTarot && (
+                    {/* {showTarot && (
                         <div className="absolute -top-56 right-0 z-20 h-24 w-24 md:-right-2">
                             <Link
                                 href="/GiftTarot"
@@ -105,7 +105,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                                 ×
                             </button>
                         </div>
-                    )}
+                    )} */}
 
                     {showBox && (
                         <div className="absolute -top-[7.5rem] right-0 z-20 h-24 w-24 md:-right-2">
