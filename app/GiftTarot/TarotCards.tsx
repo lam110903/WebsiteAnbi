@@ -41,6 +41,8 @@ interface TarotRoundStateResponse {
     error?: string
 }
 
+type RoundData = NonNullable<TarotRoundStateResponse['round']>
+
 interface TarotCardsProps {
     onCardOpened: (cardNumber: number, prize?: TarotPrize | null, openedAt?: string, hasPrizeResult?: boolean) => void
     onRoundReset: () => void
@@ -52,6 +54,9 @@ interface TarotCardsProps {
     onBalanceChanged: (balance: number) => void
 }
 
+const CARD_COUNT = 20
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
 const shuffleItems = <T,>(items: T[]) => {
     const shuffled = [...items]
 
@@ -61,6 +66,46 @@ const shuffleItems = <T,>(items: T[]) => {
     }
 
     return shuffled
+}
+
+const formatTime = (value?: string) =>
+    value
+        ? new Intl.DateTimeFormat('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+        }).format(new Date(value))
+        : undefined
+
+/** Chuyển dữ liệu ván chơi từ server thành dạng dùng được trong UI */
+const parseRound = (round: RoundData) => {
+    const cardIndices = Array.isArray(round.openedCardIndices) ? round.openedCardIndices : []
+    const results = Array.isArray(round.openedCardResults) ? round.openedCardResults : []
+    const resultsByCardIndex = new Map(results.map((entry) => [entry.cardIndex, entry]))
+    const revealed: Record<number, TarotPrize> = {}
+
+    const opened = cardIndices.map((cardIndex) => {
+        const entry = resultsByCardIndex.get(cardIndex)
+        const prize = entry?.prizeId && entry.prizeName
+            ? {
+                id: entry.prizeId,
+                name: entry.prizeName,
+                imageUrl: entry.prizeImageUrl || '',
+                type: entry.prizeType || 'default',
+                openRate: entry.prizeOpenRate || 0,
+                price: entry.prizePrice || 0,
+            } as TarotPrize
+            : undefined
+        if (prize) revealed[cardIndex] = prize
+        return {
+            cardIndex,
+            entry,
+            prize,
+            openedAt: formatTime(entry?.openedAt || round.createdAt) ?? '—',
+        }
+    })
+
+    return { cardIndices, revealed, opened }
 }
 
 type ShufflePhase = 'ready' | 'preparing' | 'gathering' | 'mixing' | 'dealing' | 'shuffled'
@@ -199,7 +244,7 @@ export default function TarotCards({
 
                 if (roundResetTimerRef.current) clearTimeout(roundResetTimerRef.current)
                 const weekStart = result.weekStart ? new Date(result.weekStart).getTime() : Date.now()
-                const resetIn = Math.max(0, weekStart + (7 * 24 * 60 * 60 * 1000) - Date.now())
+                const resetIn = Math.max(0, weekStart + WEEK_MS - Date.now())
                 roundResetTimerRef.current = setTimeout(() => {
                     roundResetTimerRef.current = null
                     roundIdRef.current = null
@@ -211,42 +256,12 @@ export default function TarotCards({
                     onRoundReset()
                 }, resetIn)
 
-                const cardIndices = Array.isArray(result.round.openedCardIndices)
-                    ? result.round.openedCardIndices
-                    : []
+                const { cardIndices, revealed, opened } = parseRound(result.round)
                 openedCardsRef.current = new Set(cardIndices)
                 setOpenedCards(cardIndices)
-
-                const revealed: Record<number, TarotPrize> = {}
-                const openedCardResults = Array.isArray(result.round.openedCardResults)
-                    ? result.round.openedCardResults
-                    : []
-                const resultsByCardIndex = new Map(openedCardResults.map((entry) => [entry.cardIndex, entry]))
-                for (const cardIndex of cardIndices) {
-                    const entry = resultsByCardIndex.get(cardIndex)
-                    const prize = entry?.prizeId && entry.prizeName
-                        ? {
-                            id: entry.prizeId,
-                            name: entry.prizeName,
-                            imageUrl: entry.prizeImageUrl || '',
-                            type: entry.prizeType || 'default',
-                            openRate: entry.prizeOpenRate || 0,
-                            price: entry.prizePrice || 0,
-                        } as TarotPrize
-                        : undefined
-                    if (prize) {
-                        revealed[cardIndex] = prize
-                    }
-                    const openedAtValue = entry?.openedAt || result.round.createdAt
-                    const openedAt = openedAtValue
-                        ? new Intl.DateTimeFormat('vi-VN', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            second: '2-digit',
-                        }).format(new Date(openedAtValue))
-                        : '—'
+                opened.forEach(({ cardIndex, entry, prize, openedAt }) => {
                     onCardOpened(cardIndex + 1, entry ? prize || null : undefined, openedAt, Boolean(entry))
-                }
+                })
                 setRevealedPrizes(revealed)
             } catch (error) {
                 stateLoadedRef.current = false
@@ -327,7 +342,7 @@ export default function TarotCards({
             roundIdRef.current = result.roundId
             if (roundResetTimerRef.current) clearTimeout(roundResetTimerRef.current)
             const weekStart = result.weekStart ? new Date(result.weekStart).getTime() : Date.now()
-            const resetIn = Math.max(0, weekStart + (7 * 24 * 60 * 60 * 1000) - Date.now())
+            const resetIn = Math.max(0, weekStart + WEEK_MS - Date.now())
             roundResetTimerRef.current = setTimeout(() => {
                 roundResetTimerRef.current = null
                 roundIdRef.current = null
@@ -339,40 +354,12 @@ export default function TarotCards({
                 onRoundReset()
             }, resetIn)
             if (result.alreadyShuffled && result.round) {
-                const cardIndices = Array.isArray(result.round.openedCardIndices)
-                    ? result.round.openedCardIndices
-                    : []
+                const { cardIndices, revealed, opened } = parseRound(result.round)
                 openedCardsRef.current = new Set(cardIndices)
                 setOpenedCards(cardIndices)
-
-                const revealed: Record<number, TarotPrize> = {}
-                const openedCardResults = Array.isArray(result.round.openedCardResults)
-                    ? result.round.openedCardResults
-                    : []
-                const resultsByCardIndex = new Map(openedCardResults.map((entry) => [entry.cardIndex, entry]))
-                for (const cardIndex of cardIndices) {
-                    const entry = resultsByCardIndex.get(cardIndex)
-                    const prize = entry?.prizeId && entry.prizeName
-                        ? {
-                            id: entry.prizeId,
-                            name: entry.prizeName,
-                            imageUrl: entry.prizeImageUrl || '',
-                            type: entry.prizeType || 'default',
-                            openRate: entry.prizeOpenRate || 0,
-                            price: entry.prizePrice || 0,
-                        } as TarotPrize
-                        : undefined
-                    if (prize) revealed[cardIndex] = prize
-                    const openedAtValue = entry?.openedAt || result.round.createdAt
-                    const openedAt = openedAtValue
-                        ? new Intl.DateTimeFormat('vi-VN', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            second: '2-digit',
-                        }).format(new Date(openedAtValue))
-                        : '—'
+                opened.forEach(({ cardIndex, entry, prize, openedAt }) => {
                     onCardOpened(cardIndex + 1, entry ? prize || null : undefined, openedAt, Boolean(entry))
-                }
+                })
                 setRevealedPrizes(revealed)
                 setShufflePhase('shuffled')
                 stopShuffleSound()
@@ -478,20 +465,10 @@ export default function TarotCards({
             const prize = result.prize
             if (prize) {
                 setRevealedPrizes((current) => ({ ...current, [index]: prize }))
-                // showOpenNotice(
-                //     `Chúc mừng! Bạn đã nhận được: ${prize.name}.`
-                // )
             } else {
                 showOpenNotice('Lá bài này chưa có phần thưởng. Phí mở bài là 50.000 ₫.')
             }
-            const openedAt = result.openedAt
-                ? new Intl.DateTimeFormat('vi-VN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                }).format(new Date(result.openedAt))
-                : undefined
-            onCardOpened(index + 1, prize, openedAt, true)
+            onCardOpened(index + 1, prize, formatTime(result.openedAt), true)
 
             if (!flipSound.current) {
                 flipSound.current = new Audio('/sounds/lapbai.mp3')
@@ -513,55 +490,77 @@ export default function TarotCards({
         ...shuffleItems(prizes.filter((prize) => prize.type === 'secondary')),
     ].slice(0, 5)
 
+    const statusText = roundStateLoading
+        ? 'Đang tải trạng thái ván Tarot...'
+        : roundStateError
+            ? 'Không thể tải ván Tarot. Vui lòng tải lại trang để thử lại.'
+            : shufflePhase === 'ready'
+                ? 'Trước khi mở các lá bài hãy tiến hành xào bài. Chọn một lá bất kỳ hoặc nhấn "Xào bài" để bắt đầu.'
+                : shufflePhase === 'preparing'
+                    ? 'Đang chuẩn bị lượt chơi...'
+                    : shufflePhase === 'gathering' || shufflePhase === 'mixing' || shufflePhase === 'dealing'
+                        ? 'Đang xào và chia lại bài...'
+                        : 'Bài đã được xào. Hãy chọn một lá để khám phá phần quà!'
+
+    const toastBase =
+        'pointer-events-auto w-fit max-w-full rounded-2xl px-4 py-2 text-center text-xs font-semibold shadow-lg sm:text-sm'
+
     return (
-        <div className="w-full rounded-[2rem] border-2 border-orange-300/80 bg-gradient-to-br from-orange-300 via-orange-100 to-amber-200 p-1.5 shadow-[0_0_60px_rgba(251,146,60,0.16)] sm:p-2">
-            {showShuffleNotice && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="fixed left-1/2 top-20 z-[60] -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-200 bg-slate-950/90 px-5 py-2.5 text-sm font-bold text-amber-100 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:text-base"
-                >
-                    Xào bài xong — mời bạn lật bài!
-                </div>
-            )}
-            <div className="rounded-[1.65rem] border border-orange-200 bg-gradient-to-b from-white to-orange-50 p-3 sm:p-5">
-                {prizesError && (
-                    <p role="alert" className="mb-4 text-center text-sm font-medium text-red-700">
-                        Không thể tải giải thưởng. Vui lòng tải lại trang để thử lại.
-                    </p>
+        <div className="w-full rounded-3xl border-2 border-orange-300/80 bg-gradient-to-br from-orange-300 via-orange-100 to-amber-200 p-1 shadow-[0_0_60px_rgba(251,146,60,0.16)] sm:rounded-[2rem] sm:p-2">
+            {/* Thông báo nổi: gom vào một cột để không chồng lên nhau, tự xuống dòng trên màn hình nhỏ */}
+            <div className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex flex-col items-center gap-2 px-4 sm:top-20">
+                {showShuffleNotice && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className={`${toastBase} border border-amber-200 bg-slate-950/90 font-bold text-amber-100 backdrop-blur-sm sm:text-base`}
+                    >
+                        Xào bài xong — mời bạn lật bài!
+                    </div>
                 )}
                 {openError && (
-                    <p
-                        role="alert"
-                        className="fixed left-1/2 top-20 z-[60] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-red-300 bg-red-950 px-4 py-2 text-center text-sm font-semibold text-red-100 shadow-lg"
-                    >
+                    <p role="alert" className={`${toastBase} border border-red-300 bg-red-950 text-red-100`}>
                         {openError}
                     </p>
                 )}
                 {openNotice && (
                     <p
                         role="status"
-                        className="fixed left-1/2 top-32 z-[60] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-emerald-300/70 bg-slate-950/95 px-4 py-2 text-center text-sm font-semibold text-emerald-100 shadow-lg backdrop-blur-sm"
+                        className={`${toastBase} border border-emerald-300/70 bg-slate-950/95 text-emerald-100 backdrop-blur-sm`}
                     >
                         {openNotice}
                     </p>
                 )}
+            </div>
 
-                <p aria-live="polite" className="mb-4 text-center text-xs font-medium text-slate-600 sm:text-sm">
-                    {roundStateLoading
-                        ? 'Đang tải trạng thái ván Tarot...'
-                        : roundStateError
-                            ? 'Không thể tải ván Tarot. Vui lòng tải lại trang để thử lại.'
-                            : shufflePhase === 'ready'
-                                ? 'Trước khi mở các lá bài hãy tiến hành xào bài. Chọn vào 1 lá bài bất kỳ để bắt đầu xào hoặc nhấn "Xào bài".'
-                                : shufflePhase === 'preparing'
-                                    ? 'Đang chuẩn bị lượt chơi...'
-                                    : shufflePhase === 'gathering' || shufflePhase === 'mixing' || shufflePhase === 'dealing'
-                                        ? 'Đang xào và chia lại bài...'
-                                        : 'Bài đã được xào. Hãy chọn một lá để khám phá phần quà!'}
-                </p>
-                <div ref={gridRef} className="relative grid grid-cols-5 gap-2 sm:gap-4 lg:gap-5">
-                    {Array.from({ length: 20 }, (_, index) => {
+            <div className="rounded-[1.25rem] border border-orange-200 bg-gradient-to-b from-white to-orange-50 p-2.5 sm:rounded-[1.65rem] sm:p-5 lg:p-6">
+                {prizesError && (
+                    <p role="alert" className="mb-4 text-center text-sm font-medium text-red-700">
+                        Không thể tải giải thưởng. Vui lòng tải lại trang để thử lại.
+                    </p>
+                )}
+
+                {/* Thanh trạng thái + bộ đếm */}
+                <div className="mb-3 flex flex-col items-center gap-2 sm:mb-5 sm:flex-row sm:justify-between sm:gap-4">
+                    <p
+                        aria-live="polite"
+                        className="text-balance text-center text-xs font-medium leading-relaxed text-slate-600 sm:text-left sm:text-sm"
+                    >
+                        {statusText}
+                    </p>
+                    {shufflePhase === 'shuffled' && (
+                        <span className="shrink-0 rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-800 ring-1 ring-orange-200 sm:text-sm">
+                            Đã mở {openedCards.length}/{CARD_COUNT}
+                        </span>
+                    )}
+                </div>
+
+                {/* Mobile: 4 cột (5 hàng) cho lá bài to, dễ đọc; từ sm trở lên: 5 cột (4 hàng) */}
+                <div
+                    ref={gridRef}
+                    className="relative mx-auto grid w-full max-w-5xl grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3 lg:gap-4"
+                >
+                    {Array.from({ length: CARD_COUNT }, (_, index) => {
                         const isOpened = openedCards.includes(index)
                         const previewPrize = shufflePhase === 'ready' && !roundStateLoading ? previewPrizes[index] : undefined
                         const prize = revealedPrizes[index] || previewPrize
@@ -588,11 +587,11 @@ export default function TarotCards({
                                 disabled={isOpened || authLoading || roundStateLoading || roundStateError || prizesLoading || Boolean(prizesError) || isInShuffle}
                                 aria-label={`${openingCard === index ? 'Đang mở ' : ''}Lá bài ${index + 1}${showPrize && prize ? ` hiển thị ${prize.name}` : isOpened ? ' đã mở, không trúng quà' : shufflePhase === 'ready' ? ', nhấn để xào bài' : ', nhấn để mở, tốn 50.000 đồng'}`}
                                 aria-pressed={isOpened}
-                                className={`group relative overflow-hidden rounded-lg border bg-white transition-[border-color,box-shadow,filter] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:translate-y-0 sm:rounded-xl ${animationClass} ${isSpecialPrize
-                                    ? 'z-10 border-amber-300 ring-2 ring-amber-300/90 ring-offset-1 ring-offset-orange-50 shadow-[0_0_16px_4px_rgba(251,191,36,0.7),0_0_42px_10px_rgba(249,115,22,0.5)] focus-visible:ring-amber-400'
+                                className={`group relative touch-manipulation overflow-hidden rounded-lg border bg-white transition-[border-color,box-shadow,filter] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 enabled:active:brightness-95 disabled:cursor-default sm:rounded-xl ${animationClass} ${isSpecialPrize
+                                    ? 'z-10 border-amber-300 ring-2 ring-amber-300/90 ring-offset-1 ring-offset-orange-50 shadow-[0_0_12px_3px_rgba(251,191,36,0.7),0_0_32px_8px_rgba(249,115,22,0.45)] focus-visible:ring-amber-400 sm:shadow-[0_0_16px_4px_rgba(251,191,36,0.7),0_0_42px_10px_rgba(249,115,22,0.5)]'
                                     : isSecondaryPrize
-                                        ? 'border-fuchsia-300 shadow-[0_0_12px_2px_rgba(217,70,239,0.45),0_0_30px_rgba(168,85,247,0.3)] focus-visible:ring-fuchsia-400'
-                                        : 'border-orange-200/80 shadow-md shadow-orange-900/10 hover:border-orange-400 hover:shadow-lg hover:shadow-orange-900/20 focus-visible:ring-orange-500'
+                                        ? 'border-fuchsia-300 shadow-[0_0_10px_2px_rgba(217,70,239,0.45),0_0_24px_rgba(168,85,247,0.3)] focus-visible:ring-fuchsia-400 sm:shadow-[0_0_12px_2px_rgba(217,70,239,0.45),0_0_30px_rgba(168,85,247,0.3)]'
+                                        : 'border-orange-200/80 shadow-md shadow-orange-900/10 enabled:hover:border-orange-400 enabled:hover:shadow-lg enabled:hover:shadow-orange-900/20 focus-visible:ring-orange-500'
                                     }`}
                             >
                                 <span
@@ -607,7 +606,7 @@ export default function TarotCards({
                                         alt={`Lá bài ${index + 1}${showPrize && prize ? ` hiển thị ${prize.name}` : ''}`}
                                         fill
                                         loading="eager"
-                                        sizes="(max-width: 640px) 18vw, (max-width: 1024px) 17vw, 220px"
+                                        sizes="(max-width: 640px) 23vw, (max-width: 1024px) 17vw, 200px"
                                         className={`object-contain ${isOpened && !prize ? 'opacity-80' : ''}`}
                                     />
                                     {showPrize && prize && (
@@ -624,8 +623,8 @@ export default function TarotCards({
                                     {showPrize && prize && (
                                         <>
                                             {isSpecialPrize && (
-                                                <span className="absolute left-1/2 top-[7%] z-10 inline-flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-amber-200/90 bg-gradient-to-r from-amber-300 via-yellow-100 to-amber-300 px-1.5 py-0.5 text-[6px] font-black uppercase tracking-wide text-amber-950 shadow-[0_0_12px_rgba(251,191,36,0.8)] sm:gap-1 sm:px-2 sm:text-[9px]">
-                                                    <Sparkles size={9} aria-hidden="true" />
+                                                <span className="absolute left-1/2 top-[6%] z-10 inline-flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-amber-200/90 bg-gradient-to-r from-amber-300 via-yellow-100 to-amber-300 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide text-amber-950 shadow-[0_0_12px_rgba(251,191,36,0.8)] sm:gap-1 sm:px-2 sm:text-[10px] lg:text-xs">
+                                                    <Sparkles aria-hidden="true" className="h-2 w-2 sm:h-2.5 sm:w-2.5 lg:h-3 lg:w-3" />
                                                     Đặc biệt
                                                 </span>
                                             )}
@@ -640,13 +639,13 @@ export default function TarotCards({
                                                     alt=""
                                                     fill
                                                     unoptimized
-                                                    sizes="(max-width: 640px) 14vw, 150px"
+                                                    sizes="(max-width: 640px) 18vw, 150px"
                                                     className="object-contain p-0.5"
                                                 />
                                             </span>
                                             <span
                                                 title={prize.name}
-                                                className={`absolute left-[12%] right-[12%] bottom-[14%] z-10 line-clamp-2 rounded px-0.5 py-0.5 text-[8px] font-extrabold leading-tight sm:px-1 sm:py-1 sm:text-[11px] ${isSpecialPrize
+                                                className={`absolute left-[10%] right-[10%] bottom-[12%] z-10 line-clamp-2 break-words rounded px-0.5 py-0.5 text-[9px] font-extrabold leading-tight sm:px-1 sm:py-1 sm:text-[11px] lg:text-xs ${isSpecialPrize
                                                     ? 'bg-amber-50/95 text-amber-950 ring-1 ring-amber-300'
                                                     : isSecondaryPrize
                                                         ? 'bg-fuchsia-50/95 text-fuchsia-950 ring-1 ring-fuchsia-300'
@@ -673,7 +672,7 @@ export default function TarotCards({
                                 width={440}
                                 height={320}
                                 unoptimized
-                                className="h-44 w-64 object-contain drop-shadow-[0_0_28px_rgba(251,191,36,0.55)] sm:h-64 sm:w-96"
+                                className="h-36 w-56 object-contain drop-shadow-[0_0_28px_rgba(251,191,36,0.55)] sm:h-56 sm:w-80 lg:h-64 lg:w-96"
                             />
                             <span className="mt-1 flex items-center gap-1 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-amber-100 shadow-lg backdrop-blur-sm sm:text-sm">
                                 <Shuffle size={13} aria-hidden="true" />
@@ -686,21 +685,21 @@ export default function TarotCards({
                             type="button"
                             onClick={beginShuffle}
                             disabled={authLoading || prizesLoading || Boolean(prizesError)}
-                            className="group absolute left-1/2 top-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 whitespace-nowrap rounded-full border-2 border-amber-100 bg-gradient-to-b from-yellow-200 via-amber-300 to-amber-500 px-10 py-5 text-xl font-black uppercase tracking-wide text-amber-950 shadow-[0_0_0_4px_rgba(251,191,36,0.35),0_8px_32px_rgba(251,191,36,0.8)] ring-1 ring-amber-700/40 transition duration-200 hover:scale-110 hover:shadow-[0_0_0_6px_rgba(251,191,36,0.45),0_12px_44px_rgba(251,191,36,1)] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 sm:px-12 sm:py-6 sm:text-2xl"
+                            className="group absolute left-1/2 top-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center gap-2 whitespace-nowrap rounded-full border-2 border-amber-100 bg-gradient-to-b from-yellow-200 via-amber-300 to-amber-500 px-6 py-3 text-base font-black uppercase tracking-wide text-amber-950 shadow-[0_0_0_3px_rgba(251,191,36,0.35),0_6px_24px_rgba(251,191,36,0.8)] ring-1 ring-amber-700/40 transition duration-200 hover:scale-110 hover:shadow-[0_0_0_6px_rgba(251,191,36,0.45),0_12px_44px_rgba(251,191,36,1)] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 sm:gap-3 sm:px-10 sm:py-5 sm:text-xl lg:px-12 lg:py-6 lg:text-2xl"
                         >
                             <Shuffle
-                                size={28}
                                 aria-hidden="true"
-                                className="transition-transform duration-500 group-hover:rotate-180"
+                                className="h-5 w-5 transition-transform duration-500 group-hover:rotate-180 sm:h-7 sm:w-7"
                             />
                             <span className="drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]">Xào bài</span>
                         </button>
                     )}
                 </div>
             </div>
+
             {showTopUpForm && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+                    className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
                     onMouseDown={(event) => {
                         if (event.target === event.currentTarget) setShowTopUpForm(false)
                     }}
@@ -709,13 +708,13 @@ export default function TarotCards({
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="tarot-topup-title"
-                        className="relative w-full max-w-md rounded-3xl border border-amber-300/30 bg-slate-900 p-6 text-left text-white shadow-2xl shadow-black/50 sm:p-8"
+                        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-amber-300/30 bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-left text-white shadow-2xl shadow-black/50 sm:rounded-3xl sm:p-8"
                     >
                         <button
                             type="button"
                             onClick={() => setShowTopUpForm(false)}
                             aria-label="Đóng form nạp tiền"
-                            className="absolute right-4 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                            className="absolute right-3 top-3 rounded-lg p-2.5 text-slate-400 transition hover:bg-white/10 hover:text-white sm:right-4 sm:top-4"
                         >
                             <X size={18} aria-hidden="true" />
                         </button>

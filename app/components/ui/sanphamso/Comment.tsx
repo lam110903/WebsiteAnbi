@@ -576,9 +576,7 @@ function Comment({ productId, productName }: CommentProps) {
                                 <span className="ml-2 text-base font-medium text-gray-400">({comments.length})</span>
                             )}
                         </h2>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Thời gian phản hồi trung bình: <span className="font-semibold text-red-500">5 phút</span>
-                        </p>
+
                     </div>
                 </div>
 
@@ -988,8 +986,8 @@ function Comment({ productId, productName }: CommentProps) {
                                         onClick={() => setCurrentPage(page)}
                                         aria-current={safeCurrentPage === page ? 'page' : undefined}
                                         className={`h-9 min-w-9 rounded-lg px-2 text-sm font-semibold transition ${safeCurrentPage === page
-                                                ? 'bg-blue-600 text-white'
-                                                : 'text-gray-600 hover:bg-gray-100'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'text-gray-600 hover:bg-gray-100'
                                             }`}
                                     >
                                         {page}
