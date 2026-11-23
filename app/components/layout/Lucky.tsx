@@ -38,7 +38,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                     }}
                 >
                     {/* 1. Vòng quay */}
-                    <div className="relative w-24 h-24 md:w-20 md:h-20">
+                    {/* <div className="relative w-24 h-24 md:w-20 md:h-20">
                         {showWheel && (
                             <>
                                 <Link
@@ -46,10 +46,10 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                                     aria-label="Mở vòng quay may mắn"
                                     className="lw-wrap relative z-10 block h-full w-full rounded-full"
                                 >
-                                    {/* Vòng sáng nhấp nháy phía sau */}
+                                  
                                     <span className="lw-glow absolute inset-0 rounded-full" aria-hidden="true" />
 
-                                    {/* Phần QUAY: chỉ chứa ảnh, là thẻ div thuần */}
+
                                     <div className="lw-spin relative h-full w-full rounded-full">
                                         <Image
                                             src="/images/lucky-wheel-icon.png"
@@ -62,7 +62,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                                         />
                                     </div>
 
-                                    {/* Kim chỉ cố định (không quay) */}
+                                  
                                     <span className="lw-pointer" aria-hidden="true" />
                                 </Link>
 
@@ -77,9 +77,9 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                                 </button>
                             </>
                         )}
-                    </div>
+                    </div> */}
 
-                    {/* {showTarot && (
+                    {showTarot && (
                         <div className="absolute -top-56 right-0 z-20 h-24 w-24 md:-right-2">
                             <Link
                                 href="/GiftTarot"
@@ -105,7 +105,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                                 ×
                             </button>
                         </div>
-                    )} */}
+                    )}
 
                     {showBox && (
                         <div className="absolute -top-[7.5rem] right-0 z-20 h-24 w-24 md:-right-2">
@@ -132,7 +132,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                     )}
 
                     {/* 2. Dòng chữ ưu đãi */}
-                    {showWheel && (
+                    {/* {showWheel && (
                         <div
                             className={`
                 hidden md:flex mr-[-10px] pr-10 pl-6 py-2 bg-red-600 text-white rounded-l-full font-bold text-sm shadow-lg
@@ -143,9 +143,9 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                         >
                             🔥 Vòng Quay Công Nghệ !
                         </div>
-                    )}
+                    )} */}
 
-                    {/* Dùng global vì Link là component, styled-jsx scoped không gắn được class */}
+
                     <style jsx global>{`
                         @keyframes lw-spin {
                             from { transform: rotate(0deg); }
