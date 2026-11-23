@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import TarotHeader from './TarotHeader'
 import Loading from './Loading'
 import type { TarotHistoryEntry } from './TarotHistory'
+import Link from 'next/link'
 
 export default function GiftCardPage() {
     const [isLoading, setIsLoading] = useState(true)
