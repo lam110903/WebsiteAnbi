@@ -384,10 +384,10 @@ function ContactPage() {
                                         <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center flex-shrink-0">
                                             <Phone className="w-6 h-6 text-white" />
                                         </div>
-                                        <div>
+                                        {/* <div>
                                             <p className="font-bold text-gray-800">Điện thoại</p>
                                             <a href={`tel:${settings?.support?.[0]?.value || '0363801821'}`} className="text-blue-600 hover:text-blue-700 font-semibold text-lg mt-1 block">{settings?.support?.[0]?.value || '0363801821'}</a>
-                                        </div>
+                                        </div> */}
                                     </div>
 
                                     <div className="flex items-start gap-4 p-4 rounded-xl bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 transition-colors">
