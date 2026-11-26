@@ -32,6 +32,7 @@ type UserProfile = {
 
 // Số lượng người dùng trên mỗi trang
 const ITEMS_PER_PAGE = 10;
+const EXCLUDED_EMAIL_USER_IDS_STORAGE_KEY = 'admin-users-excluded-from-email-export';
 
 export default function UserPage() {
     // 1. STATE QUẢN LÝ DỮ LIỆU
@@ -43,6 +44,40 @@ export default function UserPage() {
     const [currentPage, setCurrentPage] = useState(1); // State cho trang hiện tại
     const [sortByRecent, setSortByRecent] = useState(false);
     const [sortByNewRegistered, setSortByNewRegistered] = useState(false);
+    const [excludedEmailUserIds, setExcludedEmailUserIds] = useState<Set<string>>(new Set());
+    const [excludedEmailSettingsLoaded, setExcludedEmailSettingsLoaded] = useState(false);
+
+    useEffect(() => {
+        try {
+            const storedIds = window.localStorage.getItem(EXCLUDED_EMAIL_USER_IDS_STORAGE_KEY);
+            if (storedIds) {
+                const parsedIds: unknown = JSON.parse(storedIds);
+                if (!Array.isArray(parsedIds) || !parsedIds.every((id): id is string => typeof id === 'string')) {
+                    throw new Error('Saved email exclusion list is invalid');
+                }
+                setExcludedEmailUserIds(new Set(parsedIds));
+            }
+        } catch (error) {
+            console.error('Error loading email exclusion list:', error);
+            alert('Không thể tải danh sách tài khoản đã loại khỏi Export emails');
+        } finally {
+            setExcludedEmailSettingsLoaded(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!excludedEmailSettingsLoaded) return;
+
+        try {
+            window.localStorage.setItem(
+                EXCLUDED_EMAIL_USER_IDS_STORAGE_KEY,
+                JSON.stringify(Array.from(excludedEmailUserIds))
+            );
+        } catch (error) {
+            console.error('Error saving email exclusion list:', error);
+            alert('Không thể lưu lựa chọn tài khoản loại khỏi Export emails');
+        }
+    }, [excludedEmailSettingsLoaded, excludedEmailUserIds]);
 
     // 2. FETCH DỮ LIỆU
     useEffect(() => {
@@ -122,9 +157,12 @@ export default function UserPage() {
 
     const exportEmails = () => {
         try {
-            const emails = filteredUsers.map(u => u.email).filter(Boolean);
+            const emails = filteredUsers
+                .filter(user => !excludedEmailUserIds.has(user.id))
+                .map(user => user.email)
+                .filter(Boolean);
             if (emails.length === 0) {
-                alert('Không có email để xuất');
+                alert('Không có email nào được chọn để xuất');
                 return;
             }
 
@@ -364,6 +402,7 @@ export default function UserPage() {
                         </button>
                         <button
                             onClick={() => exportEmails()}
+                            disabled={!excludedEmailSettingsLoaded}
                             className="px-3 py-1 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
                             title="Tải danh sách email người dùng hiện tại xuống file .txt"
                         >
@@ -426,6 +465,9 @@ export default function UserPage() {
                                     <th className="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tr-2xl">
                                         Thao tác
                                     </th>
+                                    <th className="px-6 py-3 text-center text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tr-2xl">
+                                        Bỏ qua Export
+                                    </th>
                                     <th className="hidden" />
                                 </tr>
                             </thead>
@@ -434,7 +476,7 @@ export default function UserPage() {
                             <tbody className="bg-white divide-y divide-gray-100">
                                 {currentUsers.map((user, idx) => (
                                     <tr key={user.id} className="hover:bg-blue-50 transition duration-150">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-500">
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${excludedEmailUserIds.has(user.id) ? 'text-red-600' : 'text-gray-500'}`}>
                                             {(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
@@ -546,6 +588,25 @@ export default function UserPage() {
                                                 </button>
                                                 <div className="text-xs text-gray-400">{user.lastLogin}</div>
                                             </div>
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            <input
+                                                type="checkbox"
+                                                checked={excludedEmailUserIds.has(user.id)}
+                                                disabled={!excludedEmailSettingsLoaded}
+                                                onChange={() => setExcludedEmailUserIds(prev => {
+                                                    const next = new Set(prev);
+                                                    if (next.has(user.id)) {
+                                                        next.delete(user.id);
+                                                    } else {
+                                                        next.add(user.id);
+                                                    }
+                                                    return next;
+                                                })}
+                                                aria-label={`Loại ${user.email} khỏi Export emails`}
+                                                title="Tích để loại email này khỏi file Export emails"
+                                                className="h-4 w-4 cursor-pointer accent-blue-600"
+                                            />
                                         </td>
                                     </tr>
                                 ))}
