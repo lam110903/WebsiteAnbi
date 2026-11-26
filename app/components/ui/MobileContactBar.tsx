@@ -18,7 +18,7 @@ export default function MobileContactBar() {
 
     const [telegramHref, setTelegramHref] = useState<string>('https://t.me/Anbi');
     const [messengerHref, setMessengerHref] = useState<string>('#');
-    const [zaloHref, setZaloHref] = useState<string>('https://zalo.me/0363801821');
+    // const [zaloHref, setZaloHref] = useState<string>('https://zalo.me/0363801821');
     const [isExpanded, setIsExpanded] = useState(false);
 
     const buildTelegramHref = (rawValue: unknown): string | null => {
@@ -83,14 +83,14 @@ export default function MobileContactBar() {
                     if (found) zaloRaw = found.href || found.value || found.phone || found.tel || found;
                 }
 
-                if (zaloRaw) {
-                    let href = String(zaloRaw);
-                    if (!/^https?:\/\//i.test(href)) {
-                        const digits = href.replace(/[^0-9+]/g, '');
-                        href = `https://zalo.me/${digits}`;
-                    }
-                    setZaloHref(href);
-                }
+                // if (zaloRaw) {
+                //     let href = String(zaloRaw);
+                //     if (!/^https?:\/\//i.test(href)) {
+                //         const digits = href.replace(/[^0-9+]/g, '');
+                //         href = `https://zalo.me/${digits}`;
+                //     }
+                //     setZaloHref(href);
+                // }
                 const fb = data?.socials?.facebook || data?.facebook;
 
                 if (fb) {
@@ -129,10 +129,10 @@ export default function MobileContactBar() {
                                 <span>Messenger</span>
                             </a>
 
-                            <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center rounded-lg px-2 py-2 text-xs font-medium text-gray-700 transition hover:bg-sky-50 hover:text-sky-700" aria-label="Zalo">
+                            {/* <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center rounded-lg px-2 py-2 text-xs font-medium text-gray-700 transition hover:bg-sky-50 hover:text-sky-700" aria-label="Zalo">
                                 <Image src="/Zalo_Gif.gif" alt="Zalo Contact" width={40} height={40} unoptimized className="relative z-10 mb-1 object-contain" />
                                 <span>Zalo</span>
-                            </a>
+                            </a> */}
                         </div>
                     </div>
                 </div>

@@ -46,6 +46,7 @@ function ProductMMOPage() {
     const [isOpen, setIsOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [updatingSoldCounts, setUpdatingSoldCounts] = useState(false);
     const [updatingVariantIndex, setUpdatingVariantIndex] = useState<number | null>(null);
     const [variantTitle, setVariantTitle] = useState('');
     const [variantName, setVariantName] = useState('');
@@ -563,45 +564,84 @@ function ProductMMOPage() {
         }
     };
 
+    const handleIncreaseSoldCounts = async () => {
+        if (products.length === 0 || updatingSoldCounts) return;
+        if (!confirm('Bạn có chắc chắn muốn tăng số lượng đã bán thêm 2 cho tất cả sản phẩm hiện tại?')) return;
+
+        setUpdatingSoldCounts(true);
+        try {
+            const response = await fetch('/api/admin/products-mmo', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'increase-sold' }),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Không thể cập nhật số lượng đã bán');
+            }
+
+            setProducts(prev => prev.map(product => ({
+                ...product,
+                sold: (product.sold || 0) + 2,
+            })));
+            alert(`Đã tăng số lượng đã bán thêm 2 cho ${data.modifiedCount} sản phẩm`);
+        } catch (error) {
+            console.error('Error increasing sold counts:', error);
+            alert('Lỗi khi tăng số lượng đã bán: ' + (error instanceof Error ? error.message : 'Unknown error'));
+        } finally {
+            setUpdatingSoldCounts(false);
+        }
+    };
+
     return (
         <div className="w-full min-h-screen bg-gray-50 p-6">
             <div className="max-w-7xl mx-auto">
-                <div className="flex justify-between items-center mb-6">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
                     <h1 className="text-3xl font-bold text-gray-900">Quản Lý Sản Phẩm MMO</h1>
-                    <button
-                        onClick={() => {
-                            setIsOpen(true);
-                            setEditingId(null);
-                            setFormData({
-                                name: '',
-                                sellingPrice: 0,
-                                originalPrice: 0,
-                                category: '',
-                                description: '',
-                                images: [],
-                                tags: [],
-                                variants: [],
-                                discountCode: '',
-                                discountStartDate: '',
-                                discountEndDate: '',
-                                notes: '',
-                                inventory: 0,
-                                sold: 0,
-                                isOutstanding: false,
-                                isDiscounted: false,
-                                isBestSelling: false,
-                            });
-                            setInitialDiscountCode('');
-                            setVariantTitle('');
-                            setVariantName('');
-                            setVariantSellingPrice(0);
-                            setVariantOriginalPrice(0);
-                            // Removed unused resets for originalPrice, inventory, and images
-                        }}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2"
-                    >
-                        <Plus size={20} /> Thêm sản phẩm
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            onClick={handleIncreaseSoldCounts}
+                            disabled={products.length === 0 || updatingSoldCounts}
+                            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <Plus size={20} /> {updatingSoldCounts ? 'Đang cập nhật...' : 'Tăng đã bán +2'}
+                        </button>
+                        <button
+                            onClick={() => {
+                                setIsOpen(true);
+                                setEditingId(null);
+                                setFormData({
+                                    name: '',
+                                    sellingPrice: 0,
+                                    originalPrice: 0,
+                                    category: '',
+                                    description: '',
+                                    images: [],
+                                    tags: [],
+                                    variants: [],
+                                    discountCode: '',
+                                    discountStartDate: '',
+                                    discountEndDate: '',
+                                    notes: '',
+                                    inventory: 0,
+                                    sold: 0,
+                                    isOutstanding: false,
+                                    isDiscounted: false,
+                                    isBestSelling: false,
+                                });
+                                setInitialDiscountCode('');
+                                setVariantTitle('');
+                                setVariantName('');
+                                setVariantSellingPrice(0);
+                                setVariantOriginalPrice(0);
+                                // Removed unused resets for originalPrice, inventory, and images
+                            }}
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+                        >
+                            <Plus size={20} /> Thêm sản phẩm
+                        </button>
+                    </div>
                 </div>
 
                 {/* Search Bar */}

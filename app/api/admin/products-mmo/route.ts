@@ -13,6 +13,22 @@ export async function GET(request: NextRequest) {
     }
 }
 
+export async function PATCH(request: NextRequest) {
+    try {
+        await dbConnect();
+        const body = await request.json();
+        if (body.action !== 'increase-sold') {
+            return NextResponse.json({ success: false, error: 'Invalid action' }, { status: 400 });
+        }
+
+        const result = await ProductMMO.updateMany({}, { $inc: { sold: 2 } });
+        return NextResponse.json({ success: true, modifiedCount: result.modifiedCount });
+    } catch (error) {
+        console.error('Error increasing sold count for MMO products:', error);
+        return NextResponse.json({ success: false, error: 'Failed to increase sold count' }, { status: 500 });
+    }
+}
+
 export async function POST(request: NextRequest) {
     try {
         await dbConnect();
