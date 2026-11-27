@@ -30,6 +30,7 @@ interface Comment {
     userAvatar?: string;
     content: string;
     rating?: number;
+    isPurchased?: boolean;
     replies?: Reply[];
     isEdited?: boolean;
     createdAt: string;
@@ -786,8 +787,11 @@ function Comment({ productId, productName }: CommentProps) {
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <p className={`font-semibold ${isAdmin ? 'text-blue-600' : 'text-gray-900'}`}>{c.userName}</p>
+                                                    <p className={`font-semibold ${isAdmin ? 'text-green-600' : 'text-gray-900'}`}>{c.userName}</p>
                                                     {isAdmin && <AdminBadge />}
+                                                    {c.isPurchased && (
+                                                        <span className="text-xs font-medium text-green-600">Đã mua hàng</span>
+                                                    )}
                                                 </div>
                                                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
                                                     {typeof c.rating === 'number' && c.rating >= 1 && c.rating <= 5 && (

@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
       userAvatar,
       content,
       ...(rating !== undefined && { rating }),
+      isPurchased: typeof userId === 'string' && userId.startsWith('admin-'),
       ...(createdAt && { createdAt }),
       replies: [],
     });

@@ -8,6 +8,7 @@ export interface ICommentMMO extends Document {
   userAvatar?: string;
   content: string;
   rating?: number;
+  isPurchased?: boolean;
   replies?: IReply[];
   isEdited?: boolean;
   createdAt?: Date;
@@ -44,6 +45,7 @@ const CommentMMOSchema: Schema = new Schema(
     userAvatar: { type: String },
     content: { type: String, required: true },
     rating: { type: Number, min: 1, max: 5 },
+    isPurchased: { type: Boolean, default: false },
     isEdited: { type: Boolean, default: false },
     replies: [ReplySchema],
   },
