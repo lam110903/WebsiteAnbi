@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import slugify from '@/lib/slugify';
+import { getProductMMORecords } from '@/app/lib/productMMOClient';
 
 interface Product {
     _id?: string;
@@ -25,12 +26,8 @@ function OutstandingMMO() {
 
     const fetchOutstandingProducts = async () => {
         try {
-            const response = await fetch('/api/admin/products-mmo');
-            if (!response.ok) throw new Error('Failed to fetch products');
-            const data = await response.json();
-            const outstanding = Array.isArray(data.data)
-                ? data.data.filter((p: Product) => p.isOutstanding === true)
-                : [];
+            const products = await getProductMMORecords();
+            const outstanding = products.filter((p) => p.isOutstanding === true);
             setProducts(outstanding);
         } catch (error) {
             console.error('Error fetching outstanding products:', error);

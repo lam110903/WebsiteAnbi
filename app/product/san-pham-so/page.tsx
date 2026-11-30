@@ -14,6 +14,7 @@ import OutstandingMMO from '@/app/components/ui/sanphamso/OutstandingMMO';
 import SellWell from '@/app/components/ui/sanphamso/SellWell';
 import Discount from '@/app/components/ui/sanphamso/Discount';
 import ProductCategory from '@/app/components/ui/sanphamso/ProductCategory';
+import { getProductMMORecords } from '@/app/lib/productMMOClient';
 
 function SanPhamSo() {
     const [searchValue, setSearchValue] = useState('');
@@ -34,11 +35,7 @@ function SanPhamSo() {
         // Lấy danh mục sản phẩm từ API
         const fetchCategories = async () => {
             try {
-                const res = await fetch('/api/admin/products-mmo');
-                if (!res.ok) throw new Error('Lỗi khi lấy sản phẩm');
-                const data = await res.json();
-                type Product = { _id?: string; name: string; images?: string[]; category?: string };
-                const products: Product[] = Array.isArray(data.data) ? data.data : [];
+                const products = await getProductMMORecords();
                 setAllProducts(products);
                 // Lấy unique category, loại bỏ undefined/null/empty
                 const categories = Array.from(new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c && c.trim() !== ''))));

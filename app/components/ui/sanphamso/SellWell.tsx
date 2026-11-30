@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import slugify from '@/lib/slugify';
+import { getProductMMORecords } from '@/app/lib/productMMOClient';
 
 interface Product {
     _id?: string;
@@ -26,12 +27,8 @@ function SellWell() {
 
     const fetchBestSellingProducts = async () => {
         try {
-            const response = await fetch('/api/admin/products-mmo');
-            if (!response.ok) throw new Error('Failed to fetch products');
-            const data = await response.json();
-            const bestSelling = Array.isArray(data.data)
-                ? data.data.filter((p: Product) => p.isBestSelling === true)
-                : [];
+            const products = await getProductMMORecords();
+            const bestSelling = products.filter((p) => p.isBestSelling === true);
             setProducts(bestSelling);
         } catch (error) {
             console.error('Error fetching best selling products:', error);

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import slugify from '@/lib/slugify';
+import { getProductMMORecords } from '@/app/lib/productMMOClient';
 
 interface Product {
     _id?: string;
@@ -76,12 +77,8 @@ function Discount() {
 
     const fetchDiscountedProducts = async () => {
         try {
-            const response = await fetch('/api/admin/products-mmo');
-            if (!response.ok) throw new Error('Failed to fetch products');
-            const data = await response.json();
-            const discounted = Array.isArray(data.data)
-                ? data.data.filter((p: Product) => p.isDiscounted === true)
-                : [];
+            const products = await getProductMMORecords();
+            const discounted = products.filter((p) => p.isDiscounted === true);
             setProducts(discounted);
         } catch (error) {
             console.error('Error fetching discounted products:', error);

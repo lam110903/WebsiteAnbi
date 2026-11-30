@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import slugify from '@/lib/slugify';
+import { getProductMMORecords } from '@/app/lib/productMMOClient';
 
 interface Product {
     _id?: string;
@@ -31,18 +32,17 @@ function ProductCategory() {
 
     const fetchCategoriesAndProducts = async () => {
         try {
-            const [categoriesRes, productsRes] = await Promise.all([
+            const [categoriesRes, products] = await Promise.all([
                 fetch('/api/admin/categories-mmo'),
-                fetch('/api/admin/products-mmo')
+                getProductMMORecords()
             ]);
 
-            if (!categoriesRes.ok || !productsRes.ok) throw new Error('Failed to fetch data');
+            if (!categoriesRes.ok) throw new Error('Failed to fetch data');
 
             const categoriesData = await categoriesRes.json();
-            const productsData = await productsRes.json();
 
             setCategories(Array.isArray(categoriesData.data) ? categoriesData.data : []);
-            setProducts(Array.isArray(productsData.data) ? productsData.data : []);
+            setProducts(products);
         } catch (error) {
             console.error('Error fetching data:', error);
         } finally {
