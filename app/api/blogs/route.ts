@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
             displayInHardware: blog.displayInHardware ?? false,
         }));
 
-        return NextResponse.json({
+        const response = NextResponse.json({
             success: true,
             data: blogsWithDefaults,
             pagination: {
@@ -69,6 +69,10 @@ export async function GET(request: NextRequest) {
                 totalPages: Math.ceil(total / limit),
             },
         });
+        if (isPublished === 'true') {
+            response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+        }
+        return response;
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         console.error('Error fetching blogs:', errorMessage, error);
