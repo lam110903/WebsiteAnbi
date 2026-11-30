@@ -263,9 +263,9 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 
 # Firebase (existing)
-NEXT_PUBLIC_FIREBASE_API_KEY=...
+NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
-FIREBASE_SERVICE_ACCOUNT=...
+FIREBASE_SERVICE_ACCOUNT=your_service_account_json
 ```
 
 ## Database Security Rules

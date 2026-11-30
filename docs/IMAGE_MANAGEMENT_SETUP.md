@@ -141,8 +141,8 @@ curl http://localhost:3000/api/shop-images?isActive=true
 ### Environment Variables (Already Set)
 ```
 CLOUDINARY_CLOUD_NAME=dbrqeq09u
-CLOUDINARY_API_KEY=341758976299943
-CLOUDINARY_API_SECRET=qSvqJ-Sk5vO2C7PAiwXPOb5Iahs
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 ### Database

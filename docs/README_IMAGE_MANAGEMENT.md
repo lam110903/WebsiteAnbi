@@ -111,7 +111,7 @@ Complete file and directory structure
 
 ### Configuration
 - Cloudinary Cloud Name: `dbrqeq09u`
-- Cloudinary API Key: `341758976299943`
+- Cloudinary API Key: your_api_key
 - All credentials already configured in `.env.local`
 
 ### Access Points

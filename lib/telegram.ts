@@ -4,7 +4,7 @@ export async function sendTelegramMessage(
   botToken?: string,
   chatId?: string
 ) {
-  const TELEGRAM_BOT_TOKEN = botToken || process.env.TELEGRAM_BOT_TOKEN || '8243127162:AAEiy1Ee3xHfIB7ajKfMqQ_GYtO0xoCvoQ0';
+  const TELEGRAM_BOT_TOKEN = botToken || process.env.TELEGRAM_BOT_TOKEN;
   const TELEGRAM_CHAT_ID = chatId || process.env.TELEGRAM_CHAT_ID || '6272296083';
   const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
   const res = await fetch(url, {

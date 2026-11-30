@@ -14,7 +14,7 @@ This tool converts YouTube video audio into text using OpenAI transcription.
 Add these to `.env.local`:
 
 ```bash
-OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_API_KEY=your_api_key
 OPENAI_TRANSCRIBE_MODEL=whisper-1
 OPENAI_TRANSCRIBE_LANGUAGE=vi
 ```
@@ -31,7 +31,7 @@ No local Whisper model file is needed.
 Example:
 
 ```bash
-OPENAI_API_KEY=sk-...
+OPENAI_API_KEY=your_api_key
 OPENAI_TRANSCRIBE_MODEL=whisper-1
 OPENAI_TRANSCRIBE_LANGUAGE=vi
 ```

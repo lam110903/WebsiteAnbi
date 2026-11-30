@@ -39,13 +39,13 @@ while waiting for the WS endpoint URL to appear in stdout!
 
 ```bash
 # File: .env.local
-RAPID_API_KEY=your_copied_api_key_here
+RAPID_API_KEY=your_api_key
 ```
 
 **Ví dụ:**
 
 ```bash
-RAPID_API_KEY=abc123def456ghi789jkl000mnopqrst
+RAPID_API_KEY=your_api_key
 ```
 
 #### Bước 5: Khởi Động Lại Server
