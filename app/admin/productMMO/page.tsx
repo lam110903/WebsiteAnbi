@@ -40,8 +40,27 @@ interface Variant {
     isOutOfStock?: boolean;
 }
 
+type ProductListItem = Pick<
+    Product,
+    | '_id'
+    | 'name'
+    | 'sellingPrice'
+    | 'category'
+    | 'discountCode'
+    | 'discountStartDate'
+    | 'discountEndDate'
+    | 'uses'
+    | 'inventory'
+    | 'sold'
+    | 'isOutstanding'
+    | 'isDiscounted'
+    | 'isBestSelling'
+> & {
+    variants?: Variant[];
+};
+
 function ProductMMOPage() {
-    const [products, setProducts] = useState<Product[]>([]);
+    const [products, setProducts] = useState<ProductListItem[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -101,12 +120,12 @@ function ProductMMOPage() {
     // Fetch products
     const fetchProducts = async () => {
         try {
-            const response = await fetch('/api/admin/products-mmo');
+            const response = await fetch('/api/admin/products-mmo/listing');
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
             const data = await response.json();
-            setProducts(Array.isArray(data.data) ? data.data : []);
+            setProducts(Array.isArray(data.data) ? data.data as ProductListItem[] : []);
         } catch (error) {
             console.error('Error fetching products:', error);
             alert('Lỗi khi tải danh sách sản phẩm');
@@ -521,25 +540,39 @@ function ProductMMOPage() {
         }
     };
 
-    const handleEdit = (product: Product) => {
-        // Đảm bảo các trường số trong variants luôn là số, không undefined/null
-        const safeVariants = (product.variants || [])
-            .filter((variant): variant is Variant => variant != null)
-            .map(v => ({
-                ...v,
-                sellingPrice: typeof v.sellingPrice === 'number' ? v.sellingPrice : 0,
-                originalPrice: typeof v.originalPrice === 'number' ? v.originalPrice : 0,
-                inventory: typeof v.inventory === 'number' ? v.inventory : 0,
-                images: Array.isArray(v.images) ? v.images : [],
-            }));
-        setFormData({
-            ...product,
-            uses: product.uses || '',
-            variants: safeVariants,
-        });
-        setInitialDiscountCode(product.discountCode || '');
-        setEditingId(product._id || null);
-        setIsOpen(true);
+    const handleEdit = async (product: ProductListItem) => {
+        if (!product._id) return;
+
+        try {
+            const response = await fetch(`/api/admin/products-mmo/${product._id}`);
+            const data = await response.json() as { data?: Product; error?: string };
+            if (!response.ok || !data.data) {
+                throw new Error(data.error || 'Không thể tải thông tin sản phẩm');
+            }
+
+            const fullProduct = data.data;
+            // Đảm bảo các trường số trong variants luôn là số, không undefined/null
+            const safeVariants = (fullProduct.variants || [])
+                .filter((variant): variant is Variant => variant != null)
+                .map(v => ({
+                    ...v,
+                    sellingPrice: typeof v.sellingPrice === 'number' ? v.sellingPrice : 0,
+                    originalPrice: typeof v.originalPrice === 'number' ? v.originalPrice : 0,
+                    inventory: typeof v.inventory === 'number' ? v.inventory : 0,
+                    images: Array.isArray(v.images) ? v.images : [],
+                }));
+            setFormData({
+                ...fullProduct,
+                uses: fullProduct.uses || '',
+                variants: safeVariants,
+            });
+            setInitialDiscountCode(fullProduct.discountCode || '');
+            setEditingId(fullProduct._id || null);
+            setIsOpen(true);
+        } catch (error) {
+            console.error('Error fetching product details:', error);
+            alert('Lỗi khi tải thông tin sản phẩm: ' + (error instanceof Error ? error.message : 'Unknown error'));
+        }
     };
 
     const handleDelete = async (id: string) => {
