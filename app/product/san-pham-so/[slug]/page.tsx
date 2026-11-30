@@ -1,39 +1,15 @@
 import type { Metadata } from 'next';
-import mongoose from 'mongoose';
-import connectDB from '@/lib/mongodb';
-import ProductMMO from '@/lib/models/productMMO';
-import slugify from '@/lib/slugify';
+import {
+    getProductMMOBySlug,
+    getRelatedProductMMOs,
+} from '@/lib/productMMOPageData';
 import ProductDetailClient from './ProductDetailClient';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.anbi.vn';
 
-type ProductPreview = {
-    name: string;
-    description?: string;
-    images?: string[];
-    variants?: Array<{ images?: string[] }>;
-};
-
 type ProductPageProps = {
     params: Promise<{ slug: string }>;
 };
-
-async function getProductBySlug(slug: string): Promise<ProductPreview | null> {
-    await connectDB();
-
-    if (mongoose.Types.ObjectId.isValid(slug)) {
-        const product = await ProductMMO.findById(slug)
-            .select('name description images variants')
-            .lean();
-        if (product) return product;
-    }
-
-    const products = await ProductMMO.find({})
-        .select('name description images variants')
-        .lean();
-
-    return products.find((product) => slugify(product.name) === slug) ?? null;
-}
 
 function getPublicImageUrl(image?: string): string {
     if (!image || image.startsWith('data:')) {
@@ -47,7 +23,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const { slug } = await params;
 
     try {
-        const product = await getProductBySlug(slug);
+        const product = await getProductMMOBySlug(slug);
         if (!product) {
             return {
                 title: 'Không tìm thấy sản phẩm | Anbi',
@@ -96,6 +72,30 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     }
 }
 
-export default function ProductDetailPage() {
-    return <ProductDetailClient />;
+export default async function ProductDetailPage({ params }: ProductPageProps) {
+    const { slug } = await params;
+
+    try {
+        const product = await getProductMMOBySlug(slug);
+        const relatedProducts = product
+            ? await getRelatedProductMMOs(product._id, product.category ?? '', slug)
+            : [];
+
+        return (
+            <ProductDetailClient
+                key={slug}
+                initialProduct={product}
+                initialRelatedProducts={relatedProducts}
+            />
+        );
+    } catch (error) {
+        console.error('Error fetching product detail:', error);
+        return (
+            <ProductDetailClient
+                key={slug}
+                initialProduct={null}
+                initialRelatedProducts={[]}
+            />
+        );
+    }
 }

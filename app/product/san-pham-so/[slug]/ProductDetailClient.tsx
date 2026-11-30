@@ -1,9 +1,9 @@
 'use client';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
@@ -13,34 +13,11 @@ import { CreditCard } from 'lucide-react';
 import { sanitizeDescriptionHTML } from '@/lib/htmlSanitizer';
 import Comment from '@/app/components/ui/sanphamso/Comment';
 import Evaluate from '@/app/components/ui/sanphamso/Evaluate';
-interface Product {
-    _id?: string;
-    name: string;
-    sellingPrice: number;
-    originalPrice: number;
-    images: string[];
-    inventory: number;
-    description?: string;
-    category?: string;
-    sold?: number;
-    isOutstanding?: boolean;
-    isBestSelling?: boolean;
-    isDiscounted?: boolean;
-    variants?: Variant[];
-    uses?: string;
-    notes?: string;
-}
-
-interface Variant {
-    _id?: string;
-    title?: string;
-    name: string;
-    images: string[];
-    sellingPrice: number;
-    originalPrice: number;
-    inventory: number;
-    isOutOfStock?: boolean;
-}
+import type {
+    ProductMMODetail as Product,
+    ProductMMORelated,
+    ProductMMOVariant as Variant,
+} from '@/lib/productMMOPageData';
 
 interface Voucher {
     _id?: string;
@@ -54,7 +31,6 @@ interface Voucher {
     active?: boolean;
 }
 
-// Create URL-friendly slugs from product names (remove diacritics, non-alphanum -> '-', lowercased)
 const slugify = (s?: string) => {
     if (!s) return '';
     return s
@@ -65,7 +41,12 @@ const slugify = (s?: string) => {
         .toLowerCase();
 };
 
-function ProductDetailClient() {
+interface ProductDetailClientProps {
+    initialProduct: Product | null;
+    initialRelatedProducts: ProductMMORelated[];
+}
+
+function ProductDetailClient({ initialProduct, initialRelatedProducts }: ProductDetailClientProps) {
     // Lấy hàm fetchWebUserMeta từ context hoặc import nếu cần
     // Giả sử đã có import hoặc context: import { fetchWebUserMeta } from '...';
     const [showBuyNowModal, setShowBuyNowModal] = useState(false);
@@ -200,16 +181,13 @@ function ProductDetailClient() {
         }
         setShowShare(false);
     };
-    const params = useParams();
-    const slug = params?.slug as string || '';
-
-    const [product, setProduct] = useState<Product | null>(null);
-    const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState(true);
+    const product = initialProduct;
+    const relatedProducts = initialRelatedProducts;
+    const loading = false;
     const router = useRouter();
     const [selectedImage, setSelectedImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
-    const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
+    const [selectedVariant, setSelectedVariant] = useState<Variant | null>(initialProduct?.variants?.[0] ?? null);
     const searchParams = useSearchParams();
     const [, setWebUserMeta] = useState<{ balance: number; totalRecharged: number; group: string; points: number } | null>(null);
     const [showLoginModal, setShowLoginModal] = useState(false);
@@ -221,47 +199,6 @@ function ProductDetailClient() {
     const [descriptionOverflow, setDescriptionOverflow] = useState(false);
     const descriptionRef = useRef<HTMLDivElement>(null);
     const [showAllRelated, setShowAllRelated] = useState(false);
-
-    const fetchProductDetail = useCallback(async () => {
-        try {
-            const response = await fetch('/api/admin/products-mmo');
-            if (!response.ok) throw new Error('Failed to fetch products');
-            const data = await response.json();
-            const products = Array.isArray(data.data) ? data.data : [];
-
-            const foundProduct = products.find((p: Product) => {
-                // allow either id or slugified-name in the URL
-                if (p._id === slug) return true;
-                const nameSlug = slugify(p.name);
-                return nameSlug === slug;
-            });
-            if (foundProduct) {
-                setProduct(foundProduct);
-                // Set default variant if available
-                if (foundProduct.variants && foundProduct.variants.length > 0) {
-                    setSelectedVariant(foundProduct.variants[0]);
-                    setSelectedImage(0);
-                } else {
-                    setSelectedVariant(null);
-                }
-                // Lấy 4 sản phẩm cùng danh mục làm sản phẩm liên quan
-                const related = products
-                    .filter((p: Product) => p.category === foundProduct.category && !(p._id === slug || slugify(p.name) === slug));
-                setRelatedProducts(related);
-                setShowAllRelated(false);
-            }
-        } catch (error) {
-            console.error('Error fetching product:', error);
-        } finally {
-            setLoading(false);
-        }
-    }, [slug]);
-
-    useEffect(() => {
-        if (slug) {
-            fetchProductDetail();
-        }
-    }, [slug, fetchProductDetail]);
 
     useEffect(() => {
         if (!product?.description) {
