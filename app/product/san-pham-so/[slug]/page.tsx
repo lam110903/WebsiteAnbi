@@ -1,8 +1,5 @@
 import type { Metadata } from 'next';
-import {
-    getProductMMOBySlug,
-    getRelatedProductMMOs,
-} from '@/lib/productMMOPageData';
+import { getProductMMOBySlug } from '@/lib/productMMOPageData';
 import ProductDetailClient from './ProductDetailClient';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.anbi.vn';
@@ -77,15 +74,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
     try {
         const product = await getProductMMOBySlug(slug);
-        const relatedProducts = product
-            ? await getRelatedProductMMOs(product._id, product.category ?? '', slug)
-            : [];
 
         return (
             <ProductDetailClient
                 key={slug}
+                productSlug={slug}
                 initialProduct={product}
-                initialRelatedProducts={relatedProducts}
+                initialRelatedProducts={[]}
             />
         );
     } catch (error) {
@@ -93,6 +88,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         return (
             <ProductDetailClient
                 key={slug}
+                productSlug={slug}
                 initialProduct={null}
                 initialRelatedProducts={[]}
             />

@@ -42,11 +42,12 @@ const slugify = (s?: string) => {
 };
 
 interface ProductDetailClientProps {
+    productSlug: string;
     initialProduct: Product | null;
     initialRelatedProducts: ProductMMORelated[];
 }
 
-function ProductDetailClient({ initialProduct, initialRelatedProducts }: ProductDetailClientProps) {
+function ProductDetailClient({ productSlug, initialProduct, initialRelatedProducts }: ProductDetailClientProps) {
     // Lấy hàm fetchWebUserMeta từ context hoặc import nếu cần
     // Giả sử đã có import hoặc context: import { fetchWebUserMeta } from '...';
     const [showBuyNowModal, setShowBuyNowModal] = useState(false);
@@ -182,7 +183,7 @@ function ProductDetailClient({ initialProduct, initialRelatedProducts }: Product
         setShowShare(false);
     };
     const product = initialProduct;
-    const relatedProducts = initialRelatedProducts;
+    const [relatedProducts, setRelatedProducts] = useState<ProductMMORelated[]>(initialRelatedProducts);
     const loading = false;
     const router = useRouter();
     const [selectedImage, setSelectedImage] = useState(0);
@@ -199,6 +200,34 @@ function ProductDetailClient({ initialProduct, initialRelatedProducts }: Product
     const [descriptionOverflow, setDescriptionOverflow] = useState(false);
     const descriptionRef = useRef<HTMLDivElement>(null);
     const [showAllRelated, setShowAllRelated] = useState(false);
+
+    useEffect(() => {
+        if (!product?._id || product.category == null) return;
+
+        const controller = new AbortController();
+        const query = new URLSearchParams({
+            productId: product._id,
+            category: product.category,
+            slug: productSlug,
+        });
+
+        fetch(`/api/products-mmo/related?${query}`, { signal: controller.signal })
+            .then(async (response) => {
+                const result = await response.json() as { data?: ProductMMORelated[]; error?: string };
+                if (!response.ok || !Array.isArray(result.data)) {
+                    throw new Error(result.error || 'Failed to fetch related products');
+                }
+                return result.data;
+            })
+            .then(setRelatedProducts)
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    console.error('Error fetching related products:', error);
+                }
+            });
+
+        return () => controller.abort();
+    }, [product?._id, product?.category, productSlug]);
 
     useEffect(() => {
         if (!product?.description) {
