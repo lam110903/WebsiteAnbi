@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Flame } from 'lucide-react'
 import slugify from '@/lib/slugify'
+import { getProductMMORecords } from '@/app/lib/productMMOClient'
 
 interface Product {
     _id?: string
@@ -30,13 +31,8 @@ export default function MMOnb() {
     useEffect(() => {
         const loadProducts = async () => {
             try {
-                const response = await fetch('/api/admin/products-mmo')
-                if (!response.ok) throw new Error('Failed to fetch products')
-
-                const data = await response.json()
-                const outstandingProducts = Array.isArray(data.data)
-                    ? data.data.filter((product: Product) => product.isOutstanding === true)
-                    : []
+                const products = await getProductMMORecords()
+                const outstandingProducts = products.filter((product: Product) => product.isOutstanding === true)
                 setProducts(outstandingProducts)
             } catch (error) {
                 console.error('Error fetching outstanding products:', error)
