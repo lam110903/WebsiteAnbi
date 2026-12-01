@@ -18,6 +18,7 @@ import Profile from './Profile';
 import NotificationDropdown from '../ui/forum/NotificationDropdown';
 import { usePathname } from 'next/navigation';
 import useFirebaseAuth from '../../hooks/useFirebaseAuth';
+import { useNotificationFeed } from '../../hooks/useNotificationFeed';
 
 // Icon map cho từng mục dropdown — giúp menu dễ quét hơn, không chỉ là chữ
 const SERVICE_ICONS: Record<string, React.ElementType> = {
@@ -34,9 +35,8 @@ const PRODUCT_ICONS: Record<string, React.ElementType> = {
 function Header() {
     // Lấy số lượng sản phẩm trong giỏ hàng
     const { user } = useFirebaseAuth();
+    const { forumUnreadCount: unreadNotificationCount, systemUnreadCount: systemNotificationsUnreadCount } = useNotificationFeed(user, 50);
     const [cartCount, setCartCount] = useState(0);
-    const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
-    const [systemNotificationsUnreadCount, setSystemNotificationsUnreadCount] = useState(0);
 
     // Trạng thái cuộn trang — làm thanh header "đặc" dần khi cuộn xuống
     const [scrolled, setScrolled] = useState(false);
@@ -76,99 +76,6 @@ function Header() {
         window.addEventListener('cart-updated', handleCartUpdate);
         return () => {
             window.removeEventListener('cart-updated', handleCartUpdate);
-        };
-    }, [user]);
-
-    // Fetch notification counts
-    useEffect(() => {
-        let cancelled = false;
-
-        const fetchUnreadCount = async () => {
-            if (!user) {
-                if (!cancelled) {
-                    setUnreadNotificationCount(0);
-                    setSystemNotificationsUnreadCount(0);
-                }
-                return;
-            }
-
-            try {
-                // Fetch forum notifications
-                const forumResponse = await fetch('/api/forum/notifications?limit=50', {
-                    headers: {
-                        Authorization: `Bearer ${await user.getIdToken()}`,
-                    },
-                });
-
-                let forumUnreadCount = 0;
-                if (forumResponse.ok) {
-                    const result = await forumResponse.json();
-                    forumUnreadCount = Array.isArray(result.data)
-                        ? result.data.filter((item: Record<string, unknown>) => !Boolean(item.isRead)).length
-                        : 0;
-                }
-
-                // Fetch system notifications
-                const systemResponse = await fetch('/api/notifications');
-                let systemUnreadCount = 0;
-                if (systemResponse.ok) {
-                    const result = await systemResponse.json();
-                    systemUnreadCount = Array.isArray(result.data)
-                        ? result.data.filter((item: Record<string, unknown>) => {
-                            if (item.isRead === true) return false;
-                            const recipientIds = item.recipientIds as unknown;
-                            if (recipientIds === 'all') return true;
-                            if (Array.isArray(recipientIds) && recipientIds.includes(user.uid)) {
-                                return true;
-                            }
-                            return false;
-                        }).length
-                        : 0;
-                }
-
-                if (!cancelled) {
-                    setUnreadNotificationCount(forumUnreadCount);
-                    setSystemNotificationsUnreadCount(systemUnreadCount);
-                }
-            } catch {
-                if (!cancelled) {
-                    setUnreadNotificationCount(0);
-                    setSystemNotificationsUnreadCount(0);
-                }
-            }
-        };
-
-        fetchUnreadCount();
-
-        // Poll every 60 seconds (giảm từ 10s xuống 60s để tiết kiệm Firestore quota)
-        const interval = window.setInterval(fetchUnreadCount, 60_000);
-
-        // Stop polling when tab is not visible (tiết kiệm thêm khi user không xem)
-        const handleVisibilityChange = () => {
-            if (document.hidden) {
-                clearInterval(interval);
-            } else {
-                // Resume polling khi tab active lại
-                fetchUnreadCount();
-            }
-        };
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-
-        // Listen for notification read event
-        const handleNotificationRead = () => {
-            fetchUnreadCount();
-        };
-        window.addEventListener('bellNotificationRead', handleNotificationRead);
-
-        const handleFocus = () => fetchUnreadCount();
-        window.addEventListener('focus', handleFocus);
-
-        return () => {
-            cancelled = true;
-            window.clearInterval(interval);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-            window.removeEventListener('bellNotificationRead', handleNotificationRead);
-            window.removeEventListener('focus', handleFocus);
         };
     }, [user]);
 
@@ -334,7 +241,7 @@ function Header() {
                             ring-white transition duration-300 hover:scale-105
                         ">
                             <Image
-                                src="/logo2.png"
+                                src="/logo2.webp"
                                 alt="AnBi"
                                 width={70}
                                 height={70}

@@ -375,7 +375,7 @@ function AccountPage() {
 
     // Function để fetch dữ liệu user từ server
     const fetchWebUserMeta = useCallback(async () => {
-        if (!user) return;
+        if (!user || document.visibilityState !== 'visible') return;
         try {
             const res = await fetch(`/api/admin/users/list?t=${Date.now()}`, {
                 cache: 'no-store',
@@ -406,12 +406,16 @@ function AccountPage() {
         // Load immediately
         fetchWebUserMeta();
 
-        // Setup polling mỗi 5 giây để cập nhật dữ liệu từ admin
-        const interval = setInterval(() => {
-            fetchWebUserMeta();
-        }, 5000);
+        const interval = setInterval(fetchWebUserMeta, 60_000);
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') fetchWebUserMeta();
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [user, fetchWebUserMeta]);
 
     if (loading) {

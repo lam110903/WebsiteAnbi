@@ -109,7 +109,7 @@ export default function LoginModal({ open, onClose, onGoogleSignIn, onGoogleSign
                     <div className="text-center mb-8">
                         {/* Biểu tượng hoặc Logo */}
                         <div className="mx-auto mb-3 flex justify-center">
-                            <Image src="/logo2.png" alt="Logo" width={80} height={80} quality={100} priority className="object-contain" />
+                            <Image src="/logo2.webp" alt="Logo" width={80} height={80} quality={100} priority className="object-contain" />
                         </div>
                         <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Chào mừng trở lại!</h3>
                         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Đăng nhập để sử dụng dịch vụ của Anbi.</p>

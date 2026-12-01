@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { fetchAllAdminProductSummaries } from '@/lib/adminProductsClient';
 
 type Product = { _id: string; name: string };
 
@@ -57,11 +58,7 @@ export default function VoucherMMOPage() {
         (async () => {
             try {
                 setLoading(true);
-                const res = await fetch('/api/admin/products-mmo');
-                if (!res.ok) throw new Error('Failed to load products');
-                const data = await res.json();
-                const list = Array.isArray(data.data) ? data.data : [];
-                setProducts((list as Product[]).map((p: Product) => ({ _id: p._id, name: p.name })));
+                setProducts(await fetchAllAdminProductSummaries());
                 // fetch existing voucherMMO entries
                 try {
                     const vr = await fetch('/api/voucherMMO');

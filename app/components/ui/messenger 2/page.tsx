@@ -1,34 +1,23 @@
 'use client';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
+import { useSharedApiData } from '@/app/hooks/useSharedApiData';
 
 export default function Messenger2() {
     const [messengerHref, setMessengerHref] = useState<string>('https://m.me/108522968993821');
+    const { data } = useSharedApiData<Record<string, unknown>>('/api/site-settings');
 
     useEffect(() => {
-        let mounted = true;
-        (async () => {
-            try {
-                const res = await fetch('/api/site-settings');
-                if (!res.ok) return;
-                const data = await res.json();
-                if (!mounted) return;
-                const facebook = data?.socials?.facebook || data?.facebook;
-                if (facebook) {
-                    const href = String(facebook).includes('m.me')
-                        ? facebook
-                        : String(facebook).replace(
-                            /^https?:\/\/(www\.)?facebook\.com\//,
-                            'https://m.me/',
-                        );
-                    setMessengerHref(href);
-                }
-            } catch (err) {
-                console.error('Load site settings for Messenger failed', err);
-            }
-        })();
-        return () => { mounted = false; };
-    }, []);
+        const socials = data?.socials && typeof data.socials === 'object'
+            ? data.socials as Record<string, unknown>
+            : {};
+        const facebook = socials.facebook || data?.facebook;
+        if (typeof facebook !== 'string') return;
+        const href = facebook.includes('m.me')
+            ? facebook
+            : facebook.replace(/^https?:\/\/(www\.)?facebook\.com\//, 'https://m.me/');
+        setMessengerHref(href);
+    }, [data]);
 
     return (
         <div>

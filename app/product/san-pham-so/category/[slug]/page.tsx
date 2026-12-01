@@ -35,6 +35,8 @@ export default function CategoryPage() {
 
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
     // Filter / Sort state
     const [minPriceInput, setMinPriceInput] = useState<string>('');
     const [maxPriceInput, setMaxPriceInput] = useState<string>('');
@@ -45,19 +47,32 @@ export default function CategoryPage() {
         setLoading(true);
         (async () => {
             try {
-                const res = await fetch('/api/admin/products-mmo');
+                const searchParams = new URLSearchParams({
+                    page: String(currentPage),
+                    limit: '20',
+                    category,
+                });
+                const res = await fetch(`/api/admin/products-mmo?${searchParams}`);
                 if (!res.ok) throw new Error('fetch failed');
                 const data = await res.json();
-                const all: Product[] = Array.isArray(data.data) ? data.data : [];
-                const filtered = all.filter((p) => (p.category || '') === category);
-                if (mounted) setProducts(filtered);
+                if (mounted) {
+                    setProducts(Array.isArray(data.data) ? data.data : []);
+                    setTotalPages(data.pagination?.totalPages || 1);
+                }
             } catch {
-                if (mounted) setProducts([]);
+                if (mounted) {
+                    setProducts([]);
+                    setTotalPages(1);
+                }
             } finally {
                 if (mounted) setLoading(false);
             }
         })();
         return () => { mounted = false; };
+    }, [category, currentPage]);
+
+    useEffect(() => {
+        setCurrentPage(1);
     }, [category]);
 
     // Compute filtered + sorted products based on price inputs and sort order
@@ -224,7 +239,7 @@ export default function CategoryPage() {
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
                         {displayedProducts.map((p, i) => {
-                            const img = p.image || (p.images && p.images[0]) || p.thumbnail || '/images/placeholder.png';
+                            const img = p.image || (p.images && p.images[0]) || p.thumbnail || '/logo2.webp';
                             const original = p.originalPrice ?? p.listPrice ?? p.price_old ?? undefined;
                             const sale = p.sellingPrice ?? p.price ?? p.salePrice ?? p.discountedPrice ?? p.price_new ?? undefined;
                             const hasDiscount = typeof original === 'number' && typeof sale === 'number' && original > sale;
@@ -236,6 +251,7 @@ export default function CategoryPage() {
                                 <Link
                                     key={p.id ?? i}
                                     href={productId ? `/product/san-pham-so/${productId}` : '#'}
+                                    prefetch={false}
                                     className="group bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col"
                                     aria-label={p.title || p.name || 'Xem sản phẩm'}
                                 >
@@ -305,6 +321,27 @@ export default function CategoryPage() {
                             );
                         })}
                     </div>
+                )}
+                {!loading && totalPages > 1 && (
+                    <nav className="mt-8 flex items-center justify-center gap-4" aria-label="Phân trang sản phẩm">
+                        <button
+                            type="button"
+                            onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
+                            disabled={currentPage === 1}
+                            className="rounded border px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Trang trước
+                        </button>
+                        <span className="text-sm text-gray-600">Trang {currentPage}/{totalPages}</span>
+                        <button
+                            type="button"
+                            onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
+                            disabled={currentPage === totalPages}
+                            className="rounded border px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Trang sau
+                        </button>
+                    </nav>
                 )}
             </main>
 

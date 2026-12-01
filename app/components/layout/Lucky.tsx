@@ -87,7 +87,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                                 className="block h-full w-full transition-transform duration-300 hover:scale-110"
                             >
                                 <Image
-                                    src="/giftarot.gif"
+                                    src="/giftarot.webp"
                                     alt=""
                                     width={96}
                                     height={96}
@@ -111,7 +111,7 @@ const LuckyWheelButton = ({ bottomOffset = '8rem' }: { bottomOffset?: string }) 
                         <div className="absolute -top-[7.5rem] right-0 z-20 h-24 w-24 md:-right-2">
                             <Link href="/box" aria-label="Mở trò chơi hộp quà" className="block h-full w-full">
                                 <Image
-                                    src="/gift-box-.gif"
+                                    src="/gift-box-.webp"
                                     alt=""
                                     width={96}
                                     height={96}

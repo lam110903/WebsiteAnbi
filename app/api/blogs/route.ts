@@ -8,14 +8,16 @@ export async function GET(request: NextRequest) {
         await connectDB();
 
         const { searchParams } = new URL(request.url);
-        const page = parseInt(searchParams.get('page') || '1');
-        const limit = parseInt(searchParams.get('limit') || '10');
+        const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
+        const requestedLimit = Number.parseInt(searchParams.get('limit') || '20', 10);
+        const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+        const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+            ? Math.min(requestedLimit, 100)
+            : 20;
         const category = searchParams.get('category');
         const search = searchParams.get('search');
         const isPublished = searchParams.get('isPublished');
         const displayInHardware = searchParams.get('displayInHardware');
-        const summary = searchParams.get('summary') === 'true';
-
         // Build query
         const query: Record<string, unknown> = {};
 
@@ -39,23 +41,35 @@ export async function GET(request: NextRequest) {
         }
 
         const blogsQuery = Blog.find(query)
+            .select({
+                title: 1,
+                slug: 1,
+                thumbnail: 1,
+                description: 1,
+                category: 1,
+                author: 1,
+                tags: 1,
+                views: 1,
+                isPublished: 1,
+                isFeatured: 1,
+                displayInHardware: 1,
+                publishedAt: 1,
+                createdAt: 1,
+            })
             .populate('category', 'name slug')
             .sort({ createdAt: -1 })
             .skip((page - 1) * limit)
             .limit(limit);
-
-        if (summary) {
-            blogsQuery.select('-content');
-        }
 
         const [total, blogs] = await Promise.all([
             Blog.countDocuments(query),
             blogsQuery.lean(),
         ]);
 
-        // Đảm bảo displayInHardware có giá trị
         const blogsWithDefaults = blogs.map(blog => ({
             ...blog,
+            thumbnail: /^data:/i.test(blog.thumbnail || '') ? '' : blog.thumbnail,
+            description: (blog.description || '').slice(0, 200),
             displayInHardware: blog.displayInHardware ?? false,
         }));
 

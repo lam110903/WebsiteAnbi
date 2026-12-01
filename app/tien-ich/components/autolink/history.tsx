@@ -68,6 +68,7 @@ function History() {
         let mounted = true;
         const fetchHistory = async () => {
             if (!user) return;
+            if (document.visibilityState !== 'visible') return;
             // only show loading on the initial load
             if (isInitialLoad.current) setLoading(true);
             try {
@@ -96,18 +97,22 @@ function History() {
 
         fetchHistory();
 
-        // Polling every 5 seconds to refresh history
-        const interval = setInterval(() => {
-            fetchHistory();
-        }, 5000);
+        const interval = setInterval(fetchHistory, 60_000);
 
-        const onUpdate = () => fetchHistory();
+        const onUpdate = () => {
+            if (document.visibilityState === 'visible') fetchHistory();
+        };
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') fetchHistory();
+        };
         window.addEventListener("autoLinkUpdated", onUpdate);
+        document.addEventListener("visibilitychange", onVisibilityChange);
 
         return () => {
             mounted = false;
             clearInterval(interval);
             window.removeEventListener("autoLinkUpdated", onUpdate);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
         };
     }, [user, page]);
 

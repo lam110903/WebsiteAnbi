@@ -31,7 +31,7 @@ function BlogTech() {
         const fetchBlogs = async () => {
             try {
                 setLoading(true);
-                const response = await fetch('/api/blogs?limit=6&displayInHardware=true');
+                const response = await fetch('/api/blogs?page=1&limit=6&displayInHardware=true');
                 const data = await response.json();
 
                 let blogsData: IBlog[] = [];
@@ -84,6 +84,7 @@ function BlogTech() {
                             <Link
                                 key={blog._id}
                                 href={`/news/${blog.slug || blog._id}`}
+                                prefetch={false}
                                 className="group flex flex-col bg-white border border-gray-200 rounded-lg sm:rounded-xl overflow-hidden shadow-sm hover:shadow-md lg:hover:shadow-lg hover:border-orange-300 transition-all duration-300 h-full"
                             >
                                 {/* Thumbnail Container */}

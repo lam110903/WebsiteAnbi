@@ -31,6 +31,8 @@ function NewPage() {
     const [loadingCategories, setLoadingCategories] = useState(true);
     const [loadingBlogs, setLoadingBlogs] = useState(true);
     const [selectedCategory, setSelectedCategory] = useState<string>("all");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
     const filterScrollRef = useRef<HTMLDivElement>(null);
     const [touchStart, setTouchStart] = useState(0);
     // Removed unused touchEnd
@@ -55,9 +57,16 @@ function NewPage() {
     // Fetch blogs
     const fetchBlogs = useCallback(async (): Promise<{ [key: string]: Blog[] } | null> => {
         try {
-            const response = await fetch('/api/blogs?isPublished=true&limit=100&summary=true');
+            const searchParams = new URLSearchParams({
+                page: String(currentPage),
+                limit: '20',
+                isPublished: 'true',
+            });
+            if (selectedCategory !== 'all') searchParams.set('category', selectedCategory);
+            const response = await fetch(`/api/blogs?${searchParams}`);
             const data = await response.json();
             if (data.success && Array.isArray(data.data)) {
+                setTotalPages(data.pagination?.totalPages || 1);
                 // Group blogs by category
                 const grouped: { [key: string]: Blog[] } = {};
                 data.data.forEach((blog: Blog) => {
@@ -75,7 +84,7 @@ function NewPage() {
             console.error('Error fetching blogs:', error);
             return null;
         }
-    }, []);
+    }, [currentPage, selectedCategory]);
 
     useEffect(() => {
         // Try to read cache first for instant render
@@ -115,7 +124,10 @@ function NewPage() {
                 }
             } catch { }
         });
-        // Fetch blogs
+    }, [fetchCategories]);
+
+    useEffect(() => {
+        setLoadingBlogs(true);
         fetchBlogs().then((blogs) => {
             if (blogs) setBlogsByCategory(blogs);
             setLoadingBlogs(false);
@@ -131,7 +143,7 @@ function NewPage() {
                 }
             } catch { }
         });
-    }, [fetchCategories, fetchBlogs]);
+    }, [fetchBlogs]);
 
     // Format date
     const formatDate = (dateString: string) => {
@@ -217,6 +229,27 @@ function NewPage() {
 
                     <div className="mt-4 mx-auto w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full" />
                 </div>
+                {totalPages > 1 && (
+                    <nav className="mt-8 flex items-center justify-center gap-4" aria-label="Phân trang bài viết">
+                        <button
+                            type="button"
+                            onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
+                            disabled={currentPage === 1}
+                            className="rounded border px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Trang trước
+                        </button>
+                        <span className="text-sm text-gray-600">Trang {currentPage}/{totalPages}</span>
+                        <button
+                            type="button"
+                            onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
+                            disabled={currentPage === totalPages}
+                            className="rounded border px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Trang sau
+                        </button>
+                    </nav>
+                )}
             </div>
 
 
@@ -246,7 +279,7 @@ function NewPage() {
                                     className="flex gap-2 md:gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-hide px-10 sm:px-12 md:px-0 scroll-smooth"
                                 >
                                     <button
-                                        onClick={() => setSelectedCategory("all")}
+                                        onClick={() => { setSelectedCategory("all"); setCurrentPage(1); }}
                                         className={`flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-full text-sm md:text-base font-medium transition-all duration-300 flex-shrink-0 ${selectedCategory === "all"
                                             ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/30"
                                             : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
@@ -258,7 +291,7 @@ function NewPage() {
                                     {categories.map((category) => (
                                         <button
                                             key={category._id}
-                                            onClick={() => setSelectedCategory(category._id)}
+                                            onClick={() => { setSelectedCategory(category._id); setCurrentPage(1); }}
                                             className={`flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-full text-sm md:text-base font-medium transition-all duration-300 flex-shrink-0 whitespace-nowrap ${selectedCategory === category._id
                                                 ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/30"
                                                 : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
@@ -304,7 +337,7 @@ function NewPage() {
                                                     </div>
                                                 </div>
                                                 <button
-                                                    onClick={() => setSelectedCategory(category._id)}
+                                                    onClick={() => { setSelectedCategory(category._id); setCurrentPage(1); }}
                                                     className="flex items-center gap-1 text-cyan-600 hover:text-cyan-700 font-medium text-sm transition-colors"
                                                 >
                                                     Xem tất cả
@@ -318,11 +351,12 @@ function NewPage() {
                                                     <Link
                                                         key={blog._id}
                                                         href={`/news/${blog.slug}`}
+                                                        prefetch={false}
                                                         className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-500 border border-gray-100"
                                                     >
                                                         <div className="relative overflow-hidden h-36">
                                                             <Image
-                                                                src={blog.thumbnail}
+                                                                src={blog.thumbnail || '/logo2.webp'}
                                                                 alt={blog.title}
                                                                 fill
                                                                 className="object-cover group-hover:scale-110 transition-transform duration-700"
@@ -402,11 +436,12 @@ function NewPage() {
                                         <Link
                                             key={blog._id}
                                             href={`/news/${blog.slug}`}
+                                            prefetch={false}
                                             className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-500 border border-gray-100"
                                         >
                                             <div className="relative h-36 overflow-hidden">
                                                 <Image
-                                                    src={blog.thumbnail}
+                                                    src={blog.thumbnail || '/logo2.webp'}
                                                     alt={blog.title}
                                                     fill
                                                     className="object-cover group-hover:scale-110 transition-transform duration-700"
@@ -459,6 +494,27 @@ function NewPage() {
                                         <h3 className="text-xl font-semibold text-gray-800 mb-2">Chưa có bài viết nào</h3>
                                         <p className="text-gray-500">Danh mục này chưa có bài viết</p>
                                     </div>
+                                )}
+                                {totalPages > 1 && (
+                                    <nav className="mt-8 flex items-center justify-center gap-4" aria-label="Phân trang bài viết">
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
+                                            disabled={currentPage === 1}
+                                            className="rounded border px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            Trang trước
+                                        </button>
+                                        <span className="text-sm text-gray-600">Trang {currentPage}/{totalPages}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="rounded border px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            Trang sau
+                                        </button>
+                                    </nav>
                                 )}
                             </div>
                         )}

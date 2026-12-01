@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Trash2, Edit2, Plus, X, Star } from 'lucide-react';
 import Image from 'next/image';
+import { fetchAllAdminProductSummaries } from '@/lib/adminProductsClient';
 
 // Admin constants
 const ADMIN_NAME = 'CSKH - Anbi';
@@ -105,37 +106,10 @@ function CommentMMOAdminPage() {
             setLoadingProducts(true);
             console.log('Fetching MMO products...');
 
-            const response = await fetch('/api/admin/products-mmo');
-            console.log('Response status:', response.status);
-
-            if (!response.ok) {
-                console.error(`API returned ${response.status}`);
-                setLoadingProducts(false);
-                return;
-            }
-
-            const result = await response.json();
-            console.log('API response:', result);
-
-            let productList: Product[] = [];
-
-            if (result.data && Array.isArray(result.data)) {
-                productList = result.data as Product[];
-            } else if (Array.isArray(result)) {
-                productList = result as Product[];
-            }
-
-            const filteredProducts = productList
-                .filter((p) => p._id && p.name)
-                .map((p) => ({
-                    _id: p._id,
-                    name: p.name
-                }));
+            const filteredProducts = await fetchAllAdminProductSummaries();
 
             // Sắp xếp theo tên sản phẩm
             filteredProducts.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-
-            console.log(`Total products loaded: ${filteredProducts.length}`, filteredProducts);
 
             setProducts(filteredProducts);
             setLoadingProducts(false);

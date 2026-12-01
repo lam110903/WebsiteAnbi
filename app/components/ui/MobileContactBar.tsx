@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
+import { useSharedApiData } from '@/app/hooks/useSharedApiData';
 
 type SupportEntry = {
     label?: string;
@@ -13,8 +14,21 @@ type SupportEntry = {
     number?: string;
 };
 
+type SiteSettings = {
+    telegramLink?: unknown;
+    telegram?: unknown;
+    telegramUsername?: unknown;
+    zaloLink?: unknown;
+    zalo?: unknown;
+    zaloNumber?: unknown;
+    facebook?: unknown;
+    socials?: Record<string, unknown>;
+    support?: SupportEntry[];
+};
+
 export default function MobileContactBar() {
     const pathname = usePathname();
+    const { data } = useSharedApiData<SiteSettings>(pathname === '/' ? '/api/site-settings' : null);
 
     const [telegramHref, setTelegramHref] = useState<string>('https://t.me/Anbi');
     const [messengerHref, setMessengerHref] = useState<string>('#');
@@ -47,62 +61,29 @@ export default function MobileContactBar() {
     };
 
     useEffect(() => {
-        let mounted = true;
-        (async () => {
-            try {
-                const res = await fetch('/api/site-settings');
-                if (!res.ok) return;
-                const data = await res.json();
-                if (!mounted) return;
-                let telegramRaw = data?.telegramLink || data?.socials?.telegram || data?.telegram || data?.telegramUsername;
-                if (!telegramRaw && Array.isArray(data?.support)) {
-                    const found = data.support.find((s: SupportEntry) => {
-                        const label = String(s?.label || '').toLowerCase();
-                        const href = String(s?.href || '').toLowerCase();
-                        const value = String(s?.value || '').toLowerCase();
-                        return label.includes('telegram') || href.includes('telegram') || href.includes('t.me') || value.includes('telegram') || value.includes('t.me');
-                    }) as SupportEntry | undefined;
-                    if (found) telegramRaw = found.href || found.value || found.phone || found.tel || found.number;
-                }
+        if (!data) return;
+        let telegramRaw = data.telegramLink || data.socials?.telegram || data.telegram || data.telegramUsername;
+        if (!telegramRaw && Array.isArray(data.support)) {
+            const found = data.support.find((entry) => {
+                const label = String(entry?.label || '').toLowerCase();
+                const href = String(entry?.href || '').toLowerCase();
+                const value = String(entry?.value || '').toLowerCase();
+                return label.includes('telegram') || href.includes('telegram') || href.includes('t.me') || value.includes('telegram') || value.includes('t.me');
+            });
+            if (found) telegramRaw = found.href || found.value || found.phone || found.tel || found.number;
+        }
 
-                if (!telegramRaw) telegramRaw = 'https://t.me/Anbi';
+        const href = buildTelegramHref(telegramRaw || 'https://t.me/Anbi');
+        if (href) setTelegramHref(href);
 
-                const href = buildTelegramHref(telegramRaw);
-                if (href) {
-                    setTelegramHref(href);
-                }
-                let zaloRaw = data?.zaloLink || data?.socials?.zalo || data?.zalo || data?.zaloNumber;
-                // try admin support array for a Zalo entry
-                if (!zaloRaw && Array.isArray(data?.support)) {
-                    const found = data.support.find((s: SupportEntry) => {
-                        const label = String(s?.label || '').toLowerCase();
-                        const href = String(s?.href || '');
-                        const value = String(s?.value || '');
-                        return label.includes('zalo') || href.includes('zalo') || value.includes('zalo');
-                    }) as SupportEntry | undefined;
-                    if (found) zaloRaw = found.href || found.value || found.phone || found.tel || found;
-                }
-
-                // if (zaloRaw) {
-                //     let href = String(zaloRaw);
-                //     if (!/^https?:\/\//i.test(href)) {
-                //         const digits = href.replace(/[^0-9+]/g, '');
-                //         href = `https://zalo.me/${digits}`;
-                //     }
-                //     setZaloHref(href);
-                // }
-                const fb = data?.socials?.facebook || data?.facebook;
-
-                if (fb) {
-                    const m = fb.includes('facebook.com') ? fb.replace(/https?:\/\/(www\.)?facebook.com\//, 'https://m.me/') : `https://m.me/${String(fb).replace(/^https?:\/\//, '')}`;
-                    setMessengerHref(m);
-                }
-            } catch {
-                // ignore
-            }
-        })();
-        return () => { mounted = false; };
-    }, []);
+        const facebook = data.socials?.facebook || data.facebook;
+        if (typeof facebook === 'string' && facebook) {
+            const messenger = facebook.includes('facebook.com')
+                ? facebook.replace(/https?:\/\/(www\.)?facebook.com\//, 'https://m.me/')
+                : `https://m.me/${facebook.replace(/^https?:\/\//, '')}`;
+            setMessengerHref(messenger);
+        }
+    }, [data]);
 
     useEffect(() => {
         setIsExpanded(false);
@@ -130,7 +111,7 @@ export default function MobileContactBar() {
                             </a>
 
                             {/* <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center rounded-lg px-2 py-2 text-xs font-medium text-gray-700 transition hover:bg-sky-50 hover:text-sky-700" aria-label="Zalo">
-                                <Image src="/Zalo_Gif.gif" alt="Zalo Contact" width={40} height={40} unoptimized className="relative z-10 mb-1 object-contain" />
+                                <Image src="/Zalo_Gif.webp" alt="Zalo Contact" width={40} height={40} unoptimized className="relative z-10 mb-1 object-contain" />
                                 <span>Zalo</span>
                             </a> */}
                         </div>

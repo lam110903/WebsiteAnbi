@@ -121,7 +121,7 @@ const Blogs = () => {
             }
 
             try {
-                const res = await fetch('/api/blogs?isPublished=true&limit=20');
+                const res = await fetch('/api/blogs?isPublished=true&limit=6');
 
                 if (!res.ok) {
                     const errorData = await res.json().catch(() => ({}));
@@ -236,12 +236,13 @@ const Blogs = () => {
                                     <Link
                                         key={idx}
                                         href={`/news/${blog.slug}`}
+                                        prefetch={false}
                                         className="min-w-[320px] max-w-[400px] w-full bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group border border-gray-100 transform hover:-translate-y-1 flex-shrink-0 snap-center"
                                         style={{ scrollSnapAlign: 'start' }}
                                     >
                                         <div className="relative w-full h-40 md:h-48">
                                             <Image
-                                                src={blog.thumbnail}
+                                                src={blog.thumbnail || '/logo2.webp'}
                                                 alt={blog.title}
                                                 fill
                                                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

@@ -10,6 +10,7 @@ import AboutPageWeb from "@/app/components/ui/design-web/About";
 
 import ZaloWidget from "@/app/components/ui/zalo2/page";
 import MessengerWidget from "@/app/components/ui/messenger/page";
+import { useSharedApiData } from "@/app/hooks/useSharedApiData";
 // Interface cho WebCategory từ API
 interface WebCategory {
     _id: string;
@@ -58,6 +59,7 @@ interface WebProduct {
 }
 
 function DesignWebPage() {
+    const { data: siteSettings } = useSharedApiData<Record<string, unknown>>('/api/site-settings');
     const [activeFilter, setActiveFilter] = useState("all");
     const [searchTerm, setSearchTerm] = useState("");
     const [currentSlide, setCurrentSlide] = useState(0);
@@ -140,38 +142,31 @@ function DesignWebPage() {
 
     // Fetch site settings to get Zalo link for CTA
     useEffect(() => {
-        let mounted = true;
-        (async () => {
-            try {
-                const res = await fetch('/api/site-settings');
-                if (!res.ok) return;
-                const data = await res.json();
-                if (!mounted) return;
-                let zaloRaw = data?.zaloLink || data?.socials?.zalo || data?.zalo || data?.zaloNumber;
-                if (!zaloRaw && Array.isArray(data?.support)) {
-                    const found = data.support.find((s: SupportEntry) => {
-                        const label = String(s?.label || '').toLowerCase();
-                        const href = String(s?.href || '');
-                        const value = String(s?.value || '');
-                        return label.includes('zalo') || href.includes('zalo') || value.includes('zalo');
-                    });
-                    if (found) zaloRaw = (found.href as string) || (found.value as string) || (found.phone as string) || (found.tel as string) || (found as unknown as string);
-                }
-                if (zaloRaw) {
-                    let href = String(zaloRaw);
-                    if (!/^https?:\/\//i.test(href)) {
-                        const digits = href.replace(/[^0-9+]/g, '');
-                        href = `https://zalo.me/${digits}`;
-                    }
-                    setZaloHref(href);
-                }
-            } catch (error) {
-                // ignore
-                console.error('Lỗi lấy site settings:', error);
+        if (!siteSettings) return;
+        const socials = siteSettings.socials && typeof siteSettings.socials === 'object'
+            ? siteSettings.socials as Record<string, unknown>
+            : {};
+        let zaloRaw = siteSettings.zaloLink || socials.zalo || siteSettings.zalo || siteSettings.zaloNumber;
+        if (!zaloRaw && Array.isArray(siteSettings.support)) {
+            const found = siteSettings.support.find((item: unknown) => {
+                if (!item || typeof item !== 'object') return false;
+                const entry = item as SupportEntry;
+                const label = String(entry.label || '').toLowerCase();
+                const href = String(entry.href || '');
+                const value = String(entry.value || '');
+                return label.includes('zalo') || href.includes('zalo') || value.includes('zalo');
+            }) as SupportEntry | undefined;
+            if (found) zaloRaw = found.href || found.value || found.phone || found.tel;
+        }
+        if (zaloRaw) {
+            let href = String(zaloRaw);
+            if (!/^https?:\/\//i.test(href)) {
+                const digits = href.replace(/[^0-9+]/g, '');
+                href = `https://zalo.me/${digits}`;
             }
-        })();
-        return () => { mounted = false; };
-    }, []);
+            setZaloHref(href);
+        }
+    }, [siteSettings]);
 
     // Fetch products từ API (giao diện web quản trị thêm)
     useEffect(() => {

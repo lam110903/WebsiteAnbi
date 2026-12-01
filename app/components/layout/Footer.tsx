@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { FaFacebookF, FaInstagram, FaTiktok, FaYoutube } from "react-icons/fa";
+import { useSharedApiData } from '@/app/hooks/useSharedApiData';
 
 type SavedItem = { id: string; text: string; url?: string };
 type SavedSection = { id: string; title: string; items?: SavedItem[] };
@@ -13,61 +14,55 @@ function Footer() {
     const [certs, setCerts] = useState<{ src?: string; href?: string }[] | null>(null);
     const [support, setSupport] = useState<{ label: string; value: string; href?: string }[] | null>(null);
     const [legal, setLegal] = useState<{ address: string; show: boolean; text?: string } | null>({ address: 'TP. Hồ Chí Minh, Việt Nam', show: true, text: 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
+    const { data: footerResponse } = useSharedApiData<{ data?: Record<string, unknown> }>('/api/admin/footer');
 
     useEffect(() => {
-        let mounted = true;
-        fetch('/api/admin/footer')
-            .then(r => r.json())
-            .then(res => {
-                if (!mounted) return;
-                const data = res?.data || {};
-                if (data.sections && Array.isArray(data.sections) && data.sections.length) {
-                    setSections(data.sections);
-                } else {
-                    setSections([]);
-                }
-                if (data.socials && typeof data.socials === 'object') {
-                    setSocials(data.socials);
-                } else {
-                    setSocials({});
-                }
-                if (Array.isArray(data.certs)) {
-                    setCerts(data.certs);
-                } else if (data.cert) {
-                    setCerts([data.cert]);
-                } else {
-                    setCerts([{ src: '/cert/bo-cong-thuong.png', href: '' }]);
-                }
-                if (Array.isArray(data.support)) {
-                    setSupport(data.support.map((it: unknown) => {
-                        const obj = it as Record<string, unknown>;
-                        return {
-                            label: typeof obj.label === 'string' ? obj.label : (typeof obj.hotline === 'string' ? 'Hotline' : 'Item'),
-                            value: typeof obj.value === 'string' ? obj.value : (typeof obj.hotline === 'string' ? obj.hotline as string : ''),
-                            href: typeof obj.href === 'string' ? obj.href : undefined
-                        };
-                    }));
-                } else if (data.support && typeof data.support === 'object') {
-                    const s = data.support as Record<string, unknown>;
-                    setSupport([
-                        { label: 'Hotline', value: typeof s.hotline === 'string' ? s.hotline : '19001903', href: typeof s.hotline === 'string' ? `tel:${s.hotline}` : undefined },
-                        { label: 'Email', value: typeof s.email === 'string' ? s.email : 'support@anbishop.vn', href: typeof s.email === 'string' ? `mailto:${s.email}` : undefined }
-                    ]);
-                } else {
-                    setSupport([{ label: 'Hotline', value: '19001903', href: 'tel:19001903' }, { label: 'Email', value: 'support@anbishop.vn', href: 'mailto:support@anbishop.vn' }]);
-                }
-                if (data.legal && typeof data.legal === 'object') {
-                    const l = data.legal as Record<string, unknown>;
-                    setLegal({ address: typeof l.address === 'string' ? l.address : 'TP. Hồ Chí Minh, Việt Nam', show: typeof l.show === 'boolean' ? l.show : true, text: typeof l.text === 'string' ? l.text : 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
-                } else {
-                    setLegal({ address: 'TP. Hồ Chí Minh, Việt Nam', show: true, text: 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
-                }
-            })
-            .catch(() => {
-                if (mounted) setSections([]);
+        const data = footerResponse?.data;
+        if (!data) return;
+
+        setSections(Array.isArray(data.sections) ? data.sections as SavedSection[] : []);
+        setSocials(data.socials && typeof data.socials === 'object'
+            ? data.socials as Record<string, string>
+            : {});
+
+        if (Array.isArray(data.certs)) {
+            setCerts(data.certs as { src?: string; href?: string }[]);
+        } else if (data.cert && typeof data.cert === 'object') {
+            setCerts([data.cert as { src?: string; href?: string }]);
+        } else {
+            setCerts([{ src: '/cert/bo-cong-thuong.png', href: '' }]);
+        }
+
+        if (Array.isArray(data.support)) {
+            setSupport(data.support.map((item: unknown) => {
+                const entry = item as Record<string, unknown>;
+                return {
+                    label: typeof entry.label === 'string' ? entry.label : (typeof entry.hotline === 'string' ? 'Hotline' : 'Item'),
+                    value: typeof entry.value === 'string' ? entry.value : (typeof entry.hotline === 'string' ? entry.hotline : ''),
+                    href: typeof entry.href === 'string' ? entry.href : undefined,
+                };
+            }));
+        } else if (data.support && typeof data.support === 'object') {
+            const item = data.support as Record<string, unknown>;
+            setSupport([
+                { label: 'Hotline', value: typeof item.hotline === 'string' ? item.hotline : '19001903', href: typeof item.hotline === 'string' ? `tel:${item.hotline}` : undefined },
+                { label: 'Email', value: typeof item.email === 'string' ? item.email : 'support@anbishop.vn', href: typeof item.email === 'string' ? `mailto:${item.email}` : undefined },
+            ]);
+        } else {
+            setSupport([{ label: 'Hotline', value: '19001903', href: 'tel:19001903' }, { label: 'Email', value: 'support@anbishop.vn', href: 'mailto:support@anbishop.vn' }]);
+        }
+
+        if (data.legal && typeof data.legal === 'object') {
+            const legalData = data.legal as Record<string, unknown>;
+            setLegal({
+                address: typeof legalData.address === 'string' ? legalData.address : 'TP. Hồ Chí Minh, Việt Nam',
+                show: typeof legalData.show === 'boolean' ? legalData.show : true,
+                text: typeof legalData.text === 'string' ? legalData.text : 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026',
             });
-        return () => { mounted = false };
-    }, []);
+        } else {
+            setLegal({ address: 'TP. Hồ Chí Minh, Việt Nam', show: true, text: 'Mã số thuế: 0312345678 |\nGiấy phép ĐKKD số: 0312345678\ndo Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 01/01/2026' });
+        }
+    }, [footerResponse]);
 
     const renderSections = () => {
         if (!sections || sections.length === 0) return null; // no saved sections — render static below
@@ -106,7 +101,7 @@ function Footer() {
                             transition-transform duration-200 hover:scale-105
                         ">
                                 <Image
-                                    src="/logo2.png"
+                                    src="/logo2.webp"
                                     alt="AnBi"
                                     width={70}
                                     height={70}

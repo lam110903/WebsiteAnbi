@@ -11,6 +11,7 @@ import { Star, ShoppingCart, Heart, ArrowLeft, Loader, Check, ChevronLeft, Chevr
 import { useWishlist } from '../../../hooks/WishlistContext';
 import Evaluate from '@/app/components/ui/digital/detail/Evaluate';
 import Ask from '@/app/components/ui/digital/detail/Ask';
+import { useSharedApiData } from '@/app/hooks/useSharedApiData';
 
 interface IProduct {
     _id: string;
@@ -76,6 +77,7 @@ export default function ProductDetailPage() {
     // Review stats state
     const [reviewStats, setReviewStats] = useState<{ count: number; avg: number } | null>(null);
     const [productVideo, setProductVideo] = useState<ProductVideo | null>(null);
+    const { data: footerResponse } = useSharedApiData<{ data?: { support?: unknown } }>('/api/admin/footer');
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -370,23 +372,19 @@ export default function ProductDetailPage() {
         fetchGiftPromotions();
     }, [product]);
 
-    // Load admin-saved footer (hotline) for floating contact button
     useEffect(() => {
-        const loadFooter = async () => {
-            try {
-                const res = await fetch('/api/admin/footer');
-                const data = await res.json();
-                const support = data?.data?.support;
-                if (Array.isArray(support)) {
-                    const hot = support.find((s: SupportItem) => (s.label || '').toLowerCase() === 'hotline');
-                    if (hot && hot.value) setHotline(String(hot.value));
-                }
-            } catch {
-                // ignore and keep default hotline
-            }
-        };
-        loadFooter();
-    }, []);
+        const support = footerResponse?.data?.support;
+        if (!Array.isArray(support)) return;
+        const hotline = support.find((item): item is SupportItem =>
+            typeof item === 'object'
+            && item !== null
+            && 'label' in item
+            && typeof item.label === 'string'
+            && item.label.toLowerCase() === 'hotline'
+            && (!('value' in item) || typeof item.value === 'string')
+        );
+        if (hotline?.value) setHotline(hotline.value);
+    }, [footerResponse]);
 
     const getAllImages = () => {
         if (!product) return [];

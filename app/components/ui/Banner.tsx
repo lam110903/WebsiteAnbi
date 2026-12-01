@@ -14,7 +14,7 @@ export interface BannerItem {
 
 const FALLBACK_BANNERS: BannerItem[] = [
     {
-        url: "/logo2.png",
+        url: "/logo2.webp",
         alt: "Banner chính AnBi",
         link: "/services/design-web",
     },

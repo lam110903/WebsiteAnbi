@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Bell, Loader2, ChevronRight, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
+import { useNotificationFeed } from '../../../hooks/useNotificationFeed';
 import Link from 'next/link';
 
 interface NotificationItem {
@@ -60,119 +61,71 @@ export default function NotificationDropdown({ unreadCount = 0, isBellActive = f
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const { forumData, systemData, isLoading: isFeedLoading, error: feedError } = useNotificationFeed(user, 6, isOpen);
 
-    // Fetch notifications when dropdown opens
     useEffect(() => {
-        const fetchNotifications = async () => {
-            if (!isOpen || !user) return;
+        if (!isOpen || !user) {
+            setIsLoading(false);
+            return;
+        }
 
-            try {
-                setIsLoading(true);
-                const idToken = await user.getIdToken();
+        setIsLoading(isFeedLoading);
+        if (feedError) {
+            console.error('Error fetching notifications:', feedError);
+        }
+        if (!forumData && !systemData) return;
 
-                // Fetch forum notifications
-                const forumResponse = await fetch('/api/forum/notifications?limit=6', {
-                    headers: {
-                        Authorization: `Bearer ${idToken}`,
-                    },
-                });
+        const forumNotifications: NotificationItem[] = (forumData?.data || []).map(item => ({
+            type: (typeof item.type === 'string' ? item.type : 'unknown') as NotificationItem['type'],
+            id: String(item.id),
+            actorName: String(item.actorName || 'Một người dùng'),
+            actorAvatar: item.actorAvatar ? String(item.actorAvatar) : null,
+            actorId: item.actorId ? String(item.actorId) : item.actorUid ? String(item.actorUid) : item.actor ? String(item.actor) : undefined,
+            postId: item.postId ? String(item.postId) : undefined,
+            jobId: item.jobId ? String(item.jobId) : undefined,
+            jobTitle: item.jobTitle ? String(item.jobTitle) : undefined,
+            message: item.message ? String(item.message)
+                : item.type === 'job_application'
+                    ? `đã ứng tuyển vị trí: ${String(item.jobTitle || 'công việc')}`
+                    : item.type === 'post_comment'
+                        ? `đã bình luận bài viết của bạn: ${String(item.postTitle || 'bài viết')}`
+                        : item.type === 'comment_reply'
+                            ? `đã trả lời bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
+                            : item.type === 'comment_like'
+                                ? `đã thích bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
+                                : `đã thích bài viết của bạn: ${String(item.postTitle || 'bài viết')}`,
+            createdAt: String(item.createdAt || new Date().toISOString()),
+            unread: !Boolean(item.isRead),
+        }));
 
-                // Fetch system notifications
-                const systemResponse = await fetch('/api/notifications');
+        const systemNotifications: NotificationItem[] = (systemData?.data || [])
+            .filter(item => item.recipientIds === 'all'
+                || (Array.isArray(item.recipientIds) && item.recipientIds.includes(user.uid)))
+            .map(item => {
+                const recipientIds = item.recipientIds as string[] | 'all' | undefined;
+                const title = String(item.title || '');
+                const content = String(item.content || '');
+                return {
+                    type: 'system',
+                    id: String(item._id || ''),
+                    _id: String(item._id || ''),
+                    actorName: 'Thông báo hệ thống',
+                    actorAvatar: null,
+                    message: `${title}: ${content}`,
+                    title,
+                    content,
+                    link: item.link ? String(item.link) : null,
+                    createdAt: String(item.createdAt || new Date().toISOString()),
+                    unread: item.isRead !== true,
+                    recipientIds,
+                };
+            });
 
-                let forumNotifications: NotificationItem[] = [];
-                let systemNotifications: NotificationItem[] = [];
-
-                if (forumResponse.ok) {
-                    const result = await forumResponse.json();
-                    forumNotifications = (result.data || []).map((item: Record<string, unknown>) => ({
-                        type: (typeof item.type === 'string' ? item.type : 'unknown') as NotificationItem['type'],
-                        id: String(item.id),
-                        actorName: String(item.actorName || 'Một người dùng'),
-                        actorAvatar: item.actorAvatar ? String(item.actorAvatar) : null,
-                        actorId: item.actorId ? String(item.actorId) : item.actorUid ? String(item.actorUid) : item.actor ? String(item.actor) : undefined,
-                        postId: item.postId ? String(item.postId) : undefined,
-                        jobId: item.jobId ? String(item.jobId) : undefined,
-                        jobTitle: item.jobTitle ? String(item.jobTitle) : undefined,
-                        message:
-                            item.message ? String(item.message)
-                                : item.type === 'job_application'
-                                    ? `đã ứng tuyển vị trí: ${String(item.jobTitle || 'công việc')}`
-                                    : item.type === 'post_comment'
-                                        ? `đã bình luận bài viết của bạn: ${String(item.postTitle || 'bài viết')}`
-                                        : item.type === 'comment_reply'
-                                            ? `đã trả lời bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
-                                            : item.type === 'comment_like'
-                                                ? `đã thích bình luận của bạn trong: ${String(item.postTitle || 'bài viết')}`
-                                                : `đã thích bài viết của bạn: ${String(item.postTitle || 'bài viết')}`,
-                        createdAt: String(item.createdAt || new Date().toISOString()),
-                        unread: !Boolean(item.isRead),
-                    }));
-                }
-
-                if (systemResponse.ok) {
-                    const result = await systemResponse.json();
-                    systemNotifications = (result.data || []).map((item: Record<string, unknown>) => {
-                        const unreadStatus = item.isRead === true ? false : true;
-                        const recipientIds = item.recipientIds as string[] | 'all' | undefined;
-                        const notifTitle = String(item.title || '');
-                        const notifContent = String(item.content || '');
-                        const notifLink = item.link ? String(item.link) : null;
-                        return {
-                            type: 'system' as const,
-                            id: String(item._id || ''),
-                            _id: String(item._id || ''),
-                            actorName: 'Thông báo hệ thống',
-                            actorAvatar: null,
-                            actorId: undefined,
-                            postId: undefined,
-                            jobId: undefined,
-                            jobTitle: undefined,
-                            message: `${notifTitle}: ${notifContent}`,
-                            title: notifTitle,
-                            content: notifContent,
-                            link: notifLink,
-                            createdAt: String(item.createdAt || new Date().toISOString()),
-                            unread: unreadStatus,
-                            recipientIds,
-                        };
-                    });
-                }
-
-                // Combine and sort by createdAt (newest first), limit to 6
-                let allNotifications = [...systemNotifications, ...forumNotifications]
-                    .sort((a, b) => {
-                        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-                    })
-                    .slice(0, 6);
-
-                // Filter notifications based on recipient settings
-                const currentUserUid = user.uid;
-                allNotifications = allNotifications.filter((notif) => {
-                    if (notif.type !== 'system') {
-                        return true;
-                    }
-                    const recipientIds = notif.recipientIds;
-                    if (recipientIds === 'all') {
-                        return true;
-                    }
-                    if (Array.isArray(recipientIds) && recipientIds.includes(currentUserUid)) {
-                        return true;
-                    }
-                    return false;
-                });
-
-                setNotifications(allNotifications);
-            } catch (error) {
-                console.error('Error fetching notifications:', error);
-                setNotifications([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchNotifications();
-    }, [isOpen, user]);
+        const allNotifications = [...systemNotifications, ...forumNotifications]
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+            .slice(0, 6);
+        setNotifications(allNotifications);
+    }, [feedError, forumData, isFeedLoading, isOpen, systemData, user]);
 
     // Close dropdown when clicking outside
     useEffect(() => {

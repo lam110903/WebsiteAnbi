@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 
@@ -114,7 +115,7 @@ function TopUpPage() {
             id: 'paypal',
             name: 'Top up via PayPal',
             description: 'Secure international payment. Estimated fee: ~4.4% + $0.30',
-            icon: <img src="/images/paypal.png" alt="PayPal" className="w-10 h-10 object-contain" />,
+            icon: <Image src="/images/paypal.webp" alt="PayPal" width={40} height={40} className="object-contain" />,
             iconBg: 'bg-blue-100',
             fee: '~4.4% + $0.30',
         },

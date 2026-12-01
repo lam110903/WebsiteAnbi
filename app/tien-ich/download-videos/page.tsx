@@ -33,8 +33,8 @@ function DownloadVideos() {
     const supportedPlatforms = [
         { name: 'Facebook', icon: '/images/facebook_gif.gif', pattern: 'facebook.com|fb.watch' },
         { name: 'TikTok', icon: '/images/tiktok_gif.gif', pattern: 'tiktok.com|vm.tiktok' },
-        { name: 'Instagram', icon: '/images/ig_gif.gif', pattern: 'instagram.com' },
-        { name: 'YouTube', icon: '/images/youtube_gif.gif', pattern: 'youtube.com|youtu.be' },
+        { name: 'Instagram', icon: '/images/ig_gif.webp', pattern: 'instagram.com' },
+        { name: 'YouTube', icon: '/images/youtube_gif.webp', pattern: 'youtube.com|youtu.be' },
     ];
 
     const detectPlatform = (url: string) => {
@@ -207,7 +207,7 @@ function DownloadVideos() {
                             {supportedPlatforms.map((platform) => (
                                 <div key={platform.name} className="bg-linear-to-br from-orange-50 to-orange-100 rounded-lg p-4 text-center border-2 border-orange-200 flex flex-col items-center justify-center">
                                     <div className="w-12 h-12 mb-2 relative">
-                                        <Image src={platform.icon} alt={platform.name} fill className="object-contain" />
+                                        <Image src={platform.icon} alt={platform.name} fill unoptimized className="object-contain" />
                                     </div>
                                     <p className="font-semibold text-gray-900">{platform.name}</p>
                                 </div>

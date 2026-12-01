@@ -126,6 +126,12 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
         ],
       },
+      {
+        source: '/api/web-products/discount',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+        ],
+      },
     ];
   },
 };

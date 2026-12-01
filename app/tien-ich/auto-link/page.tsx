@@ -12,10 +12,10 @@ import History from '@/app/tien-ich/components/autolink/history';
 
 const PLATFORM_ITEMS = [
     { name: 'Facebook', gif: '/images/facebook_gif.gif', tone: 'from-blue-500 to-blue-600', hint: 'Nhóm, fanpage, profile' },
-    { name: 'Instagram', gif: '/images/ig_gif.gif', tone: 'from-pink-500 to-rose-500', hint: 'Story, bio, DM' },
+    { name: 'Instagram', gif: '/images/ig_gif.webp', tone: 'from-pink-500 to-rose-500', hint: 'Story, bio, DM' },
     { name: 'TikTok', gif: '/images/tiktok_gif.gif', tone: 'from-slate-800 to-slate-950', hint: 'Caption, bio, comment' },
     { name: 'Shopee', img: '/images/shopee.png', icon: Store, tone: 'from-orange-400 to-amber-500', hint: 'Shop, live, chat' },
-    { name: 'YouTube', gif: '/images/youtube_gif.gif', tone: 'from-red-500 to-red-600', hint: 'Description, pinned comment' },
+    { name: 'YouTube', gif: '/images/youtube_gif.webp', tone: 'from-red-500 to-red-600', hint: 'Description, pinned comment' },
     { name: 'Zalo', img: '/images/zalo.png', icon: MessageCircle, tone: 'from-emerald-500 to-teal-600', hint: 'OA, nhóm, tin nhắn' },
 ];
 
@@ -309,7 +309,7 @@ function AutoLink() {
             <HeaderMMO />
             <main
                 className="min-h-screen bg-cover bg-center bg-fixed"
-                style={{ backgroundImage: 'url(/images/shoppebackgroub.png)' }}
+                style={{ backgroundImage: 'url(/images/shoppebackgroub.webp)' }}
             >
                 <section className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
                     <div className="grid items-start gap-8 lg:grid-cols-[1.02fr_0.98fr]">
@@ -540,7 +540,7 @@ function AutoLink() {
                                             >
                                                 <div className={`mb-2 flex h-8 w-8 items-center justify-center rounded-2xl bg-linear-to-br ${item.tone} text-white shadow-sm shadow-black/10 ${isSelected ? 'ring-2 ring-white' : ''}`}>
                                                     {src ? (
-                                                        <Image src={src} alt={`${item.name} logo`} width={20} height={20} className="object-contain" />
+                                                        <Image src={src} alt={`${item.name} logo`} width={20} height={20} unoptimized className="object-contain" />
                                                     ) : (
                                                         <Icon className="h-3 w-3" />
                                                     )}

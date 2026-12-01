@@ -3,6 +3,7 @@
 import { SessionProvider } from "next-auth/react";
 import { WishlistProvider } from "./hooks/WishlistContext";
 import CookieBanner from "./components/ui/CookieBanner";
+import { SWRConfig } from "swr";
 
 export default function Providers({
     children
@@ -11,10 +12,12 @@ export default function Providers({
 }) {
     return (
         <SessionProvider>
-            <WishlistProvider>
-                {children}
-                <CookieBanner />
-            </WishlistProvider>
+            <SWRConfig value={{ dedupingInterval: 60_000, refreshWhenHidden: false, revalidateOnFocus: true }}>
+                <WishlistProvider>
+                    {children}
+                    <CookieBanner />
+                </WishlistProvider>
+            </SWRConfig>
         </SessionProvider>
     );
 }

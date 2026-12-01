@@ -7,6 +7,7 @@ import { Menu, X, Search, MessageCircle, PencilLine, ChevronDown } from 'lucide-
 import Profile from '../../layout/Profile';
 import useFirebaseAuth from '../../../hooks/useFirebaseAuth';
 import NotificationDropdown from './NotificationDropdown';
+import { useNotificationFeed } from '../../../hooks/useNotificationFeed';
 
 
 interface NavLink {
@@ -27,10 +28,9 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { user } = useFirebaseAuth();
+    const { forumUnreadCount: unreadNotificationCount, systemUnreadCount: systemNotificationsUnreadCount } = useNotificationFeed(user, 50);
     const [openMobile, setOpenMobile] = useState(false);
     const [searchKeyword, setSearchKeyword] = useState('');
-    const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
-    const [systemNotificationsUnreadCount, setSystemNotificationsUnreadCount] = useState(0);
     const [unreadMessageCount, setUnreadMessageCount] = useState(0);
     const isBellActive = pathname === '/BellMMO';
     const currentSearchKeyword = searchKeywordProp ?? searchKeyword;
@@ -73,103 +73,6 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
         { href: '/tien-ich', label: 'Tiện ích' },
         { href: '/ShopMMO', label: 'ShopMMO' },
     ];
-    useEffect(() => {
-        let cancelled = false;
-
-        const fetchUnreadCount = async () => {
-            if (!user) {
-                if (!cancelled) {
-                    setUnreadNotificationCount(0);
-                    setSystemNotificationsUnreadCount(0);
-                }
-                return;
-            }
-
-            try {
-                // Fetch forum notifications
-                const forumResponse = await fetch('/api/forum/notifications?limit=50', {
-                    headers: {
-                        Authorization: `Bearer ${await user.getIdToken()}`,
-                    },
-                });
-
-                let forumUnreadCount = 0;
-                if (forumResponse.ok) {
-                    const result = await forumResponse.json();
-                    forumUnreadCount = Array.isArray(result.data)
-                        ? result.data.filter((item: Record<string, unknown>) => !Boolean(item.isRead)).length
-                        : 0;
-                }
-
-                // Fetch system notifications
-                const systemResponse = await fetch('/api/notifications');
-                let systemUnreadCount = 0;
-                if (systemResponse.ok) {
-                    const result = await systemResponse.json();
-                    systemUnreadCount = Array.isArray(result.data)
-                        ? result.data.filter((item: Record<string, unknown>) => {
-                            // Check if notification is unread
-                            if (item.isRead === true) return false;
-
-                            // Check if user is recipient
-                            const recipientIds = item.recipientIds as unknown;
-                            if (recipientIds === 'all') return true; // Send to all users
-
-                            if (Array.isArray(recipientIds) && recipientIds.includes(user.uid)) {
-                                return true; // User is in recipient list
-                            }
-
-                            return false; // User is not a recipient
-                        }).length
-                        : 0;
-                }
-
-                if (!cancelled) {
-                    setUnreadNotificationCount(forumUnreadCount);
-                    setSystemNotificationsUnreadCount(systemUnreadCount);
-                }
-            } catch {
-                if (!cancelled) {
-                    setUnreadNotificationCount(0);
-                    setSystemNotificationsUnreadCount(0);
-                }
-            }
-        };
-
-        fetchUnreadCount();
-
-        // Poll every 60 seconds (giảm từ 10s xuống 60s để tiết kiệm Firestore quota)
-        const interval = window.setInterval(fetchUnreadCount, 60_000);
-
-        // Stop polling when tab is not visible (tiết kiệm thêm khi user không xem)
-        const handleVisibilityChange = () => {
-            if (document.hidden) {
-                clearInterval(interval);
-            } else {
-                // Resume polling khi tab active lại
-                fetchUnreadCount();
-            }
-        };
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-
-        // Listen for notification read event
-        const handleNotificationRead = () => {
-            fetchUnreadCount();
-        };
-        window.addEventListener('bellNotificationRead', handleNotificationRead);
-
-        const handleFocus = () => fetchUnreadCount();
-        window.addEventListener('focus', handleFocus);
-
-        return () => {
-            cancelled = true;
-            window.clearInterval(interval);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-            window.removeEventListener('bellNotificationRead', handleNotificationRead);
-            window.removeEventListener('focus', handleFocus);
-        };
-    }, [user, pathname]);
-
     // unread messages badge
     useEffect(() => {
         let cancelled = false;
@@ -178,6 +81,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                 if (!cancelled) setUnreadMessageCount(0);
                 return;
             }
+            if (document.visibilityState !== 'visible') return;
             try {
                 const idToken = await user.getIdToken();
                 const res = await fetch('/api/messages/unread', {
@@ -192,13 +96,20 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
         };
 
         fetchUnreadMessages();
-        const interval2 = window.setInterval(fetchUnreadMessages, 30_000);
-        const handleFocus2 = () => fetchUnreadMessages();
+        const interval2 = window.setInterval(fetchUnreadMessages, 60_000);
+        const handleFocus2 = () => {
+            if (document.visibilityState === 'visible') fetchUnreadMessages();
+        };
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') fetchUnreadMessages();
+        };
         window.addEventListener('focus', handleFocus2);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
         return () => {
             cancelled = true;
             window.clearInterval(interval2);
             window.removeEventListener('focus', handleFocus2);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [user]);
 
@@ -242,7 +153,7 @@ export default function HeaderMMO({ searchKeyword: searchKeywordProp, onSearchCh
                             ring-white transition duration-300 hover:scale-105
                         ">
                             <Image
-                                src="/logo2.png"
+                                src="/logo2.webp"
                                 alt="AnBi"
                                 width={60}
                                 height={60}

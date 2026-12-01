@@ -1,28 +1,20 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { useSharedApiData } from '@/app/hooks/useSharedApiData';
 
 export default function ZaloWidget() {
     const [zaloHref, setZaloHref] = useState<string>('https://zalo.me/0123456789');
+    const { data } = useSharedApiData<Record<string, unknown>>('/api/site-settings');
 
     useEffect(() => {
-        let mounted = true;
-        (async () => {
-            try {
-                const res = await fetch('/api/site-settings');
-                if (!res.ok) return;
-                const data = await res.json();
-                if (!mounted) return;
-                const zalo = data?.zaloLink || data?.socials?.zalo || data?.zalo || data?.zaloNumber;
-                if (zalo) {
-                    const href = /^https?:\/\//.test(zalo) ? zalo : `https://zalo.me/${String(zalo).replace(/[^0-9+]/g, '')}`;
-                    setZaloHref(href);
-                }
-            } catch (err) {
-                console.error('Load site settings for Zalo failed', err);
-            }
-        })();
-        return () => { mounted = false; };
-    }, []);
+        const socials = data?.socials && typeof data.socials === 'object'
+            ? data.socials as Record<string, unknown>
+            : {};
+        const zalo = data?.zaloLink || socials.zalo || data?.zalo || data?.zaloNumber;
+        if (typeof zalo !== 'string') return;
+        const href = /^https?:\/\//.test(zalo) ? zalo : `https://zalo.me/${zalo.replace(/[^0-9+]/g, '')}`;
+        setZaloHref(href);
+    }, [data]);
 
     return (
         <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end gap-4">

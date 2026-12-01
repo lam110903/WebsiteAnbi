@@ -352,26 +352,37 @@ export default function BlogsPage() {
         }
     };
 
-    const openEditBlog = (blog: Blog) => {
-        setEditingBlog(blog);
-        setBlogForm({
-            title: blog.title,
-            thumbnail: blog.thumbnail,
-            description: blog.description,
-            content: blog.content,
-            category: typeof blog.category === "object" ? blog.category._id : blog.category,
-            author: blog.author,
-            tags: blog.tags.join(", "),
-            isPublished: blog.isPublished,
-            isFeatured: blog.isFeatured ?? false,
-            displayInHardware: blog.displayInHardware ?? false,
-        });
-        setShowBlogModal(true);
-        setTimeout(() => {
-            if (editorRef.current) {
-                editorRef.current.innerHTML = blog.content;
-            }
-        }, 100);
+    const openEditBlog = async (blog: Blog) => {
+        try {
+            const response = await fetch(`/api/blogs/${blog._id}`);
+            if (!response.ok) throw new Error(`Failed to load blog details (HTTP ${response.status})`);
+            const result = await response.json();
+            if (!result.success || !result.data) throw new Error("Invalid blog detail response");
+
+            const fullBlog = result.data as Blog;
+            setEditingBlog(fullBlog);
+            setBlogForm({
+                title: fullBlog.title,
+                thumbnail: fullBlog.thumbnail,
+                description: fullBlog.description,
+                content: fullBlog.content,
+                category: typeof fullBlog.category === "object" ? fullBlog.category._id : fullBlog.category,
+                author: fullBlog.author,
+                tags: fullBlog.tags.join(", "),
+                isPublished: fullBlog.isPublished,
+                isFeatured: fullBlog.isFeatured ?? false,
+                displayInHardware: fullBlog.displayInHardware ?? false,
+            });
+            setShowBlogModal(true);
+            setTimeout(() => {
+                if (editorRef.current) {
+                    editorRef.current.innerHTML = fullBlog.content;
+                }
+            }, 100);
+        } catch (error) {
+            console.error("Error loading blog details:", error);
+            alert("Không thể tải nội dung bài viết");
+        }
     };
 
     // Editor commands
@@ -690,7 +701,7 @@ export default function BlogsPage() {
                                                     </td>
                                                     <td className="py-3 px-4">
                                                         <img
-                                                            src={blog.thumbnail}
+                                                            src={blog.thumbnail || '/logo2.webp'}
                                                             alt={blog.title}
                                                             className="w-16 h-12 object-cover rounded-lg"
                                                         />

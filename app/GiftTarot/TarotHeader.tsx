@@ -141,7 +141,7 @@ export default function TarotHeader({ openedCards, onCardOpened, onRoundReset }:
                         <nav aria-label="Điều hướng" className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                             <Link href="/" aria-label="Anbi - về trang chủ" className="shrink-0">
                                 <Image
-                                    src="/logo2.png"
+                                    src="/logo2.webp"
                                     alt="Anbi"
                                     width={64}
                                     height={64}
