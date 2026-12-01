@@ -66,4 +66,47 @@ export function sanitizeDescriptionHTML(html: string): string {
   return cleaned;
 }
 
+export function optimizeCloudinaryUrl(url: string): string {
+  return url.replace(
+    /((?:https?:)?\/\/res\.cloudinary\.com\/[^/\s"'<>]+\/image\/upload\/)([^?#"'<>]*)/i,
+    (match, uploadPath: string, remainingPath: string) => {
+      const firstSegment = remainingPath.split('/')[0];
+      const transformationPrefixes = 'a|ac|af|ar|b|bo|c|cs|d|dn|du|e|eo|f|fl|fps|g|h|ki|l|o|pg|q|r|so|sp|t|u|vc|w|x|y|z';
+      const hasTransformation = firstSegment
+        .split(',')
+        .some((part: string) => new RegExp(`^(?:${transformationPrefixes})_`, 'i').test(part));
+
+      return hasTransformation ? match : `${uploadPath}f_auto,q_auto,w_800/${remainingPath}`;
+    },
+  );
+}
+
+export function prepareProductDescriptionHTML(html: string): string {
+  return sanitizeDescriptionHTML(html).replace(/<img\b[^>]*>/gi, (imgTag) => {
+    const srcMatch = imgTag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const src = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
+
+    if (src?.trim().toLowerCase().startsWith('data:image/')) {
+      return '';
+    }
+
+    let updatedTag = imgTag;
+    if (srcMatch && src) {
+      const optimizedSrc = optimizeCloudinaryUrl(src);
+      if (optimizedSrc !== src) {
+        updatedTag = updatedTag.replace(
+          /(\bsrc\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i,
+          (_match, prefix: string, doubleQuoted: string, singleQuoted: string, unquoted: string) => {
+            const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : unquoted !== undefined ? '' : '';
+            return `${prefix}${quote}${optimizedSrc}${quote}`;
+          },
+        );
+      }
+    }
+
+    updatedTag = updatedTag.replace(/\sloading\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '');
+    updatedTag = updatedTag.replace(/\sdecoding\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '');
+    return updatedTag.replace(/\/?>$/, (closing) => ` loading="lazy" decoding="async"${closing}`);
+  });
+}
 

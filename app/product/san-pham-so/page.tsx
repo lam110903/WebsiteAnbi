@@ -15,6 +15,7 @@ import SellWell from '@/app/components/ui/sanphamso/SellWell';
 import Discount from '@/app/components/ui/sanphamso/Discount';
 import ProductCategory from '@/app/components/ui/sanphamso/ProductCategory';
 import { getProductMMORecords } from '@/app/lib/productMMOClient';
+import { optimizeCloudinaryUrl } from '@/lib/htmlSanitizer';
 
 function SanPhamSo() {
     const [searchValue, setSearchValue] = useState('');
@@ -206,7 +207,7 @@ function SanPhamSo() {
                         >
                             {p.images?.[0] ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={p.images[0]} alt={p.name} className="w-10 h-10 object-cover rounded-lg shrink-0 ring-1 ring-gray-100" />
+                                <img src={optimizeCloudinaryUrl(p.images[0])} alt={p.name} className="w-10 h-10 object-cover rounded-lg shrink-0 ring-1 ring-gray-100" loading="lazy" decoding="async" />
                             ) : (
                                 <div className="w-10 h-10 rounded-lg bg-gray-100 shrink-0" />
                             )}

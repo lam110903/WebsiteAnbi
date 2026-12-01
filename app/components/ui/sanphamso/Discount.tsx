@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import slugify from '@/lib/slugify';
 import { getProductMMORecords } from '@/app/lib/productMMOClient';
+import { optimizeCloudinaryUrl } from '@/lib/htmlSanitizer';
 
 interface Product {
     _id?: string;
@@ -131,10 +132,11 @@ function Discount() {
                                             {/* Image Container */}
                                             <div className="relative w-full h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 overflow-hidden group flex items-center justify-center">
                                                 <Image
-                                                    src={mainImage}
+                                                    src={optimizeCloudinaryUrl(mainImage)}
                                                     alt={product.name}
                                                     fill
                                                     sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                                                    loading="lazy"
                                                     className={`object-contain transition-all duration-300 ${product.inventory === 0 ? 'opacity-50' : ''}`}
                                                 />
                                                 {product.inventory === 0 && (

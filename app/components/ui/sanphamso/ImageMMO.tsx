@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { optimizeCloudinaryUrl } from '@/lib/htmlSanitizer';
 
 type ImageItem = {
     _id?: string;
@@ -50,16 +51,20 @@ function ImageMMO() {
                         {image.link ? (
                             <a href={image.link} target="_blank" rel="noreferrer">
                                 <img
-                                    src={image.imageUrl ?? '/images/placeholder.png'}
+                                    src={optimizeCloudinaryUrl(image.imageUrl ?? '/images/placeholder.png')}
                                     alt={image.title ?? image.alt ?? 'Image'}
                                     className="w-full object-contain"
+                                    loading="lazy"
+                                    decoding="async"
                                 />
                             </a>
                         ) : (
                             <img
-                                src={image.imageUrl ?? '/images/placeholder.png'}
+                                src={optimizeCloudinaryUrl(image.imageUrl ?? '/images/placeholder.png')}
                                 alt={image.title ?? image.alt ?? 'Image'}
                                 className="w-full object-contain"
+                                loading="lazy"
+                                decoding="async"
                             />
                         )}
 

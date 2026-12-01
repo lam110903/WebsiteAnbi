@@ -10,7 +10,7 @@ import useFirebaseAuth from '@/app/hooks/useFirebaseAuth';
 import LoginModal from '@/app/components/ui/LoginModal';
 import { FiHeart, FiShare2 } from 'react-icons/fi';
 import { CreditCard } from 'lucide-react';
-import { sanitizeDescriptionHTML } from '@/lib/htmlSanitizer';
+import { optimizeCloudinaryUrl, prepareProductDescriptionHTML } from '@/lib/htmlSanitizer';
 import Comment from '@/app/components/ui/sanphamso/Comment';
 import Evaluate from '@/app/components/ui/sanphamso/Evaluate';
 import type {
@@ -768,6 +768,7 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
     // Get active variant data with safe fallbacks
     const activeVariant = selectedVariant || (product.variants?.[0] || null);
     const variantImages = activeVariant?.images || product.images || [];
+    const displayedImage = variantImages?.[selectedImage] || mainImage;
     const variantSellingPrice = (activeVariant?.sellingPrice && activeVariant.sellingPrice > 0)
         ? activeVariant.sellingPrice
         : product.sellingPrice;
@@ -838,10 +839,12 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
                             <div className="relative bg-gray-100 flex items-center justify-center" style={{ width: '380px', height: '380px', borderRadius: '12px' }}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                    src={variantImages?.[selectedImage] || mainImage}
+                                    src={optimizeCloudinaryUrl(displayedImage)}
                                     alt={product.name}
                                     className="object-contain w-full h-full"
                                     style={{ maxWidth: '380px', maxHeight: '380px', margin: '0 auto', borderRadius: '12px' }}
+                                    loading="eager"
+                                    decoding="async"
                                 />
                                 {/* Discount badge removed from image, now shown next to original price */}
                                 {variantInventory === 0 && (
@@ -873,10 +876,12 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
                                             >
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
-                                                    src={img}
+                                                    src={optimizeCloudinaryUrl(img)}
                                                     alt={`Thumbnail ${index + 1}`}
                                                     className="w-full h-full object-cover"
                                                     style={{ maxWidth: '64px', maxHeight: '64px' }}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                 />
                                             </button>
                                         );
@@ -1055,7 +1060,7 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
                                                 {/* Left: Ảnh, tên, giá, lưu ý */}
                                                 <div className="md:w-1/2 w-full p-8 sm:p-4 flex flex-col items-center border-b md:border-b-0 md:border-r border-gray-200 justify-center">
                                                     <Image
-                                                        src={variantImages?.[selectedImage] || mainImage}
+                                                        src={optimizeCloudinaryUrl(displayedImage)}
                                                         alt={product.name}
                                                         width={128}
                                                         height={128}
@@ -1229,7 +1234,7 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
                                 ref={descriptionRef}
                                 className={`description-content text-gray-700 leading-relaxed ${expandDesc ? '' : 'max-h-32 overflow-hidden'}`}
                                 dangerouslySetInnerHTML={{
-                                    __html: sanitizeDescriptionHTML(product.description)
+                                    __html: prepareProductDescriptionHTML(product.description)
                                 }}
                             />
 
@@ -1304,10 +1309,12 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
                                             <div className="relative h-40 sm:h-48 md:h-56 lg:h-64 bg-gray-100 flex items-center justify-center overflow-hidden">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
-                                                    src={p.images?.[0] || '/images/placeholder.jpg'}
+                                                    src={optimizeCloudinaryUrl(p.images?.[0] || '/images/placeholder.jpg')}
                                                     alt={p.name}
                                                     className="w-full h-full object-contain hover:scale-105 transition-transform"
                                                     style={{ maxWidth: '100%', maxHeight: '100%' }}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                 />
                                                 {relatedDiscount > 0 && (
                                                     <div className="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">
