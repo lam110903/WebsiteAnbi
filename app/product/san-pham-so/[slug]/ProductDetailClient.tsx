@@ -202,6 +202,10 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
     const [showAllRelated, setShowAllRelated] = useState(false);
 
     useEffect(() => {
+        window.dispatchEvent(new Event('product-detail-ready'));
+    }, [productSlug]);
+
+    useEffect(() => {
         if (!product?._id || product.category == null) return;
 
         const controller = new AbortController();

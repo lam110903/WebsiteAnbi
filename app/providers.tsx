@@ -4,6 +4,7 @@ import { SessionProvider } from "next-auth/react";
 import { WishlistProvider } from "./hooks/WishlistContext";
 import CookieBanner from "./components/ui/CookieBanner";
 import { SWRConfig } from "swr";
+import ProductDetailNavigationLoader from "./components/ui/sanphamso/ProductDetailNavigationLoader";
 
 export default function Providers({
     children
@@ -16,6 +17,7 @@ export default function Providers({
                 <WishlistProvider>
                     {children}
                     <CookieBanner />
+                    <ProductDetailNavigationLoader />
                 </WishlistProvider>
             </SWRConfig>
         </SessionProvider>
