@@ -1074,7 +1074,7 @@ function ProductDetailClient({ productSlug, initialProduct, initialRelatedProduc
                                                         <ul className="text-sm md:text-base text-gray-700 list-disc pl-4 mb-2">
                                                             <li>Chúng tôi sẽ gửi thông tin sản phẩm như tài khoản, mật khẩu...Thông qua gmail và hóa đơn bảo hành điện tử qua thông tin Quý khách cung cấp trong đơn hàng (từ 5 - 10 phút) hoặc lâu hơn nếu đơn hàng có nhiều tài khoản mua
                                                                 . <span className="font-bold">Vui lòng nhập gmail và số điện thoại chính xác .</span></li>
-                                                            <li>Nếu có thắc mắc về đơn hàng hoặc thắc mắc trong quá trình sử dụng vui lòng liên hệ hotline: <span className="font-semibold">0363801223</span> để được hỗ trợ nhanh nhất!</li>
+                                                            <li>Nếu có thắc mắc về đơn hàng hoặc thắc mắc trong quá trình sử dụng vui lòng liên hệ hotline: <span className="font-semibold">0382596313</span> để được hỗ trợ nhanh nhất!</li>
                                                             <li>Giữa muôn vàn lựa chọn, cảm ơn Quý khách đã cho Anbi được phục vụ, xin cảm ơn!</li>
                                                         </ul>
                                                     </div>
